@@ -74,6 +74,10 @@ public class RandomBiome {
         return nbtElements;
     }
 
+    private NbtElement randomBlockState() {
+        return InfinityMod.provider.randomBlockProvider(new Random(), ConfigType.ALL_BLOCKS);
+    }
+
     NbtString randomSound(){
         return NbtString.of(PROVIDER.randomName(random, ConfigType.SOUNDS));
     }
@@ -205,6 +209,10 @@ public class RandomBiome {
                 res.put("color", randomColor());
                 res.put("target", zeroBlockPos());
                 res.putInt("duration", random.nextInt(500));
+                return res;
+            }
+            case "minecraft:block_crumble" -> {
+                res.put("block_state", randomBlockState());
                 return res;
             }
         }
