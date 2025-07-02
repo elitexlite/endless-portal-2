@@ -10,6 +10,7 @@ import net.minecraft.block.BlockState;
 import net.minecraft.block.Blocks;
 import net.minecraft.block.NetherPortalBlock;
 import net.minecraft.entity.Entity;
+import net.minecraft.entity.EntityCollisionHandler;
 import net.minecraft.entity.ItemEntity;
 import net.minecraft.server.world.ServerWorld;
 import net.minecraft.state.property.EnumProperty;
@@ -30,8 +31,8 @@ public class NetherPortalBlockMixin extends AbstractBlockMixin {
 	@Shadow @Final public static EnumProperty<Direction.Axis> AXIS;
 
 	/* The root hook for "throw a book in the portal" logic. */
-	@Inject(at = @At("HEAD"), method = "onEntityCollision(Lnet/minecraft/block/BlockState;Lnet/minecraft/world/World;Lnet/minecraft/util/math/BlockPos;Lnet/minecraft/entity/Entity;)V")
-	private void injected(BlockState state, World world, BlockPos pos, Entity entity, CallbackInfo info) {
+	@Inject(at = @At("HEAD"), method = "onEntityCollision")
+	private void injected(BlockState state, World world, BlockPos pos, Entity entity, EntityCollisionHandler handler, CallbackInfo ci) {
 		if (world instanceof ServerWorld w && entity instanceof ItemEntity e) {
 			PortalCreator.tryCreatePortalFromItem(w, pos, e);
 		}

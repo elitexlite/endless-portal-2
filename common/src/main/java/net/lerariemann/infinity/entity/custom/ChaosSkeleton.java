@@ -189,7 +189,8 @@ public class ChaosSkeleton extends SkeletonEntity implements TintableEntity {
         potionEffect.putString("id", effect);
         potionEffect.putInt("duration", duration);
         List<StatusEffectInstance> customEffects = new ArrayList<>();
-        customEffects.add(StatusEffectInstance.fromNbt(potionEffect));
+        // TODO 1.21.5 PUT THIS BACK
+//        customEffects.add(StatusEffectInstance.fromNbt(potionEffect));
         stack.set(DataComponentTypes.POTION_CONTENTS, new PotionContentsComponent(Optional.empty(), Optional.of(color), customEffects, Optional.of(I18n.translate("potion.infinity.skeleton"))));        stack.set(DataComponentTypes.ITEM_NAME, Text.translatable("potion.infinity.skeleton"));
         return stack;
     }

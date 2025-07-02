@@ -323,7 +323,7 @@ public interface PortalCreator {
         String key = id.getPath();
         if (comp.contains(key)) {
             NbtList l;
-            if (comp.getType(key) == NbtElement.STRING_TYPE) {
+            if (comp.get(key).getType() == NbtElement.STRING_TYPE) {
                 l = new NbtList();
                 l.add(comp.get(key));
             }

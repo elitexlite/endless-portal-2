@@ -10,6 +10,7 @@ import net.minecraft.block.BlockState;
 import net.minecraft.block.Blocks;
 import net.minecraft.block.NetherPortalBlock;
 import net.minecraft.component.ComponentMap;
+import net.minecraft.component.type.TooltipDisplayComponent;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
@@ -27,6 +28,7 @@ import net.minecraft.world.BlockLocating;
 import net.minecraft.world.World;
 
 import java.util.*;
+import java.util.function.Consumer;
 
 public class F4Item extends Item implements PortalDataHolder.Destinable {
     static final BlockState OBSIDIAN = Blocks.OBSIDIAN.getDefaultState();
@@ -54,13 +56,13 @@ public class F4Item extends Item implements PortalDataHolder.Destinable {
     }
 
     @Override
-    public void appendTooltip(ItemStack stack, Item.TooltipContext context, List<Text> tooltip, TooltipType type) {
-        super.appendTooltip(stack, context, tooltip, type);
+    public void appendTooltip(ItemStack stack, TooltipContext context, TooltipDisplayComponent displayComponent, Consumer<Text> tooltip, TooltipType type) {
+        super.appendTooltip(stack, context, displayComponent, tooltip, type);
         Identifier dimension = stack.getComponents().get(ModComponentTypes.DESTINATION.get());
         MutableText mutableText = getDimensionTooltip(dimension);
-        tooltip.add(mutableText.formatted(Formatting.GRAY));
+        tooltip.accept(mutableText.formatted(Formatting.GRAY));
         MutableText mutableText2 = Text.translatable("tooltip.infinity.f4.charges", getCharge(stack));
-        tooltip.add(mutableText2.formatted(Formatting.GRAY));
+        tooltip.accept(mutableText2.formatted(Formatting.GRAY));
     }
 
     public static ItemStack placePortal(World world, PlayerEntity player, ItemStack stack, BlockPos lowerCenter,

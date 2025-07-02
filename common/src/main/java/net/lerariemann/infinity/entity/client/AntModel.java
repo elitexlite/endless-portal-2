@@ -40,14 +40,14 @@ public class AntModel extends EntityModel<AntEntityRenderState> {
 		ModelData modelData = new ModelData();
 		ModelPartData root = modelData.getRoot();
 		ModelPartData body = root.addChild("body", ModelPartBuilder.create().uv(0, 11).cuboid(-2.0F, -5.75F, 3.0F, 4.0F, 4.0F, 4.0F, new Dilation(0.0F))
-				.uv(0, 0).cuboid(-1.0F, -4.0F, -5.0F, 2.0F, 2.0F, 9.0F, new Dilation(0.0F)), ModelTransform.pivot(0.0F, 24.0F, 0.0F));
+				.uv(0, 0).cuboid(-1.0F, -4.0F, -5.0F, 2.0F, 2.0F, 9.0F, new Dilation(0.0F)), ModelTransform.rotation(0.0F, 24.0F, 0.0F));
 
 		body.addChild("head", ModelPartBuilder.create().uv(16, 11).cuboid(-1.5F, -1.75F, -3.0F, 3.0F, 3.0F, 3.0F, new Dilation(0.0F))
 				.uv(0, 0)
 				.cuboid(2.0F, -3.75F, -1.0F, -1.0F, 3.0F, 1.0F, new Dilation(0.0F))
 				.uv(0, 0)
 				.cuboid(-1.0F, -3.75F, -1.0F, -1.0F, 3.0F, 1.0F, new Dilation(0.0F)),
-				ModelTransform.pivot(0.0F, -3.0F, -4.0F));
+				ModelTransform.rotation(0.0F, -3.0F, -4.0F));
 
 		body.addChild("front_left_leg", ModelPartBuilder.create()
 				.uv(16, 17)

@@ -21,8 +21,8 @@ public interface TintableEntity {
         int p = n % o;
         int q = (n + 1) % o;
         float r = (float)(age % 25) / 25.0F;
-        int s = SheepEntity.getRgbColor(DyeColor.byId(p));
-        int t = SheepEntity.getRgbColor(DyeColor.byId(q));
+        int s = SheepEntity.getRgbColor(DyeColor.byIndex(p));
+        int t = SheepEntity.getRgbColor(DyeColor.byIndex(q));
         return ColorHelper.lerp(r, s, t);
     }
 

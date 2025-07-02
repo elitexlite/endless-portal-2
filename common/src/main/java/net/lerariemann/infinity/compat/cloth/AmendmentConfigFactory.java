@@ -113,7 +113,7 @@ public class AmendmentConfigFactory {
 
     static void amendmentSetter(String name, String newValue, int amendmentIndex) {
         NbtCompound elements = readNbt(configPath()+("/amendments.json"));
-        NbtCompound amendment = elements.getList("elements", 10).getCompound(amendmentIndex);
+        NbtCompound amendment = elements.getList("elements").get().getCompound(amendmentIndex).get();
         // Check if an amendment should be changed before writing
         if (!Objects.equals(NbtUtils.getString(amendment, name), newValue)) {
             amendment.putString(name, newValue);
@@ -123,7 +123,7 @@ public class AmendmentConfigFactory {
 
     static void amendmentSetter(String name, Double newValue, int amendmentIndex) {
         NbtCompound elements = readNbt(configPath()+("/amendments.json"));
-        NbtCompound amendment = elements.getList("elements", 10).getCompound(amendmentIndex);
+        NbtCompound amendment = elements.getList("elements").get().getCompound(amendmentIndex).get();
         // Check if an amendment should be changed before writing
         if (NbtUtils.getDouble(amendment, name) != newValue) {
             amendment.putDouble(name, newValue);
@@ -135,7 +135,7 @@ public class AmendmentConfigFactory {
         if (Objects.equals(newValue.getLast(), ""))
             newValue.removeLast();
         NbtCompound elements = readNbt(configPath()+("/amendments.json"));
-        NbtCompound amendment = elements.getList("elements", NbtElement.COMPOUND_TYPE).getCompound(amendmentIndex);
+        NbtCompound amendment = elements.getList("elements").get().getCompound(amendmentIndex).get();
         // TODO Check if an amendment should be changed before writing
         amendment.put(name, convertNbtList(newValue));
         CommonIO.write(elements, configPath(), "amendments.json");

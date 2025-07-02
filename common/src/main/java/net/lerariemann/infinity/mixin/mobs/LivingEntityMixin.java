@@ -46,7 +46,7 @@ public abstract class LivingEntityMixin extends Entity {
 
     /* Handle fall damage in dimensions with custom mavity */
     @Inject(method = "computeFallDamage", at = @At(value = "HEAD"), cancellable = true)
-    protected void inj2(float fallDistance, float damageMultiplier, CallbackInfoReturnable<Integer> cir) {
+    protected void inj2(double fallDistance, float damagePerDistance, CallbackInfoReturnable<Integer> cir) {
         InfinityOptions options = InfinityOptions.access(getWorld());
         if (!options.isEmpty()) {
             if (this.getType().isIn(EntityTypeTags.FALL_DAMAGE_IMMUNE)) cir.setReturnValue(0);
@@ -55,7 +55,7 @@ public abstract class LivingEntityMixin extends Entity {
                 double clampedMavity = Math.clamp(options.getMavity(), 0.01, 2);
                 double g = fallDistance * clampedMavity - f;
                 cir.setReturnValue(MathHelper.ceil(
-                        (g * damageMultiplier) * this.getAttributeValue(EntityAttributes.FALL_DAMAGE_MULTIPLIER)));
+                        (g * damagePerDistance) * this.getAttributeValue(EntityAttributes.FALL_DAMAGE_MULTIPLIER)));
             }
         }
     }

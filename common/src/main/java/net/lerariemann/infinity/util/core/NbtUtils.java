@@ -10,55 +10,61 @@ import java.util.Random;
 /** Contains various common use methods for working with {@link NbtCompound} objects. */
 public interface NbtUtils {
     static String getString(NbtCompound data, String key, String def) {
-        return data.contains(key, NbtElement.STRING_TYPE) ? data.getString(key) : def;
+        return (NbtUtils.getType(data, key) == NbtElement.STRING_TYPE) ? NbtUtils.getString(data, key) : def;
     }
     static NbtCompound getCompound(NbtCompound data, String key, NbtCompound def) {
-        return data.contains(key, NbtElement.COMPOUND_TYPE) ? data.getCompound(key) : def;
+        return (NbtUtils.getType(data, key) == NbtElement.COMPOUND_TYPE) ? NbtUtils.getCompound(data, key) : def;
     }
     static float getFloat(NbtCompound data, String key, float def) {
-        return data.contains(key, NbtElement.DOUBLE_TYPE) ? data.getFloat(key) : def;
+        return (NbtUtils.getType(data, key) == NbtElement.FLOAT_TYPE) ? NbtUtils.getFloat(data, key) : def;
     }
     static int getInt(NbtCompound data, String key, int def) {
-        return data.contains(key, NbtElement.INT_TYPE) ? data.getInt(key) : def;
+        return (NbtUtils.getType(data, key) == NbtElement.INT_TYPE) ? NbtUtils.getInt(data, key) : def;
     }
     static double getDouble(NbtCompound data, String key, double def) {
-        return data.contains(key, NbtElement.DOUBLE_TYPE) ? data.getDouble(key) : def;
+        return (NbtUtils.getType(data, key) == NbtElement.DOUBLE_TYPE) ? NbtUtils.getDouble(data, key) : def;
     }
     static boolean getBoolean(NbtCompound data, String key, boolean def) {
-        return data.contains(key) ? data.getBoolean(key) : def;
+        return (data.contains(key)) ? NbtUtils.getBoolean(data, key) : def;
     }
 
     static String getString(NbtCompound data, String key) {
-        return data.getString(key);
+        return data.getString(key).orElse("");
     }
     static NbtCompound getCompound(NbtCompound data, String key) {
-        return data.getCompound(key);
+        return data.getCompound(key).orElse(new NbtCompound());
     }
     static float getFloat(NbtCompound data, String key) {
-        return data.getFloat(key);
+        return data.getFloat(key).orElse(0f);
     }
     static int getInt(NbtCompound data, String key) {
-        return data.getInt(key);
+        return data.getInt(key).orElse(0);
     }
     static double getDouble(NbtCompound data, String key) {
-        return data.getDouble(key);
+        return data.getDouble(key).orElse(0d);
     }
     static boolean getBoolean(NbtCompound data, String key) {
-        return data.getBoolean(key);
+        return data.getBoolean(key).orElse(false);
     }
     static short getShort(NbtCompound data, String key) {
-        return data.getShort(key);
+        return data.getShort(key).get();
     }
     static NbtList getList(NbtCompound data, String key, byte nbttype) {
-        return data.getList(key, nbttype);
+        return data.getList(key).orElse(new NbtList());
     }
     static int getInt(NbtList data, int key) {
-        return data.getInt(key);
+        return data.getInt(key).orElse(0);
+    }
+    static int getType(NbtCompound data, String key) {
+        var d = data.get(key);
+        if (d != null)
+            return d.getType();
+        else return -1;
     }
 
     static String elementToName(NbtElement e) {
         if (e instanceof NbtCompound compound) return NbtUtils.getString(compound, "Name");
-        else return e.asString();
+        else return e.asString().orElse("");
     }
     static NbtCompound nameToElement(String block) {
         NbtCompound res = new NbtCompound();

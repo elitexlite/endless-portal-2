@@ -24,7 +24,7 @@ public interface PortalColorApplier {
     }
     static PortalColorApplier of(NbtCompound data, int defaultColor) {
         if (!data.contains("portal_color")) return new PortalColorApplier.Simple(defaultColor);
-        if (data.getType("portal_color") == NbtElement.INT_TYPE) return new PortalColorApplier.Simple(NbtUtils.getInt(data, "portal_color"));
+        if (data.get("portal_color").getType() == NbtElement.INT_TYPE) return new PortalColorApplier.Simple(NbtUtils.getInt(data, "portal_color"));
         NbtCompound applierData = NbtUtils.getCompound(data, "portal_color");
         return switch (NbtUtils.getString(applierData, "type", "")) {
             case "simple" -> new PortalColorApplier.Simple(NbtUtils.getInt(applierData, "value"));

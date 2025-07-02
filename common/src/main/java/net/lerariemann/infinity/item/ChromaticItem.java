@@ -75,7 +75,7 @@ public class ChromaticItem extends Item implements PortalDataHolder {
         return ComponentChanges.builder()
                 .add(ModComponentTypes.COLOR.get(), color)
                 .add(DataComponentTypes.CUSTOM_MODEL_DATA, InfinityMethods.getColoredModel(color))
-                .add(ModComponentTypes.DYE_COLOR.get(), dyeColor.getName())
+                .add(ModComponentTypes.DYE_COLOR.get(), dyeColor.name())
                 .remove(ModComponentTypes.HUE.get())
                 .build();
     }
@@ -109,7 +109,7 @@ public class ChromaticItem extends Item implements PortalDataHolder {
             else { //copy color from vanilla blocks
                 DyeColor dyeColor = ColorLogic.getColorByState(oldState);
                 if (dyeColor != null &&
-                        !dyeColor.getName().equals(newStack.getOrDefault(ModComponentTypes.DYE_COLOR.get(), "null"))) {
+                        !dyeColor.name().equals(newStack.getOrDefault(ModComponentTypes.DYE_COLOR.get(), "null"))) {
                     newStack.applyChanges(ofDye(dyeColor));
                 }
                 else return false;

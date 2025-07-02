@@ -125,7 +125,7 @@ public class RandomInfinityOptions {
     public static NbtCompound effect(Random r, RandomProvider provider) {
         NbtCompound res = new NbtCompound();
         NbtCompound effect = provider.randomElement(r, ConfigType.EFFECTS);
-        if (effect.getBoolean("Instant")) return new NbtCompound();
+        if (NbtUtils.getBoolean(effect, "Instant")) return new NbtCompound();
         int amplifier = Math.min(5, (int)(0.5*r.nextExponential()));
         res.putString("id", NbtUtils.getString(effect, "Name"));
         res.putInt("amplifier", amplifier);

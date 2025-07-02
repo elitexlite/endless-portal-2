@@ -46,7 +46,7 @@ public abstract class SheepEntityMixin extends LivingEntityMixin implements Shea
             setColor(DyeColor.WHITE);
         }
         else if (InfinityMethods.isBiomeInfinity(world, getBlockPos())) {
-            setColor(DyeColor.byId(world.getRandom().nextInt(16)));
+            setColor(DyeColor.byIndex(world.getRandom().nextInt(16)));
         }
     }
 }

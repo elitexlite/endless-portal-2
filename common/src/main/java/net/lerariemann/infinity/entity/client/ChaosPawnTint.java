@@ -5,6 +5,7 @@ import net.lerariemann.infinity.entity.client.state.ChaosSlimeRenderState;
 import net.lerariemann.infinity.entity.custom.ChaosPawn;
 import net.lerariemann.infinity.entity.custom.TintableEntity;
 import net.lerariemann.infinity.util.InfinityMethods;
+import net.lerariemann.infinity.util.core.NbtUtils;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.model.ModelPart;
 import net.minecraft.client.render.RenderLayer;
@@ -29,7 +30,7 @@ public class ChaosPawnTint extends FeatureRenderer<ChaosPawnRenderState, BipedEn
 
     public void renderOneLayer(MatrixStack matrixStack, VertexConsumer vertexConsumer, int light, int overlay, ChaosPawnRenderState livingEntity, ModelPart part, String name) {
         int color;
-        color = livingEntity.colors.getInt(name);
+        color = NbtUtils.getInt(livingEntity.colors, name);
         if (livingEntity.customName != null) {
             String s = livingEntity.customName.toString();
              if ("jeb_".equals(s)) {

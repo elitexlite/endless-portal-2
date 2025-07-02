@@ -134,10 +134,10 @@ public interface ConfigManager {
         NbtList l = NbtUtils.getList(c,"content", NbtElement.STRING_TYPE);
         try {
             for (NbtElement e : l) {
-                Path path1 = configPath.resolve(e.asString());
+                Path path1 = configPath.resolve(e.asString().get());
                 LogManager.getLogger().info(path1);
                 if (path1.toFile().exists()) {
-                    Path path2 = configPath.resolve("evicted").resolve(e.asString());
+                    Path path2 = configPath.resolve("evicted").resolve(e.asString().get());
                     Files.createDirectories(path2);
                     Files.copy(path1, path2, REPLACE_EXISTING);
                     Files.delete(path1);

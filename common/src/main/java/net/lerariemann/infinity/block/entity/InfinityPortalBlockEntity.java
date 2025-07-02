@@ -154,14 +154,14 @@ public class InfinityPortalBlockEntity extends TintableBlockEntity {
 
     public void readNbt(NbtCompound tag, RegistryWrapper.WrapperLookup registryLookup) {
         super.readNbt(tag, registryLookup);
-        if (tag.getType("Dimension") == NbtElement.NUMBER_TYPE) { //conversion from legacy formats
+        if (tag.get("Dimension").getType() == NbtElement.INT_TYPE) { //conversion from legacy formats
             this.portalColor = NbtUtils.getInt(tag, "Dimension") & 0xFFFFFF;
             if (tag.contains("DimensionName")) {
                 this.dimension = Identifier.of(NbtUtils.getString(tag, "DimensionName"));
             }
             else this.dimension = InfinityMethods.getDimId(this.portalColor);
         }
-        else if (tag.getType("Dimension") == NbtElement.STRING_TYPE) { //new better format
+        else if (tag.get("Dimension").getType() == NbtElement.STRING_TYPE) { //new better format
             this.dimension = Identifier.of(NbtUtils.getString(tag, "Dimension"));
             this.portalColor = NbtUtils.getInt(tag, "Color", (world instanceof ServerWorld serverWorld ? PortalColorApplier.of(dimension, serverWorld.getServer()) :
                     PortalColorApplier.of(dimension, new NbtCompound())).apply(pos) & 0xFFFFFF);

@@ -43,7 +43,7 @@ public abstract class ServerPlayerEntityMixin extends PlayerEntity implements Se
     @Unique private Identifier infinity$idForWarp;
 
     @Inject(method="findRespawnPosition", at = @At("HEAD"), cancellable = true)
-    private static void injected(ServerWorld world, BlockPos pos, float angle, boolean forced, boolean alive, CallbackInfoReturnable<Optional<Vec3d>> cir) {
+    private static void injected(ServerWorld world, ServerPlayerEntity.Respawn respawn, boolean bl, CallbackInfoReturnable<Optional<?>> cir) {
         if (InfinityMethods.isTimebombed(world)) cir.setReturnValue(Optional.empty());
     }
 

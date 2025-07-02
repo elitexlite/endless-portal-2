@@ -206,7 +206,7 @@ public class AntEntity extends AbstractChessFigure {
     protected void tickControlled(PlayerEntity controllingPlayer, Vec3d movementInput) {
         super.tickControlled(controllingPlayer, movementInput);
         this.setRotation(controllingPlayer.getYaw(),controllingPlayer.getPitch() * 0.5F);
-        this.prevYaw = this.bodyYaw = this.headYaw = this.getYaw();
+        this.lastYaw = this.bodyYaw = this.headYaw = this.getYaw();
     }
 
     public static class AntBattleGoal<T extends LivingEntity> extends ActiveTargetGoal<T> {

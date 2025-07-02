@@ -54,7 +54,7 @@ public record SoundScanner(Map<Identifier, Resource> soundIds) {
         //the client unpacks a non-empty payload only when needed, meaning only if it doesn't have necessary files yet
         if (!songIds.isEmpty() && !Files.exists(cl.getResourcePackDir().resolve("infinity/assets/infinity/sounds.json"))) {
             cl.execute(() -> saveResourcePack(cl, NbtUtils.getList(songIds, "entries", NbtElement.STRING_TYPE).stream()
-                    .map(NbtElement::asString).map(Identifier::of), false));
+                    .map(NbtElement::asString).map((str)-> Identifier.of(str.get())), false));
         }
         else if (isPreloaded()) {
             cl.execute(() -> {

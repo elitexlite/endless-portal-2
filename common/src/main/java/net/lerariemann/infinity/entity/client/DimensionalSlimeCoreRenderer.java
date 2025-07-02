@@ -1,5 +1,6 @@
 package net.lerariemann.infinity.entity.client;
 
+import net.fabricmc.fabric.api.renderer.v1.render.FabricBlockModelRenderer;
 import net.lerariemann.infinity.entity.client.state.ChaosSlimeRenderState;
 import net.lerariemann.infinity.entity.custom.ChaosSlime;
 import net.minecraft.block.BlockState;
@@ -11,8 +12,9 @@ import net.minecraft.client.render.entity.LivingEntityRenderer;
 import net.minecraft.client.render.entity.feature.FeatureRenderer;
 import net.minecraft.client.render.entity.feature.FeatureRendererContext;
 import net.minecraft.client.render.entity.model.SlimeEntityModel;
-import net.minecraft.client.render.model.BakedModel;
+import net.minecraft.client.render.model.BlockStateModel;
 import net.minecraft.client.util.math.MatrixStack;
+import net.minecraft.util.math.BlockPos;
 
 public class DimensionalSlimeCoreRenderer extends FeatureRenderer<ChaosSlimeRenderState, SlimeEntityModel> {
     private final BlockRenderManager blockRenderManager;
@@ -37,7 +39,7 @@ public class DimensionalSlimeCoreRenderer extends FeatureRenderer<ChaosSlimeRend
     }
 
     private void renderCore(MatrixStack matrices, VertexConsumerProvider vertexConsumers, int light, BlockState coreState, int overlay) {
-        BakedModel coreModel = this.blockRenderManager.getModel(coreState);
-        this.blockRenderManager.getModelRenderer().render(matrices.peek(), vertexConsumers.getBuffer(RenderLayers.getBlockLayer(coreState)), coreState, coreModel, 1.0f, 1.0f, 1.0f, light, overlay);
+        BlockStateModel coreModel = this.blockRenderManager.getModel(coreState);
+        FabricBlockModelRenderer.render(matrices.peek(), vertexConsumers, coreModel, 1.0f, 1.0f, 1.0f, light, overlay, null, BlockPos.ORIGIN, coreState);
     }
 }

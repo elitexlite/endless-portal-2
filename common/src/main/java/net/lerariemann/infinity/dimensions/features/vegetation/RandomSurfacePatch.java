@@ -30,7 +30,7 @@ public class RandomSurfacePatch extends RandomisedFeature {
         int tries_max = (xz_spread+1)*(xz_spread+1);
         NbtCompound config = CommonIO.readAndFormat(InfinityMod.utilPath + "/preplacements/surfacepatch.json",
                 CommonIO.compoundToString(PROVIDER.randomElement(random, ConfigType.BLOCKS_FEATURES)),
-                parent.surface_block.getString("Name"), Math.min(256, random.nextInt(tries_max)), xz_spread, y_spread);
+                parent.surface_block.getString("Name").get(), Math.min(256, random.nextInt(tries_max)), xz_spread, y_spread);
         return feature(config);
     }
 }

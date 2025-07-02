@@ -33,7 +33,7 @@ public interface ColorLogic {
     int defaultPortal = 0x00EEFF;
 
     static int getChromaticColor(DyeColor dye) {
-        return chromaticColors.getOrDefault(dye.getName(), 0xFFFFFF);
+        return chromaticColors.getOrDefault(dye.name(), 0xFFFFFF);
     }
 
     static int getPureHue(double hue) {
@@ -59,13 +59,13 @@ public interface ColorLogic {
                 .replace("$", color)));
     }
     static Block getBlockByColor(DyeColor color, TagKey<Block> type) {
-        return getBlockByColor(color.getName(), type);
+        return getBlockByColor(color.name(), type);
     }
 
     static DyeColor getColorByState(BlockState state) {
         for (TagKey<Block> key : supportedBlockTypes.keySet()) if (state.isIn(key)) {
             Identifier id = Registries.BLOCK.getId(state.getBlock());
-            return DyeColor.byName(
+            return DyeColor.byId(
                     id.getPath().replace(supportedBlockTypes.get(key).replace("$", ""), ""),
                     null);
         }

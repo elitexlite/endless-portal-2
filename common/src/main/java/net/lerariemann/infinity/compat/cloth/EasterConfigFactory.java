@@ -51,9 +51,9 @@ public class EasterConfigFactory {
         }
         // If a dimension should be disabled...
         else {
-            if (!rootConfig.getList("disabledDimensions", 8).contains(NbtString.of(name))) {
+            if (!rootConfig.getList("disabledDimensions").get().contains(NbtString.of(name))) {
                 // remove it from the list of disabled dimensions.
-                rootConfig.getList("disabledDimensions", 8).add(NbtString.of(name));
+                rootConfig.getList("disabledDimensions").get().add(NbtString.of(name));
 
                 CommonIO.write(rootConfig, configPath(), "infinity.json");
             }

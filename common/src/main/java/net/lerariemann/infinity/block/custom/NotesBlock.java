@@ -106,7 +106,7 @@ public class NotesBlock extends Block {
             if (noteBlockInstrument.canBePitched()) {
                 int i = world.random.nextInt(24);
                 f = NoteBlock.getNotePitch(i);
-                world.addParticle(ParticleTypes.NOTE, pos.getX() + 0.5, pos.getY() + 1.2, pos.getZ() + 0.5, i / 24.0, 0.0F, 0.0F);
+                world.addParticleClient(ParticleTypes.NOTE, pos.getX() + 0.5, pos.getY() + 1.2, pos.getZ() + 0.5, i / 24.0, 0.0F, 0.0F);
             } else {
                 f = 1.0F;
             }

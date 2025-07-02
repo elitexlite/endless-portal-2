@@ -18,6 +18,7 @@ import net.lerariemann.infinity.registry.core.ModItems;
 import net.minecraft.block.*;
 import net.minecraft.block.entity.BlockEntity;
 import net.minecraft.entity.Entity;
+import net.minecraft.entity.EntityCollisionHandler;
 import net.minecraft.entity.ItemEntity;
 import net.minecraft.entity.SpawnReason;
 import net.minecraft.entity.player.PlayerEntity;
@@ -117,7 +118,7 @@ public class InfinityPortalBlock extends NetherPortalBlock implements BlockEntit
     @Environment(EnvType.CLIENT) @Override
     public void randomDisplayTick(BlockState state, World world, BlockPos pos, net.minecraft.util.math.random.Random random) {
         if (random.nextInt(100) == 0) {
-            world.playSound((double)pos.getX() + 0.5, (double)pos.getY() + 0.5, (double)pos.getZ() + 0.5, SoundEvents.BLOCK_BEACON_AMBIENT, SoundCategory.BLOCKS, 1.0F, random.nextFloat() * 0.4F + 0.8F, false);
+            world.playSound(null, (double)pos.getX() + 0.5, (double)pos.getY() + 0.5, (double)pos.getZ() + 0.5, SoundEvents.BLOCK_BEACON_AMBIENT, SoundCategory.BLOCKS, 1.0F, random.nextFloat() * 0.4F + 0.8F);
         }
 
         for(int i = 0; i < 4; ++i) {
@@ -145,7 +146,7 @@ public class InfinityPortalBlock extends NetherPortalBlock implements BlockEntit
                 eff = new DustParticleEffect(colorInt, 1.0f);
             }
 
-            world.addParticle(eff, d, e, f, g, h, j);
+            world.addParticleClient(eff, d, e, f, g, h, j);
         }
     }
 
@@ -153,7 +154,7 @@ public class InfinityPortalBlock extends NetherPortalBlock implements BlockEntit
      * Adds logic for portal-based recipes.
      */
     @Override
-    public void onEntityCollision(BlockState state, World w, BlockPos pos, Entity entity) {
+    public void onEntityCollision(BlockState state, World w, BlockPos pos, Entity entity, EntityCollisionHandler handler) {
         AtomicBoolean bl = new AtomicBoolean(false);
         if (w instanceof ServerWorld world
                 && world.getBlockEntity(pos) instanceof InfinityPortalBlockEntity ipbe) {
@@ -189,7 +190,7 @@ public class InfinityPortalBlock extends NetherPortalBlock implements BlockEntit
                 }
             }
         }
-        if (!bl.get()) super.onEntityCollision(state, w, pos, entity);
+        if (!bl.get()) super.onEntityCollision(state, w, pos, entity, handler);
     }
     /**
      * Spawns chaos pawns in the portal.

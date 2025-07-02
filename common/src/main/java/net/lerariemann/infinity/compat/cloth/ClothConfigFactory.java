@@ -339,7 +339,7 @@ public class ClothConfigFactory {
      */
     public static NbtCompound readNbt(String file) {
         try {
-            return StringNbtReader.parse(readConfig(file));
+            return StringNbtReader.readCompound(readConfig(file));
         } catch (CommandSyntaxException e) {
             throw new RuntimeException(e);
         }

@@ -9,6 +9,7 @@ import net.lerariemann.infinity.util.var.ColorLogic;
 import net.minecraft.block.BlockState;
 import net.minecraft.block.entity.BlockEntity;
 import net.minecraft.component.ComponentMap;
+import net.minecraft.component.ComponentsAccess;
 import net.minecraft.item.DyeItem;
 import net.minecraft.item.ItemStack;
 import net.minecraft.item.Items;
@@ -79,7 +80,7 @@ public class ChromaticBlockEntity extends TintableBlockEntity {
         componentMapBuilder.add(ModComponentTypes.COLOR.get(), color);
     }
     @Override
-    protected void readComponents(BlockEntity.ComponentsAccess components) {
+    protected void readComponents(ComponentsAccess components) {
         super.readComponents(components);
         setColor(components.getOrDefault(ModComponentTypes.COLOR.get(), 0xFFFFFF));
     }
@@ -160,9 +161,9 @@ public class ChromaticBlockEntity extends TintableBlockEntity {
     @Override
     public void readNbt(NbtCompound nbt, RegistryWrapper.WrapperLookup registryLookup) {
         super.readNbt(nbt, registryLookup);
-        if (nbt.getType("color") == NbtElement.INT_TYPE)
-            setColor(nbt.getInt("color"));
-        else if (nbt.getType("color") == NbtElement.COMPOUND_TYPE) {
+        if (nbt.get("color").getType() == NbtElement.INT_TYPE)
+            setColor(nbt.getInt("color").get());
+        else if (nbt.get("color").getType() == NbtElement.COMPOUND_TYPE) {
             NbtCompound color = NbtUtils.getCompound(nbt, "color");
             hue = NbtUtils.getShort(color, "h");
             saturation = NbtUtils.getShort(color, "s");

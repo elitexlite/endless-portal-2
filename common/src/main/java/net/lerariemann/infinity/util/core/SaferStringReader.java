@@ -12,9 +12,8 @@ public class SaferStringReader extends StringReader {
 
     public static NbtCompound parse(String string) throws CommandSyntaxException {
         SaferStringReader readerInner = new SaferStringReader(string);
-        StringNbtReader reader = new StringNbtReader(readerInner);
 
-        NbtCompound nbtCompound = reader.parseCompound();
+        NbtCompound nbtCompound = StringNbtReader.readCompound(string);
         readerInner.skipWhitespace();
         if (readerInner.canRead()) {
             throw StringNbtReader.TRAILING.createWithContext(readerInner);

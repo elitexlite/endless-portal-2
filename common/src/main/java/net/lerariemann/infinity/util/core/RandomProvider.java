@@ -65,7 +65,7 @@ public class RandomProvider {
         return applier2.apply(rules, key);
     }
     public static boolean rule(String key) {
-        return getStaticRule((p, k) -> p.gameRules.getOrDefault(k, false), NbtCompound::getBoolean, key, false);
+        return getStaticRule((p, k) -> p.gameRules.getOrDefault(k, false), NbtUtils::getBoolean, key, false);
     }
     public static int ruleInt(String key) {
         return getStaticRule(RandomProvider::_ruleInt, (p, k) -> ((AbstractNbtNumber) Objects.requireNonNull(p.get(k))).intValue(), key, -1);
@@ -138,7 +138,7 @@ public class RandomProvider {
 
         NbtList disabledDimensions = NbtUtils.getList(rootConfig, "disabledDimensions", NbtElement.STRING_TYPE);
         for (NbtElement jsonElement : disabledDimensions) {
-            this.disabledDimensions.add(String.valueOf(jsonElement));
+            this.disabledDimensions.add((jsonElement.toString()));
         }
     }
 

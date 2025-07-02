@@ -32,6 +32,7 @@ import net.minecraft.sound.SoundEvent;
 import net.minecraft.state.property.Properties;
 import net.minecraft.util.Identifier;
 import net.minecraft.util.collection.Pool;
+import net.minecraft.util.collection.Weighted;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.StructureSpawns;
 import net.minecraft.world.WorldView;
@@ -272,12 +273,12 @@ public interface ConfigGenerator {
         return lst;
     }
 
-    static NbtCompound genEntry(SpawnSettings.SpawnEntry entry) {
+    static NbtCompound genEntry(Weighted<SpawnSettings.SpawnEntry> entry) {
         NbtCompound res = new NbtCompound();
-        res.putString("type", Registries.ENTITY_TYPE.getId(entry.type).toString());
-        res.putInt("maxCount", entry.maxGroupSize);
-        res.putInt("minCount", entry.minGroupSize);
-        res.putInt("weight", entry.getWeight().getValue());
+        res.putString("type", Registries.ENTITY_TYPE.getId(entry.value().type()).toString());
+        res.putInt("maxCount", entry.value().maxGroupSize());
+        res.putInt("minCount", entry.value().minGroupSize());
+        res.putInt("weight", entry.weight());
         return res;
     }
 

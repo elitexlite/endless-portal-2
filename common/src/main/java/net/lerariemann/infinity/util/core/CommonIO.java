@@ -1,5 +1,6 @@
 package net.lerariemann.infinity.util.core;
 
+import com.mojang.brigadier.StringReader;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import dev.architectury.platform.Platform;
 import net.minecraft.nbt.*;
@@ -81,7 +82,8 @@ public interface CommonIO {
         try {
             if (file.exists()) {
                 content = FileUtils.readFileToString(file, StandardCharsets.UTF_8);
-                NbtCompound c = SaferStringReader.parse(content);
+                // TODO 1.21.5 reimplement saferstringreader
+                NbtCompound c = StringNbtReader.readCompound(content);
                 c.remove("infinity_version");
                 return c;
             }
@@ -95,7 +97,7 @@ public interface CommonIO {
         File file = new File(path);
         try {
             String content = String.valueOf((new Formatter(Locale.US)).format(FileUtils.readFileToString(file, StandardCharsets.UTF_8), args));
-            NbtCompound c = StringNbtReader.parse(content);
+            NbtCompound c = StringNbtReader.readCompound(content);
             c.remove("infinity_version");
             return c;
         } catch (IOException | CommandSyntaxException e) {
@@ -120,7 +122,7 @@ public interface CommonIO {
         int i = content.lastIndexOf("%");
         if (i == -1) {
             try {
-                return StringNbtReader.parse(content);
+                return StringNbtReader.readCompound(content);
             } catch (CommandSyntaxException e) {
                 throw new RuntimeException(e);
             }
@@ -168,7 +170,7 @@ public interface CommonIO {
             case NbtLong nbtLong -> String.valueOf(boundsCheck(nbtLong.longValue()));
             case NbtInt nbtInt -> String.valueOf(boundsCheck(nbtInt.intValue()));
             case NbtShort nbtShort -> String.valueOf(boundsCheck(nbtShort.shortValue()));
-            case NbtString nbtString -> "\"" + nbtString.asString().replace("\"", "\\\"") + "\"";
+            case NbtString nbtString -> "\"" + nbtString.asString().get().replace("\"", "\\\"") + "\"";
             default -> base.toString();
         };
     }

@@ -78,7 +78,7 @@ public class F4ScreenHandler extends ScreenHandler {
 
         public Factory(PlayerEntity player) {
             f4 = player.getStackInHand(Hand.MAIN_HAND);
-            slot = player.getInventory().selectedSlot;
+            slot = player.getInventory().getSelectedSlot();
             Identifier id = f4.get(ModComponentTypes.DESTINATION.get());
             destination = id == null ? "" : id.toString();
         }

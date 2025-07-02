@@ -30,15 +30,15 @@ public class Easterizer {
                     name = NbtUtils.getString(compound, "name");
                 if (compound.contains("type"))
                     typeMap.put(name, NbtUtils.getString(compound, "type"));
-                if (compound.getType("aliases") == NbtElement.LIST_TYPE) {
+                if (NbtUtils.getType(compound, "aliases") == NbtElement.LIST_TYPE) {
                     String finalName = name;
                     NbtUtils.getList(compound, "aliases", NbtElement.STRING_TYPE)
                             .stream()
                             .map(e -> (NbtString)e)
                             .map(NbtString::asString)
-                            .forEach(alias -> aliasMap.put(alias, finalName));
+                            .forEach(alias -> aliasMap.put(alias.orElse(""), finalName));
                 }
-                else if (compound.getType("aliases") == NbtElement.STRING_TYPE)
+                else if (NbtUtils.getType(compound, "aliases") == NbtElement.STRING_TYPE)
                     aliasMap.put(NbtUtils.getString(compound, "aliases"), name);
                 if (compound.contains("options")) {
                     optionmap.put(name, NbtUtils.getCompound(compound, "options"));

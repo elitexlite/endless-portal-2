@@ -26,7 +26,7 @@ import net.minecraft.item.ItemUsage;
 import net.minecraft.nbt.NbtCompound;
 import net.minecraft.registry.RegistryKey;
 import net.minecraft.registry.RegistryKeys;
-import net.minecraft.registry.RegistryPair;
+import net.minecraft.registry.entry.LazyRegistryEntryReference;
 import net.minecraft.registry.tag.EntityTypeTags;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.world.ServerWorld;
@@ -165,8 +165,8 @@ public class ChaosCreeper extends CreeperEntity implements TintableEntity {
             Identifier song = Identifier.of(InfinityMod.provider.randomName(world.random, ConfigType.JUKEBOXES));
             var color = (int)InfinityMethods.getNumericFromId(song);
             stack.applyComponentsFrom(ComponentMap.builder()
-                    .add(DataComponentTypes.JUKEBOX_PLAYABLE, new JukeboxPlayableComponent(new RegistryPair<>(
-                            RegistryKey.of(RegistryKeys.JUKEBOX_SONG, song)), true))
+                    .add(DataComponentTypes.JUKEBOX_PLAYABLE, new JukeboxPlayableComponent(new LazyRegistryEntryReference<>(
+                            RegistryKey.of(RegistryKeys.JUKEBOX_SONG, song))))
                     .add(ModComponentTypes.COLOR.get(), color).add(DataComponentTypes.CUSTOM_MODEL_DATA, new CustomModelDataComponent(List.of(), List.of(), List.of(), List.of(color, InfinityMethods.invertColor(color)))).build());
             this.dropStack(world, stack);
         }

@@ -20,7 +20,7 @@ public class BishopModel extends BipedEntityModel<BishopEntityRenderState> {
         root.addChild("body",
                 ModelPartBuilder.create().uv(16, 16)
                         .cuboid(-4.0F, 0.0F, -2.0F, 8.0F, 12.0F, 4.0F, Dilation.NONE),
-                ModelTransform.pivot(0.0F, 0.0F, 0.0F));
+                ModelTransform.rotation(0.0F, 0.0F, 0.0F));
 
         root.addChild("head",
                 ModelPartBuilder.create()
@@ -34,28 +34,28 @@ public class BishopModel extends BipedEntityModel<BishopEntityRenderState> {
                         .cuboid(-1.0F, -17.0F, -1.0F, 2.0F, 4.0F, 2.0F, Dilation.NONE)
                         .uv(54, 59)
                         .cuboid(-1.0F, -19.0F, -1.0F, 2.0F, 2.0F, 2.0F, new Dilation(0.5F)),
-                ModelTransform.pivot(0.0F, 0.0F, 0.0F));
+                ModelTransform.rotation(0.0F, 0.0F, 0.0F));
         root.addChild("hat", ModelPartBuilder.create()
                         .uv(32, 35)
                         .cuboid(-4.0F, -8.0F, -4.0F, 8.0F, 8.0F, 8.0F, new Dilation(0.5F)),
-                ModelTransform.pivot(0.0F, 0.0F, 0.0F));
+                ModelTransform.rotation(0.0F, 0.0F, 0.0F));
 
         root.addChild("right_arm", ModelPartBuilder.create()
                         .uv(0, 16)
                         .cuboid(-3.0F, -2.0F, -2.0F, 4.0F, 12.0F, 4.0F, Dilation.NONE),
-                ModelTransform.pivot(-5.0F, 2.0F, 0.0F));
+                ModelTransform.rotation(-5.0F, 2.0F, 0.0F));
         root.addChild("left_arm", ModelPartBuilder.create()
                         .uv(16, 48)
                         .cuboid(-1.0F, -2.0F, -2.0F, 4.0F, 12.0F, 4.0F, Dilation.NONE),
-                ModelTransform.pivot(5.0F, 2.0F, 0.0F));
+                ModelTransform.rotation(5.0F, 2.0F, 0.0F));
         root.addChild("right_leg", ModelPartBuilder.create()
                         .uv(0, 16)
                         .cuboid(-2.0F, 0.0F, -2.0F, 4.0F, 12.0F, 4.0F, Dilation.NONE),
-                ModelTransform.pivot(-1.9F, 12.0F, 0.0F));
+                ModelTransform.rotation(-1.9F, 12.0F, 0.0F));
         root.addChild("left_leg", ModelPartBuilder.create()
                         .uv(16, 48)
                         .cuboid(-2.0F, 0.0F, -2.0F, 4.0F, 12.0F, 4.0F, Dilation.NONE),
-                ModelTransform.pivot(1.9F, 12.0F, 0.0F));
+                ModelTransform.rotation(1.9F, 12.0F, 0.0F));
 
         return TexturedModelData.of(modelData, 64, 64);
     }

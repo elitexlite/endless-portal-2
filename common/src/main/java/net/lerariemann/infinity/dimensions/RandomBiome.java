@@ -45,7 +45,7 @@ public class RandomBiome {
 
     void rollAndPutSafe(NbtCompound res, String key, NbtElement randomSound) {
         if (roll(key)) {
-            if (randomSound != null && !randomSound.asString().isBlank())
+            if (randomSound != null && !randomSound.asString().orElse("").isBlank())
                 res.put(key, randomSound);
         }
     }

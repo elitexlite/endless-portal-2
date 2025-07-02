@@ -3,6 +3,7 @@ package net.lerariemann.infinity.entity.custom;
 import net.lerariemann.infinity.InfinityMod;
 import net.lerariemann.infinity.iridescence.Iridescence;
 import net.lerariemann.infinity.util.core.ConfigType;
+import net.lerariemann.infinity.util.core.NbtUtils;
 import net.lerariemann.infinity.util.core.RandomProvider;
 import net.minecraft.block.BlockState;
 import net.minecraft.block.Blocks;
@@ -95,8 +96,8 @@ public class ChaosPawn extends AbstractChessFigure {
     @Override
     public void readCustomDataFromNbt(NbtCompound nbt) {
         super.readCustomDataFromNbt(nbt);
-        this.setColors(nbt.getCompound("colors"));
-        this.dataTracker.set(special_case, nbt.getInt("case"));
+        this.setColors(NbtUtils.getCompound(nbt, "colors"));
+        this.dataTracker.set(special_case, NbtUtils.getInt(nbt, "case"));
     }
 
     // TODO mojang plz
