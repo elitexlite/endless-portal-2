@@ -1,3 +1,4 @@
+/*
 package net.lerariemann.infinity.block.custom;
 
 import com.mojang.serialization.MapCodec;
@@ -58,3 +59,4 @@ public class RailHelper extends BlockWithEntity {
         }
     }
 }
+*/

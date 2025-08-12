@@ -4,7 +4,7 @@ import dev.architectury.platform.Platform;
 import net.lerariemann.infinity.InfinityMod;
 import net.lerariemann.infinity.access.MinecraftServerAccess;
 import net.lerariemann.infinity.block.custom.Boopable;
-import net.lerariemann.infinity.compat.CreateCompat;
+//import net.lerariemann.infinity.compat.CreateCompat;
 import net.lerariemann.infinity.compat.DimLibCompat;
 import net.lerariemann.infinity.registry.core.ModBlocks;
 import net.lerariemann.infinity.block.custom.InfinityPortalBlock;
@@ -234,9 +234,9 @@ public interface PortalCreator {
                 .addModifier(npbe -> npbe.setColor(applier.apply(npbe.getPos())))
                 .addModifier(npbe -> npbe.setOpen(open))
                 .addModifier(BlockEntity::markDirty);
-        if (Platform.isModLoaded("create")) {
-            union.addModifier(CreateCompat::tryModifyRails);
-        }
+//        if (Platform.isModLoaded("create")) {
+//            union.addModifier(CreateCompat::tryModifyRails);
+//        }
         return union;
     }
 

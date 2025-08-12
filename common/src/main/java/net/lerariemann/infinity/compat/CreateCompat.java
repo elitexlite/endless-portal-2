@@ -1,4 +1,6 @@
+/*
 package net.lerariemann.infinity.compat;
+
 
 import com.simibubi.create.api.contraption.train.PortalTrackProvider;
 import com.simibubi.create.content.trains.track.AllPortalTracks;
@@ -85,3 +87,5 @@ public class CreateCompat {
         world.setBlockState(pos, bs);
     }
 }
+
+ */
