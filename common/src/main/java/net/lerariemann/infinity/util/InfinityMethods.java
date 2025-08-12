@@ -15,6 +15,7 @@ import net.minecraft.block.BlockState;
 import net.minecraft.block.entity.BlockEntity;
 import net.minecraft.item.ItemStack;
 import net.minecraft.registry.RegistryKey;
+import net.minecraft.registry.entry.RegistryEntry;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.server.world.ServerWorld;
 import net.minecraft.text.MutableText;
@@ -28,6 +29,7 @@ import net.minecraft.util.math.noise.DoublePerlinNoiseSampler;
 import net.minecraft.util.math.random.CheckedRandom;
 import net.minecraft.util.math.random.Random;
 import net.minecraft.world.BlockRenderView;
+import net.minecraft.world.BlockView;
 import net.minecraft.world.World;
 import net.minecraft.world.WorldAccess;
 
@@ -79,6 +81,18 @@ public interface InfinityMethods {
         world.getBiome(pos).getKey().ifPresent(key ->
                         bl.set(key.getValue().getNamespace().equals("infinity")));
         return bl.get();
+    }
+    static boolean isBiomeInfinity(RegistryEntry<Biome> b) {
+        return b.getIdAsString().contains("infinity");
+    }
+    static boolean isBiomeInfinity(BlockView world, BlockPos pos) {
+        if (world instanceof WorldAccess acc) {
+            return InfinityMethods.isBiomeInfinity(acc, pos);
+        }
+        else return Platform.isFabric()
+                && world.hasBiomes()
+                && world.getBiomeFabric(pos) instanceof RegistryEntry<Biome> biome
+                && InfinityMethods.isBiomeInfinity(biome);
     }
 
     /**
