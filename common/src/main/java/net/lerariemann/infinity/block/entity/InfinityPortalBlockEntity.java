@@ -163,8 +163,10 @@ public class InfinityPortalBlockEntity extends TintableBlockEntity {
         }
         else if (tag.get("Dimension").getType() == NbtElement.STRING_TYPE) { //new better format
             this.dimension = Identifier.of(NbtUtils.getString(tag, "Dimension"));
-            this.portalColor = NbtUtils.getInt(tag, "Color", (world instanceof ServerWorld serverWorld ? PortalColorApplier.of(dimension, serverWorld.getServer()) :
-                    PortalColorApplier.of(dimension, new NbtCompound())).apply(pos) & 0xFFFFFF);
+            if (world != null && world.getServer() != null)
+                this.portalColor = NbtUtils.getInt(tag, "Color", PortalColorApplier.of(dimension, world.getServer()).apply(pos) & 0xFFFFFF);
+            else
+                this.portalColor = NbtUtils.getInt(tag, "Color", PortalColorApplier.of(dimension, new NbtCompound()).apply(pos) & 0xFFFFFF);
         }
         else {
             setDimension(InfinityMethods.getRandomSeed(new Random())); //random by default

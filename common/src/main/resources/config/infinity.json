@@ -1,7 +1,7 @@
 {
-  "infinity_version": 2004006,
+  "infinity_version": 2005000,
   "gameRules": {
-    "runtimeGenerationEnabled": true,
+    "safeMode": false,
     "longArithmeticEnabled": false,
     "forceSolidSurface": false,
     "chaosMobsEnabled": true,
@@ -11,13 +11,13 @@
     "useSoundSyncPackets": true,
     "enforceModLoadedChecks": true,
     "forceLowercase": false,
+    "iridSafeMode": false,
     "maxBiomeCount": 6,
+    "maxStructureCount": 4,
     "maxDimensionScale": 0,
     "avgDimensionHeight": 256,
     "iridescenceContactLevel": 0,
     "iridescencePotionLevel": 4,
-    "iridescenceCooldownDuration": 168,
-    "afterglowDuration": 24,
     "resetChargeCooldown": 6000
   },
   "disabledDimensions": ["ant", "bash", "checkerboard",
@@ -92,7 +92,7 @@
       "scatter_ores": 0.2,
       "scatter_end_spikes": 0.67,
       "cage_crystals": 0.2,
-      "exact_gateways": 0.2,
+      "gateways_random_block": 0.5,
       "colourful_shapes": 0.5,
       "banded_shapes": 0.5
     },

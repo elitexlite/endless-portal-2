@@ -1,5 +1,5 @@
 {
-  "amendment_version": 0,
+  "amendment_version": 2,
   "elements": [
     {
       "area": "fluids",
@@ -21,7 +21,7 @@
       "area": "blocks",
       "mod": "minecraft",
       "selector": "matching_any",
-      "matching": [
+      "matching_any": [
         "minecraft:slime_block",
         "minecraft:honey_block",
         "minecraft:mangrove_roots"
@@ -60,6 +60,12 @@
       "mod": "aether",
       "selector": "containing",
       "containing": "dungeon",
+      "results": "erase"
+    },
+    {
+      "area": "structures",
+      "mod": "vampirism",
+      "selector": "all",
       "results": "erase"
     },
     {
