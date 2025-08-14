@@ -32,6 +32,7 @@ import net.minecraft.world.BlockRenderView;
 import net.minecraft.world.BlockView;
 import net.minecraft.world.World;
 import net.minecraft.world.WorldAccess;
+import net.minecraft.world.biome.Biome;
 
 import java.nio.charset.StandardCharsets;
 import java.util.Arrays;
@@ -83,7 +84,7 @@ public interface InfinityMethods {
         return bl.get();
     }
     static boolean isBiomeInfinity(RegistryEntry<Biome> b) {
-        return b.getIdAsString().contains("infinity");
+        return b.getKey().get().getValue().getNamespace().equals("infinity");
     }
     static boolean isBiomeInfinity(BlockView world, BlockPos pos) {
         if (world instanceof WorldAccess acc) {
@@ -91,8 +92,8 @@ public interface InfinityMethods {
         }
         else return Platform.isFabric()
                 && world.hasBiomes()
-                && world.getBiomeFabric(pos) instanceof RegistryEntry<Biome> biome
-                && InfinityMethods.isBiomeInfinity(biome);
+                && world.getBiomeFabric(pos) instanceof RegistryEntry<Biome>
+                && InfinityMethods.isBiomeInfinity(world.getBiomeFabric(pos));
     }
 
     /**
