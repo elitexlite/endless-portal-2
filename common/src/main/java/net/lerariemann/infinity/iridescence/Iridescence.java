@@ -14,7 +14,7 @@ import net.lerariemann.infinity.util.PlatformMethods;
 import net.lerariemann.infinity.entity.custom.ChaosCreeper;
 import net.lerariemann.infinity.entity.custom.ChaosPawn;
 import net.lerariemann.infinity.util.InfinityMethods;
-import net.lerariemann.infinity.util.core.RandomProvider;
+import net.lerariemann.infinity.util.loading.ShaderLoader;
 import net.lerariemann.infinity.util.teleport.WarpLogic;
 import net.minecraft.block.Block;
 import net.minecraft.entity.EntityType;
@@ -72,7 +72,7 @@ public interface Iridescence {
         return stack.isIn(ModTags.IRIDESCENT_ITEMS);
     }
 
-    public static boolean isUnderEffect(LivingEntity entity) {
+    static boolean isUnderEffect(LivingEntity entity) {
         return entity.hasStatusEffect(ModStatusEffects.IRIDESCENT_EFFECT.value());
     }
 
@@ -112,19 +112,19 @@ public interface Iridescence {
         StatusEffectInstance cooldown = entity.getStatusEffect(ModStatusEffects.IRIDESCENT_COOLDOWN.value());
         if (cooldown == null) return original;
         else if (cooldown.getAmplifier() < 1) {
-            if (original > 0) return 0;
+            if (original > 0) return original / 2;
         }
         return -1;
     }
 
     static int getFullEffectLength(int amplifier) {
-        return getOnsetLength() + getEffectLength(amplifier);
+        return getOnsetLength(amplifier) + getEffectLength(amplifier);
     }
     static int getEffectLength(int amplifier) { //amplifier is 0 to 4
-        return getComeupLength() + getPeakLength(amplifier) + getOffsetLength(); //8 to 12 minutes
+        return getComeupLength() + getPeakLength(amplifier) + getOffsetLength(amplifier);
     }
-    static int getOnsetLength() {
-        return ticksInHour * RandomProvider.ruleInt("iridescenceInitialDuration") / 60; //default is 30 seconds
+    static int getOnsetLength(int amplifier) {
+        return ticksInHour * Math.max(20, 60 - 5*amplifier) / 120;
     }
     static int getComeupLength() {
         return ticksInHour;
@@ -132,14 +132,15 @@ public interface Iridescence {
     static int getPeakLength(int amplifier) {
         return ticksInHour * (4 + amplifier);
     }
-    static int getOffsetLength() {
-        return ticksInHour * 3;
+    static int getOffsetLength(int amplifier) {
+        return ticksInHour * (4 + amplifier) / 2;
     }
     static int getAfterglowDuration() {
-        return ticksInHour * RandomProvider.ruleInt("afterglowDuration"); //default is 24 minutes
+        int minDuration = ticksInHour * 20;
+        return (int)Math.floor(minDuration * Math.pow(2, InfinityMod.random.nextDouble(-1, 1)));
     }
     static int getCooldownDuration() {
-        return ticksInHour * RandomProvider.ruleInt("iridescenceCooldownDuration"); //default is 7*24 minutes
+        return ticksInHour * 7 * 20;
     }
 
     enum Phase {
@@ -149,7 +150,17 @@ public interface Iridescence {
         DOWNWARDS
     }
 
-    public static Phase getPhase(LivingEntity entity) {
+    static void updateAtomics(int duration, int amplifier) {
+        ShaderLoader.iridLevel.set(amplifier);
+        ShaderLoader.iridProgress.set(switch (getPhase(duration, amplifier)) {
+            case INITIAL -> 0.0;
+            case UPWARDS -> (getEffectLength(amplifier) - duration) / (1.0 * getComeupLength());
+            case PLATEAU -> 1.0;
+            case DOWNWARDS -> duration / (1.0 * getOffsetLength(amplifier));
+        });
+    }
+
+    static Phase getPhase(LivingEntity entity) {
         StatusEffectInstance effect = entity.getStatusEffect(ModStatusEffects.IRIDESCENT_EFFECT.value());
         if (effect == null) return Phase.INITIAL;
         return getPhase(effect.getDuration(), effect.getAmplifier());
@@ -157,24 +168,24 @@ public interface Iridescence {
     static Phase getPhase(int duration, int amplifier) {
         int time_passed = getEffectLength(amplifier) - duration;
         if (time_passed < 0) return Phase.INITIAL;
-        return (time_passed < getComeupLength()) ? Phase.UPWARDS : (duration <= getOffsetLength() || amplifier == 0) ? Phase.DOWNWARDS : Phase.PLATEAU;
+        return (time_passed < getComeupLength()) ? Phase.UPWARDS : (duration <= getOffsetLength(amplifier) || amplifier == 0) ? Phase.DOWNWARDS : Phase.PLATEAU;
     }
 
     static boolean shouldWarp(int duration, int amplifier) {
         return (Iridescence.getPhase(duration, amplifier) == Iridescence.Phase.PLATEAU) && (duration % ticksInHour == 0);
     }
     static boolean shouldReturn(int duration, int amplifier) {
-        return (amplifier > 0) && (duration == getOffsetLength());
+        return (amplifier > 0) && (duration == getOffsetLength(amplifier));
     }
     static boolean shouldRequestShaderLoad(int duration, int amplifier) {
         int time_passed = getEffectLength(amplifier) - duration;
         return (time_passed == 0);
     }
 
-    public static void loadShader(ServerPlayerEntity player) {
+    static void loadShader(ServerPlayerEntity player) {
         ServerPlayNetworking.send(player, ModPayloads.SHADER_RELOAD, ModPayloads.buildPacket(player.getServerWorld(), true));
     }
-    public static void unloadShader(ServerPlayerEntity player) {
+    static void unloadShader(ServerPlayerEntity player) {
         ServerPlayNetworking.send(player, ModPayloads.SHADER_RELOAD, ModPayloads.buildPacket(player.getServerWorld(), false));
     }
 
@@ -212,7 +223,6 @@ public interface Iridescence {
     }
 
     static void endJourney(ServerPlayerEntity player, boolean isEarlyCancel, int amplifier) {
-        player.setInvulnerable(false);
         if (!isEarlyCancel) {
             player.increaseStat(ModStats.IRIDESCENCE, 1);
             if (amplifier != 0)
@@ -248,7 +258,7 @@ public interface Iridescence {
         return (convertibles.containsKey(entity.getType()) || (entity instanceof ChaosPawn pawn && pawn.isBlackOrWhite()));
     }
 
-    public static void tryApplyEffect(MobEntity ent) {
+    static void tryApplyEffect(MobEntity ent) {
         if (!ent.hasStatusEffect(ModStatusEffects.IRIDESCENT_EFFECT.value())) {
             if (ent instanceof FishEntity)
                 ent.addStatusEffect(new StatusEffectInstance(ModStatusEffects.IRIDESCENT_EFFECT.value(), ticksInHour, 0,

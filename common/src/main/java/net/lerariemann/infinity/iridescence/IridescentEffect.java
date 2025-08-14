@@ -1,6 +1,9 @@
 package net.lerariemann.infinity.iridescence;
 
+import net.lerariemann.infinity.InfinityMod;
 import net.lerariemann.infinity.entity.custom.ChaosPawn;
+import net.lerariemann.infinity.util.core.RandomProvider;
+import net.lerariemann.infinity.util.loading.ShaderLoader;
 import net.lerariemann.infinity.util.teleport.WarpLogic;
 import net.lerariemann.infinity.registry.core.ModStatusEffects;
 import net.minecraft.entity.LivingEntity;
@@ -12,7 +15,6 @@ import net.minecraft.entity.effect.StatusEffectInstance;
 import net.minecraft.entity.mob.Angerable;
 import net.minecraft.entity.mob.MobEntity;
 import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.particle.ParticleEffect;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.sound.SoundEvents;
 import net.minecraft.util.Identifier;
@@ -42,7 +44,8 @@ public class IridescentEffect extends StatusEffect implements ModStatusEffects.S
         if (Objects.requireNonNull(entity) instanceof PlayerEntity player) {
             if (player instanceof ServerPlayerEntity serverPlayer) {
                 unloadShader(serverPlayer);
-                if (player.isInvulnerable()) endJourney(serverPlayer, true, 0);
+                player.setInvulnerable(false);
+                if (Iridescence.getPhase(entity) == Iridescence.Phase.PLATEAU) endJourney(serverPlayer, true, 0);
             }
         } else if (entity instanceof ChaosPawn pawn) {
             if (pawn.getRandom().nextBoolean()) {
@@ -60,22 +63,33 @@ public class IridescentEffect extends StatusEffect implements ModStatusEffects.S
         if (entity instanceof PlayerEntity player) {
             if (player instanceof ServerPlayerEntity serverPlayer) {
                 if (shouldWarp(duration, amplifier)) {
-                    if (!player.isInvulnerable()) {
-                        player.setInvulnerable(true);
+                    if (Iridescence.getPhase(duration + ticksInHour, amplifier) != Iridescence.Phase.PLATEAU) { //the first warp
+                        if (RandomProvider.rule("iridSafeMode")) player.setInvulnerable(true);
                         saveCookie(serverPlayer);
                     }
                     Identifier id = getIdForWarp(serverPlayer);
                     WarpLogic.requestWarp(serverPlayer, id, false);
                 }
                 if (shouldReturn(duration, amplifier)) {
+                    player.setInvulnerable(false);
                     endJourney(serverPlayer, false, amplifier);
                 }
                 if (shouldRequestShaderLoad(duration, amplifier))
                     loadShader(serverPlayer);
+
+                if (amplifier == 0 && duration == 2) {
+                    player.addStatusEffect(new StatusEffectInstance(ModStatusEffects.AFTERGLOW.value(),
+                            getAfterglowDuration() / 2, 0, true, true));
+                }
             }
-            if (amplifier == 0 && duration == 2) {
-                player.addStatusEffect(new StatusEffectInstance(ModStatusEffects.AFTERGLOW.value(),
-                        getAfterglowDuration() / 2, 0, true, true));
+            else {
+                Iridescence.updateAtomics(duration, amplifier);
+                if (amplifier == 0) return;
+                double prog = ShaderLoader.iridProgress.get();
+                if (prog > 0.5) {
+                    if (InfinityMod.random.nextDouble() < 0.015*(2*prog - 1)*amplifier)
+                        entity.playSound(SoundEvents.BLOCK_AMETHYST_BLOCK_CHIME, 1.0f, 1f + InfinityMod.random.nextFloat());
+                }
             }
         }
     }

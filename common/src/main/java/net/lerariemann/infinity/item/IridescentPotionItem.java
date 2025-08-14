@@ -28,8 +28,11 @@ import net.minecraft.world.event.GameEvent;
 import java.util.List;
 
 public class IridescentPotionItem extends Item {
-    public IridescentPotionItem(Settings settings) {
+    int level;
+
+    public IridescentPotionItem(Settings settings, int level) {
         super(settings);
+        this.level = level;
     }
 
     @Override
@@ -39,7 +42,8 @@ public class IridescentPotionItem extends Item {
 
     @Override
     public ItemStack finishUsing(ItemStack stack, World world, LivingEntity user) {
-        int level = BackportMethods.getOrDefaultInt(stack, ModComponentTypes.F4_CHARGE, 0);
+        int level = BackportMethods.getOrDefaultInt(stack, ModComponentTypes.F4_CHARGE, -1);
+        if (level < 0) level = this.level;
         if (!world.isClient) Iridescence.tryBeginJourney(user, level, true);
         if (user instanceof PlayerEntity player) {
             if (user instanceof ServerPlayerEntity spe) {
@@ -51,7 +55,6 @@ public class IridescentPotionItem extends Item {
                 stack.decrement(1);
                 player.getInventory().insertStack(new ItemStack(Items.GLASS_BOTTLE));
             }
-
         }
         else if (stack.isEmpty()) {
             return new ItemStack(Items.GLASS_BOTTLE);
