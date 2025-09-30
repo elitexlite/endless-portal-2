@@ -8,9 +8,10 @@
     "EntityMixin",
     "HeightLimitViewMixin",
     "ServerPlayerEntityMixin",
-    "mavity.LivingEntityMixin",
-	"fixes.EnderDragonEntityMixin",
-    "fixes.SpawnHelperMixin"
+    "WorldMixin",
+    "fixes.EnderDragonEntityMixin",
+    "fixes.SpawnHelperMixin",
+    "mavity.LivingEntityMixin"
   ],
   "client": [],
   "injectors": {
