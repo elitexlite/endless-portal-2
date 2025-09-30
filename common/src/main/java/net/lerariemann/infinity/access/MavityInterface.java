@@ -8,12 +8,16 @@ public interface MavityInterface {
     }
 
     default double getMavity() {
-        double mavity;
-        try {
-            mavity = ((InfinityOptionsAccess) getWorld()).infinity$getOptions().getMavity();
-        } catch (Exception e) {
-            mavity = 1.0;
-        }
-        return mavity;
+        do {
+            var x = ((InfinityOptionsAccess) getWorld());
+            if (x == null)
+                break;
+            var y = x.infinity$getOptions();
+            if (y == null)
+                break;
+            return y.getMavity();
+        } while (false);
+        
+        return 1.0;
     }
 }
