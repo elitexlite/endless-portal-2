@@ -31,7 +31,7 @@ public class Easterizer {
                 NbtCompound compound = CommonIO.read(p.toFile());
                 if (compound.contains("name"))
                     name = NbtUtils.getString(compound, "name");
-                if (compound.getType("aliases") == NbtElement.LIST_TYPE) {
+                if (compound.contains("aliases")) {
                     String finalName = name;
                     NbtUtils.getList(compound, "aliases", NbtElement.STRING_TYPE)
                             .stream()

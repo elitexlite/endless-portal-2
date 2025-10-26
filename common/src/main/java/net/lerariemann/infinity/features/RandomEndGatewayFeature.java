@@ -33,7 +33,7 @@ public class RandomEndGatewayFeature extends Feature<RandomEndGatewayFeature.Con
             if (bl && bl2 && bl3) {
                 BlockPos destination = new BlockPos(bp.getX() + context.getRandom().nextBetween(-config.spread, config.spread),
                         bp.getY(), bp.getZ() + context.getRandom().nextBetween(-config.spread, config.spread));
-                destination = structureWorldAccess.getWorldBorder().clamp(destination);
+                destination = structureWorldAccess.getWorldBorder().clampFloored(destination);
                 this.setBlockState(structureWorldAccess, bp, Blocks.END_GATEWAY.getDefaultState());
                 if (structureWorldAccess.getBlockEntity(bp) instanceof EndGatewayBlockEntity egbe) {
                     egbe.setExitPortalPos(destination, false);

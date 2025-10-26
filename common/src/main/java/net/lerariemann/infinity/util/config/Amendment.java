@@ -45,7 +45,7 @@ public record Amendment(ConfigType area, ModSelector modSelector, Selector selec
             case "matching" -> new MatchingSelector(NbtUtils.getString(data, "matching"));
             case "matching_block_tag" -> new MatchingBlockTagSelector(NbtUtils.getString(data, "matching_block_tag"));
             case "matching_any" -> new MatchingAnySelector(NbtUtils.getList(data, "matching_any", NbtElement.STRING_TYPE)
-                    .stream().map(e->(NbtString)e).map(NbtString::asString).toList());
+                    .stream().map(e->(NbtString)e).map(nbtString -> nbtString.asString().orElse("")).toList());
             default -> {
                 InfinityMod.LOGGER.warn("Unknown amendment selector type: {}", selectorType);
                 yield null;

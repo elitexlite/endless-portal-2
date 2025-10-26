@@ -35,7 +35,7 @@ public class AmendmentConfigFactory {
     AmendmentConfigFactory(ConfigBuilder builder) {
         this.builder = builder;
 
-        NbtList list = readNbt(configPath()+"/amendments.json").getList("elements", 10);
+        NbtList list = readNbt(configPath()+"/amendments.json").getListOrEmpty("elements");
         int N = list.size();
         for (int i = 0; i < N; i++) if (list.get(i) instanceof NbtCompound e) {
             amendments.put(i, e);
@@ -201,7 +201,7 @@ public class AmendmentConfigFactory {
 
         List<String> getSafeList(String name) {
             NbtCompound data = getData();
-            if (data.contains(name, NbtElement.LIST_TYPE)) return convertNbtList(data.getList(name, NbtElement.STRING_TYPE));
+            if (data.contains(name)) return convertNbtList(NbtUtils.getList(data, name, NbtElement.STRING_TYPE));
             return List.of("");
         }
 
@@ -259,7 +259,7 @@ public class AmendmentConfigFactory {
     static List<String> convertNbtList(NbtList nbtList) {
         ArrayList<String> list = new ArrayList<>();
         for (NbtElement s : nbtList) {
-            list.add(s.asString());
+            list.add(s.asString().orElse(""));
         }
         return list;
     }
