@@ -14,5 +14,5 @@ pluginManagement {
 rootProject.name = 'infinity'
 
 include 'common'
-//include 'fabric'
+include 'fabric'
 include 'forge'

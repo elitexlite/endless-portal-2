@@ -47,8 +47,11 @@
   },
   "suggests": {
     "cloth-config": "*",
-    "modmenu": "*",
-    "create": ">6.0.0"
+    "modmenu": "*"
+  },
+  "breaks": {
+    "create": "<6.0.0",
+    "computercraft": "<1.115.0"
   },
   "custom": {
     "lithium:options": {
