@@ -8,9 +8,9 @@ import org.spongepowered.asm.mixin.Shadow;
 @Mixin(Mob.class)
 public class MobEntityMixin implements MobEntityAccess {
     @Shadow
-    private boolean persistent;
+    private boolean persistenceRequired;
 
     public void infinity$setPersistent(boolean bl) {
-        this.persistent = bl;
+        this.persistenceRequired = bl;
     }
 }

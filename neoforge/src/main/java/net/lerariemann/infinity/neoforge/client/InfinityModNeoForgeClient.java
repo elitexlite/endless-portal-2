@@ -13,11 +13,13 @@ import net.lerariemann.infinity.registry.core.ModItems;
 import net.lerariemann.infinity.fluids.neoforge.FluidTypes;
 import net.lerariemann.infinity.util.InfinityMethods;
 import net.lerariemann.infinity.util.screen.F4Screen;
-import net.minecraft.fluid.FluidState;
-import net.minecraft.util.Identifier;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.ColorHelper;
-import net.minecraft.world.BlockRenderView;
+import net.minecraft.client.renderer.ItemBlockRenderTypes;
+import net.minecraft.client.renderer.RenderType;
+import net.minecraft.core.BlockPos;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.util.FastColor;
+import net.minecraft.world.level.BlockAndTintGetter;
+import net.minecraft.world.level.material.FluidState;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.ModLoadingContext;
@@ -28,8 +30,6 @@ import net.neoforged.neoforge.client.event.RegisterMenuScreensEvent;
 import net.neoforged.neoforge.client.extensions.common.IClientFluidTypeExtensions;
 import net.neoforged.neoforge.client.extensions.common.RegisterClientExtensionsEvent;
 import net.neoforged.neoforge.client.gui.IConfigScreenFactory;
-import net.minecraft.client.render.RenderLayer;
-import net.minecraft.client.render.RenderLayers;
 import org.jetbrains.annotations.NotNull;
 
 public class InfinityModNeoForgeClient {
@@ -83,8 +83,8 @@ public class InfinityModNeoForgeClient {
 
     @SubscribeEvent
     public static void registerFluidRenderLayers(FMLClientSetupEvent event) {
-        RenderLayers.setRenderLayer(PlatformMethods.getIridescenceStill().get(), RenderLayer.getTranslucent());
-        RenderLayers.setRenderLayer(PlatformMethods.getIridescenceFlowing().get(), RenderLayer.getTranslucent());
+        ItemBlockRenderTypes.setRenderLayer(PlatformMethods.getIridescenceStill().get(), RenderType.translucent());
+        ItemBlockRenderTypes.setRenderLayer(PlatformMethods.getIridescenceFlowing().get(), RenderType.translucent());
     }
 
     @EventBusSubscriber(bus = EventBusSubscriber.Bus.MOD, modid = InfinityMod.MOD_ID)
@@ -93,25 +93,25 @@ public class InfinityModNeoForgeClient {
         static void onRegisterClientExtensions(RegisterClientExtensionsEvent event) {
             event.registerFluidType(new IClientFluidTypeExtensions() {
                 @Override
-                public @NotNull Identifier getStillTexture() {
+                public @NotNull ResourceLocation getStillTexture() {
                     return Iridescence.TEXTURE;
                 }
                 @Override
-                public @NotNull Identifier getFlowingTexture() {
+                public @NotNull ResourceLocation getFlowingTexture() {
                     return Iridescence.FLOWING_TEXTURE;
                 }
                 @Override
-                public @NotNull Identifier getOverlayTexture() {
+                public @NotNull ResourceLocation getOverlayTexture() {
                     return Iridescence.OVERLAY_TEXTURE;
                 }
 
                 @Override
                 public int getTintColor() {
-                    return ColorHelper.Argb.fullAlpha(Iridescence.getTimeBasedColor());
+                    return FastColor.ARGB32.opaque(Iridescence.getTimeBasedColor());
                 }
                 @Override
-                public int getTintColor(@NotNull FluidState state, @NotNull BlockRenderView getter, @NotNull BlockPos pos) {
-                    return ColorHelper.Argb.fullAlpha(Iridescence.getPosBasedColor(pos));
+                public int getTintColor(@NotNull FluidState state, @NotNull BlockAndTintGetter getter, @NotNull BlockPos pos) {
+                    return FastColor.ARGB32.opaque(Iridescence.getPosBasedColor(pos));
                 }
 
             }, FluidTypes.IRIDESCENCE_TYPE.value());

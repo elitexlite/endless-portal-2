@@ -11,7 +11,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 @Mixin(CoralBlock.class)
 public class CoralBlockBlockMixin {
-    @Inject(method = "isInWater(Lnet/minecraft/world/BlockView;Lnet/minecraft/util/math/BlockPos;)Z",
+    @Inject(method = "scanForWater",
             at = @At("HEAD"), cancellable = true)
     private void inj(BlockGetter world, BlockPos pos, CallbackInfoReturnable<Boolean> cir) {
         if (InfinityMethods.isBiomeInfinity(world, pos)) cir.setReturnValue(true);

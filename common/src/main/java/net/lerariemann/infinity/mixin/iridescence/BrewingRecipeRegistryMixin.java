@@ -17,21 +17,21 @@ import java.util.Optional;
 
 @Mixin(PotionBrewing.class)
 public class BrewingRecipeRegistryMixin {
-    @Inject(method = "isValidIngredient", at = @At("RETURN"), cancellable = true)
-    void inj(ItemStack stack, CallbackInfoReturnable<Boolean> cir) {
+    @Inject(method = "isIngredient", at = @At("RETURN"), cancellable = true)
+    void chromaticMatterIsIngredient(ItemStack stack, CallbackInfoReturnable<Boolean> cir) {
         cir.setReturnValue(cir.getReturnValue() || stack.is(ModItems.CHROMATIC_MATTER.get()));
     }
 
-    @Inject(method="hasPotionRecipe", at = @At("RETURN"), cancellable = true)
-    void inj(ItemStack input, ItemStack ingredient, CallbackInfoReturnable<Boolean> cir) {
+    @Inject(method="hasMix", at = @At("RETURN"), cancellable = true)
+    void addChromaticPotionRecipe(ItemStack input, ItemStack ingredient, CallbackInfoReturnable<Boolean> cir) {
         if (ingredient.is(ModItems.CHROMATIC_MATTER.get())) {
             Optional<Holder<Potion>> optional = input.getOrDefault(DataComponents.POTION_CONTENTS, PotionContents.EMPTY).potion();
             if (optional.isPresent() && optional.get().is(ResourceLocation.withDefaultNamespace("awkward"))) cir.setReturnValue(true);
         }
     }
 
-    @Inject(method = "craft", at = @At("HEAD"), cancellable = true)
-    void inj2(ItemStack ingredient, ItemStack input, CallbackInfoReturnable<ItemStack> cir) {
+    @Inject(method = "mix", at = @At("HEAD"), cancellable = true)
+    void mixChromaticPotion(ItemStack ingredient, ItemStack input, CallbackInfoReturnable<ItemStack> cir) {
         if (!input.isEmpty() && ingredient.is(ModItems.CHROMATIC_MATTER.get())) {
             Optional<Holder<Potion>> optional = input.getOrDefault(DataComponents.POTION_CONTENTS, PotionContents.EMPTY).potion();
             if (optional.isPresent() && optional.get().is(ResourceLocation.withDefaultNamespace("awkward")))

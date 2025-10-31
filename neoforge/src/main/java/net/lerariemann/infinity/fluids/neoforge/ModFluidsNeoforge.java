@@ -4,14 +4,14 @@ import dev.architectury.registry.registries.DeferredRegister;
 import dev.architectury.registry.registries.RegistrySupplier;
 import net.lerariemann.infinity.registry.core.ModBlocks;
 import net.lerariemann.infinity.registry.core.ModItems;
-import net.minecraft.fluid.Fluid;
-import net.minecraft.registry.RegistryKeys;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.world.level.material.Fluid;
 import net.neoforged.neoforge.fluids.BaseFlowingFluid;
 
 import static net.lerariemann.infinity.InfinityMod.MOD_ID;
 
 public class ModFluidsNeoforge {
-    public static final DeferredRegister<Fluid> FLUIDS = DeferredRegister.create(MOD_ID, RegistryKeys.FLUID);
+    public static final DeferredRegister<Fluid> FLUIDS = DeferredRegister.create(MOD_ID, Registries.FLUID);
 
     public static final RegistrySupplier<BaseFlowingFluid.Flowing> IRIDESCENCE_FLOWING =
             FLUIDS.register("flowing_iridescence", () -> new BaseFlowingFluid.Flowing(iridProp()));

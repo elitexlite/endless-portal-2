@@ -14,8 +14,8 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 @Mixin(WaterlilyBlock.class)
 public class LilyPadBlockMixin {
     /* make lilypads plantable on iridescence */
-    @Inject(method = "canPlantOnTop", at = @At(value = "RETURN"), cancellable = true)
-    void inj(BlockState floor, BlockGetter world, BlockPos pos, CallbackInfoReturnable<Boolean> cir) {
+    @Inject(method = "mayPlaceOn", at = @At(value = "RETURN"), cancellable = true)
+    void lilypadsOnIridescence(BlockState floor, BlockGetter world, BlockPos pos, CallbackInfoReturnable<Boolean> cir) {
         if (world.getFluidState(pos).is(FluidTags.WATER) && world.getFluidState(pos.above()).getType() == Fluids.EMPTY) {
             cir.setReturnValue(true);
         }

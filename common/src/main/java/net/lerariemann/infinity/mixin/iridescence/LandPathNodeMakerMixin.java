@@ -20,9 +20,9 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 @Mixin(WalkNodeEvaluator.class)
 public abstract class LandPathNodeMakerMixin extends NodeEvaluator {
     /* Chess-type mobs avoid iridescence */
-    @Inject(method = "getNodeType(Lnet/minecraft/entity/ai/pathing/PathContext;IIILnet/minecraft/entity/mob/MobEntity;)Lnet/minecraft/entity/ai/pathing/PathNodeType;",
+    @Inject(method = "getPathTypeOfMob",
             at = @At("HEAD"), cancellable = true)
-    private void inj(PathfindingContext context, int x, int y, int z, Mob mob, CallbackInfoReturnable<PathType> cir) {
+    private void chaosMobsAvoidIridescence(PathfindingContext context, int x, int y, int z, Mob mob, CallbackInfoReturnable<PathType> cir) {
         if (mob != null && mob != null && Iridescence.isIridescence(mob.level(), new BlockPos(x, y, z))) {
             if (mob instanceof AbstractChessFigure figure && figure.isBlackOrWhite())
                 cir.setReturnValue(PathType.BLOCKED);
@@ -30,9 +30,9 @@ public abstract class LandPathNodeMakerMixin extends NodeEvaluator {
     }
 
     /* This allows other mobs pathfind when swimming in iridescence */
-    @ModifyExpressionValue(method= "getStart()Lnet/minecraft/entity/ai/pathing/PathNode;",
-            at = @At(value = "INVOKE", target = "Lnet/minecraft/block/BlockState;isOf(Lnet/minecraft/block/Block;)Z"))
-    boolean inj(boolean original, @Local BlockState blockState) {
+    @ModifyExpressionValue(method= "getStart",
+            at = @At(value = "INVOKE", target = "Lnet/minecraft/world/level/block/state/BlockState;is(Lnet/minecraft/world/level/block/Block;)Z"))
+    boolean pathfindInIridescence(boolean original, @Local BlockState blockState) {
         return original || blockState.getFluidState().is(FluidTags.WATER);
     }
 }

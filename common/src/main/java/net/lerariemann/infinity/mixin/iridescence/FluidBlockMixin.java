@@ -14,7 +14,7 @@ import org.spongepowered.asm.mixin.injection.ModifyArg;
 
 @Mixin(LiquidBlock.class)
 public class FluidBlockMixin {
-    @ModifyArg(method = "receiveNeighborFluids", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/World;setBlockState(Lnet/minecraft/util/math/BlockPos;Lnet/minecraft/block/BlockState;)Z", ordinal = 0), index = 1)
+    @ModifyArg(method = "shouldSpreadLiquid", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/level/Level;setBlockAndUpdate(Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;)Z"), index = 1)
     BlockState inj(BlockState original, @Local Direction dir,
                    @Local(argsOnly = true) Level world, @Local(argsOnly = true) BlockPos pos) {
         FluidState st = world.getFluidState(pos.relative(dir.getOpposite()));

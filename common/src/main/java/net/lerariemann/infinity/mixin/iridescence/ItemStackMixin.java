@@ -5,7 +5,7 @@ import com.llamalad7.mixinextras.sugar.ref.LocalRef;
 import net.lerariemann.infinity.iridescence.Iridescence;
 import net.lerariemann.infinity.registry.var.ModTags;
 import net.minecraft.network.chat.Component;
-import net.minecraft.network.chat.Style;
+import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
@@ -21,15 +21,14 @@ import java.util.List;
 
 @Mixin(ItemStack.class)
 public abstract class ItemStackMixin {
-    @Shadow public abstract boolean isIn(TagKey<Item> tag);
+    @Shadow public abstract boolean is(TagKey<Item> tag);
 
-    @Inject(method="getTooltip", at = @At(value = "INVOKE",
+    @Inject(method="getTooltipLines", at = @At(value = "INVOKE",
             target = "Ljava/util/List;add(Ljava/lang/Object;)Z", ordinal = 0))
-    void inj(Item.TooltipContext context, Player player, TooltipFlag type, CallbackInfoReturnable<List<Component>> cir) {
-        if (isIn(ModTags.IRIDESCENT_ITEMS) && cir.getReturnValue() != null) {
-            var text = cir.getReturnValue().getFirst();
-            Style style = text.getStyle().withColor(Iridescence.getTimeBasedColor());
-            cir.getReturnValue().set(0, text.toFlatList(style).getFirst());
+    void iridescentRarity(Item.TooltipContext context, Player player, TooltipFlag type, CallbackInfoReturnable<List<Component>> cir,
+             @Local LocalRef<MutableComponent> mutableText) {
+        if (is(ModTags.IRIDESCENT_ITEMS)) {
+            mutableText.set(mutableText.get().withColor(Iridescence.getTimeBasedColor()));
         }
     }
 }

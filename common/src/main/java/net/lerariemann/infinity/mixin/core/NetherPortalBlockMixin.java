@@ -10,7 +10,6 @@ import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.InsideBlockEffectApplier;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
@@ -31,17 +30,17 @@ public class NetherPortalBlockMixin extends AbstractBlockMixin {
 	@Shadow @Final public static EnumProperty<Direction.Axis> AXIS;
 
 	/* The root hook for "throw a book in the portal" logic. */
-	@Inject(at = @At("HEAD"), method = "onEntityCollision")
-	private void injected(BlockState state, Level world, BlockPos pos, Entity entity, InsideBlockEffectApplier handler, CallbackInfo ci) {
+	@Inject(at = @At("HEAD"), method = "entityInside")
+	private void injected_onEntityCollision(BlockState state, Level world, BlockPos pos, Entity entity, CallbackInfo info) {
 		if (world instanceof ServerLevel w && entity instanceof ItemEntity e) {
 			PortalCreator.tryCreatePortalFromItem(w, pos, e);
 		}
 	}
 
 	/* Allows infinity portals to consider themselves valid block configurations. */
-	@Redirect(method="getStateForNeighborUpdate",
-			at = @At(value = "INVOKE", target = "Lnet/minecraft/block/BlockState;isOf(Lnet/minecraft/block/Block;)Z"))
-	private boolean injected(BlockState neighborState, Block block) {
+	@Redirect(method="updateShape",
+			at = @At(value = "INVOKE", target = "Lnet/minecraft/world/level/block/state/BlockState;is(Lnet/minecraft/world/level/block/Block;)Z"))
+	private boolean injected_updateShape(BlockState neighborState, Block block) {
 		return (neighborState.getBlock() instanceof NetherPortalBlock);
 	}
 

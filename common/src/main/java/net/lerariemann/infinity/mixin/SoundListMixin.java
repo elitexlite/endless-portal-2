@@ -12,13 +12,13 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 import java.util.Map;
 
-@Mixin(targets = "net.minecraft.client.sound.SoundManager$SoundList")
+@Mixin(targets = "net.minecraft.client.sounds.SoundManager$Preparations")
 public class SoundListMixin {
-    @Shadow private Map<ResourceLocation, Resource> foundSounds;
+    @Shadow private Map<ResourceLocation, Resource> soundCache;
 
-    @Inject(method = "findSounds(Lnet/minecraft/resource/ResourceManager;)V",
+    @Inject(method = "listResources",
     at = @At("RETURN"))
     void inj(ResourceManager resourceManager, CallbackInfo ci) {
-        SoundScanner.instance = new SoundScanner(foundSounds);
+        SoundScanner.instance = new SoundScanner(soundCache);
     }
 }

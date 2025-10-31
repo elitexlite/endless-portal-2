@@ -2,7 +2,6 @@ package net.lerariemann.infinity.block.custom;
 
 import net.lerariemann.infinity.registry.core.ModBlocks;
 import net.lerariemann.infinity.util.PlatformMethods;
-import net.minecraft.block.*;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.GrowingPlantHeadBlock;
 import net.minecraft.world.level.block.KelpBlock;

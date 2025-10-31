@@ -10,7 +10,7 @@ import org.spongepowered.asm.mixin.injection.At;
 @Mixin(KeyboardHandler.class)
 public class KeyboardMixin {
     /* disable f4 being a hardcoded toggle postprocessing shaders key, as the mod makes it rebindable */
-    @WrapOperation(method="onKey", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/render/GameRenderer;togglePostProcessorEnabled()V"))
+    @WrapOperation(method="keyPress", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/GameRenderer;togglePostEffect()V"))
     void inj(GameRenderer instance, Operation<Void> original) {
     }
 }

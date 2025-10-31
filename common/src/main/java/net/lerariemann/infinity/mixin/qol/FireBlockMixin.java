@@ -11,7 +11,7 @@ import org.spongepowered.asm.mixin.injection.At;
 @Mixin(FireBlock.class)
 public class FireBlockMixin {
     /* Disabling fire tick in infdims */
-    @ModifyExpressionValue(method = "scheduledTick", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/GameRules;getBoolean(Lnet/minecraft/world/GameRules$Key;)Z"))
+    @ModifyExpressionValue(method = "tick", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/level/GameRules;getBoolean(Lnet/minecraft/world/level/GameRules$Key;)Z"))
     boolean disableFireTick(boolean original, @Local(argsOnly = true) ServerLevel world) {
         if (InfinityMethods.isInfinity(world)) return false;
         return original;

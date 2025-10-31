@@ -1,5 +1,7 @@
 package net.lerariemann.infinity.mixin.mobs;
 
+import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
+import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import net.lerariemann.infinity.entity.custom.ChaosSlime;
 import net.minecraft.world.entity.monster.Slime;
 import org.spongepowered.asm.mixin.Mixin;
@@ -13,9 +15,10 @@ import static net.lerariemann.infinity.entity.custom.ChaosSlime.color;
 @Mixin(Slime.class)
 public class SlimeEntityMixin {
     /* Allows chaos slimes to correctly inherit their additional data when split. */
-    // TODO 1.21.3 check if this still works
-    @Inject(method = "method_63653", at = @At(value = "RETURN"))
-    private void injected(int i, float f, float g, Slime instance, CallbackInfo ci) {
+    @WrapOperation(method = "remove", at = @At(value = "INVOKE",
+            target = "Lnet/minecraft/world/entity/monster/Slime;setNoAi(Z)V"))
+    private void injected(Slime instance, boolean b, Operation<Void> original) {
+        original.call(instance, b);
         Slime e = ((Slime)(Object)(this));
         if (e instanceof ChaosSlime slime_mom) {
             ChaosSlime slime_son = (ChaosSlime)instance;

@@ -12,13 +12,13 @@ import java.util.Objects;
 
 @Mixin(MobEffectUtil.class)
 public class StatusEffectUtilMixin {
-    @Inject(method = "hasHaste", at = @At("RETURN"), cancellable = true)
+    @Inject(method = "hasDigSpeed", at = @At("RETURN"), cancellable = true)
     private static void injected(LivingEntity entity, CallbackInfoReturnable<Boolean> cir) {
         if (entity.hasEffect(ModStatusEffects.AFTERGLOW))
             cir.setReturnValue(true);
     }
 
-    @Inject(method = "getHasteAmplifier", at = @At("RETURN"), cancellable = true)
+    @Inject(method = "getDigSpeedAmplification", at = @At("RETURN"), cancellable = true)
     private static void inj2(LivingEntity entity, CallbackInfoReturnable<Integer> cir) {
         if (entity.hasEffect(ModStatusEffects.AFTERGLOW))
             cir.setReturnValue(cir.getReturnValue() +

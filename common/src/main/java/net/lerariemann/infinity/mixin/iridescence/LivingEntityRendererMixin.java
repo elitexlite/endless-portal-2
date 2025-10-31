@@ -11,11 +11,10 @@ import org.spongepowered.asm.mixin.injection.At;
 
 @Mixin(LivingEntityRenderer.class)
 public class LivingEntityRendererMixin {
-    @WrapOperation(method = "updateRenderState(Lnet/minecraft/entity/LivingEntity;Lnet/minecraft/client/render/entity/state/LivingEntityRenderState;F)V", at = @At(value = "INVOKE", target = "Lnet/minecraft/entity/LivingEntity;isFrozen()Z"))
-    boolean inj(LivingEntity entity, Operation<Boolean> original) {
-        var frozen = original.call(entity);
+    @Inject(method = "isShaking", at = @At("RETURN"), cancellable = true)
+    void convertInIridescence(LivingEntity entity, CallbackInfoReturnable<Boolean> cir) {
         if (entity instanceof Mob ent && Iridescence.isConvertible(ent)) {
-            return (frozen || Iridescence.isUnderEffect(ent));
+            cir.setReturnValue(cir.getReturnValue() || Iridescence.isUnderEffect(ent));
         }
         return frozen;
     }

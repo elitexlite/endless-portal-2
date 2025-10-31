@@ -20,13 +20,13 @@ public abstract class KelpBlockMixin extends GrowingPlantHeadBlock {
     }
 
     /* A hook to correctly place kelp in iridescence (see IridescentKelpBlock) */
-    @Inject(method="getPlacementState", at= @At(value = "HEAD"), cancellable = true)
-    void inj(BlockPlaceContext ctx, CallbackInfoReturnable<BlockState> cir) {
+    @Inject(method="getStateForPlacement", at= @At(value = "HEAD"), cancellable = true)
+    void kelpInIridescence(BlockPlaceContext ctx, CallbackInfoReturnable<BlockState> cir) {
         if (Iridescence.isIridescence(ctx.getLevel(), ctx.getClickedPos())) {
             BlockState blockState = ctx.getLevel().getBlockState(ctx.getClickedPos().relative(this.growthDirection));
             if (blockState.is(ModBlocks.IRIDESCENT_KELP_PLANT.get()) || blockState.is(ModBlocks.IRIDESCENT_KELP.get()))
                 cir.setReturnValue(ModBlocks.IRIDESCENT_KELP_PLANT.get().defaultBlockState());
-            cir.setReturnValue(ModBlocks.IRIDESCENT_KELP.get().getStateForPlacement(ctx.getLevel().random));
+            cir.setReturnValue(ModBlocks.IRIDESCENT_KELP.get().getStateForPlacement(ctx.getLevel()));
         }
     }
 }

@@ -11,7 +11,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 @Mixin(BaseFireBlock.class)
 public class AbstractFireBlockMixin {
     /* Allows to light portals in infdims. */
-    @Inject(method = "isOverworldOrNether(Lnet/minecraft/world/World;)Z", at = @At("RETURN"), cancellable = true)
+    @Inject(method = "inPortalDimension", at = @At("RETURN"), cancellable = true)
     private static void injected(Level world, CallbackInfoReturnable<Boolean> cir) {
         cir.setReturnValue(cir.getReturnValue() || InfinityMethods.isInfinity(world));
     }

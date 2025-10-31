@@ -9,7 +9,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 @Mixin(WorldGenRegion.class)
 public class ChunkRegionMixin {
     /* Silencing unnecessary log spam. */
-    @Inject(method = "isValidForSetBlock", at = @At(value = "INVOKE", target = "Lnet/minecraft/util/Util;logErrorOrPause(Ljava/lang/String;)V"), cancellable = true)
+    @Inject(method = "ensureCanWrite", at = @At(value = "INVOKE", target = "Lnet/minecraft/Util;logAndPauseIfInIde(Ljava/lang/String;)V"), cancellable = true)
     private void injected(CallbackInfoReturnable<Boolean> cir) {
         cir.setReturnValue(false);
     }

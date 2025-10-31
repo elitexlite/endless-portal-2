@@ -13,14 +13,14 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 @Mixin(Entity.class)
 public abstract class EntityMixin {
     /* Neoforge-exclusive mixins working around its code (which causes mobs to be unable to swim in iridescence) */
-    @Inject(method="updateMovementInFluid", at = @At(value = "RETURN"), cancellable = true)
+    @Inject(method="updateFluidHeightAndDoFluidPushing", at = @At(value = "RETURN"), cancellable = true)
     void inj(TagKey<Fluid> tag, double speed, CallbackInfoReturnable<Boolean> cir) {
         if (tag.equals(FluidTags.WATER))
             if (PlatformMethods.acidTest((Entity)(Object)this, false))
                 cir.setReturnValue(true);
     }
 
-    @Inject(method = "isSubmergedIn", at = @At("RETURN"), cancellable = true)
+    @Inject(method = "isEyeInFluid", at = @At("RETURN"), cancellable = true)
     void inj(TagKey<Fluid> fluidTag, CallbackInfoReturnable<Boolean> cir) {
         if (fluidTag.equals(FluidTags.WATER))
             if (PlatformMethods.acidTest((Entity)(Object)this, true))

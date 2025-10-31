@@ -2,7 +2,6 @@ package net.lerariemann.infinity.mixin.iridescence;
 
 import net.lerariemann.infinity.registry.core.ModStatusEffects;
 import net.minecraft.core.Holder;
-import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.LivingEntity;
@@ -14,16 +13,16 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 @Mixin(MobEffectInstance.class)
 public abstract class StatusEffectInstanceMixin {
-    @Shadow public abstract Holder<MobEffect> getEffectType();
+    @Shadow public abstract Holder<MobEffect> getEffect();
 
     @Shadow private int duration;
 
     @Shadow private int amplifier;
 
     /* Hook for unconventional status effect ticking logic */
-    @Inject(method = "update", at = @At(target = "Lnet/minecraft/entity/effect/StatusEffectInstance;updateDuration()V", value = "INVOKE"))
-    void inj(ServerLevel world, LivingEntity entity, Runnable hiddenEffectCallback, CallbackInfoReturnable<Boolean> cir) {
-        if (getEffectType().value() instanceof ModStatusEffects.SpecialEffect eff) {
+    @Inject(method = "tick", at = @At(target = "Lnet/minecraft/world/effect/MobEffectInstance;tickDownDuration()I", value = "INVOKE"))
+    void applySpecialEffect(LivingEntity entity, Runnable overwriteCallback, CallbackInfoReturnable<Boolean> cir) {
+        if (getEffect().value() instanceof ModStatusEffects.SpecialEffect eff) {
             eff.tryApplySpecial(entity, duration, amplifier);
         }
     }

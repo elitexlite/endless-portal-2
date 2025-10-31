@@ -18,19 +18,22 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 public abstract class GameRendererMixin implements GameRendererAccess {
 
     @Shadow
-    protected abstract void setPostProcessor(ResourceLocation id);
+    @Final
+    private ResourceManager resourceManager;
+    @Shadow
+    protected abstract void loadEffect(ResourceLocation id);
 
     @Override
     public void infinity$loadPP(ResourceLocation id) {
-        if (Minecraft.getInstance().getResourceManager().getResource(id).isPresent()) {
-            setPostProcessor(id);
+        if (resourceManager.getResource(id).isPresent()) {
+            loadEffect(id);
         }
         else {
             Minecraft.getInstance().options.updateResourcePacks(Minecraft.getInstance().getResourcePackRepository());
         }
     }
 
-    @Inject(method = "onCameraEntitySet", at = @At("TAIL"), cancellable = true)
+    @Inject(method = "checkEntityPostEffect", at = @At("TAIL"), cancellable = true)
     private void preserveShaderThirdPerson(CallbackInfo ci) {
         Minecraft client = Minecraft.getInstance();
         if (Iridescence.shouldApplyShader(client.player))

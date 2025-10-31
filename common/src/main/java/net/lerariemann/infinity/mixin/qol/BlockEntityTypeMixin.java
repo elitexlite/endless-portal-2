@@ -14,7 +14,7 @@ import java.util.Set;
 public class BlockEntityTypeMixin<T extends BlockEntity> implements BlockEntityTypeAccess<T> {
     @Shadow @Final private BlockEntityType.BlockEntitySupplier<? extends T> factory;
 
-    @Shadow @Final private Set<Block> blocks;
+    @Shadow @Final private Set<Block> validBlocks;
 
     @Override
     public BlockEntityType.BlockEntitySupplier<? extends T> infinity$getFactory() {
@@ -23,6 +23,6 @@ public class BlockEntityTypeMixin<T extends BlockEntity> implements BlockEntityT
 
     @Override
     public Set<Block> infinity$getBlocks() {
-        return blocks;
+        return validBlocks;
     }
 }

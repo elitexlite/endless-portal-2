@@ -68,17 +68,17 @@ public abstract class ServerWorldMixin extends Level implements WorldGenLevel, I
     }
 
     /** InfDims share the weather with the Overworld, but if we don't do this, they will also tick it, causing the weather cycle to be very rapid */
-    @ModifyExpressionValue(method="tickWeather", at=@At(value="INVOKE", target="Lnet/minecraft/world/GameRules;getBoolean(Lnet/minecraft/world/GameRules$Key;)Z"))
+    @ModifyExpressionValue(method="advanceWeatherCycle", at=@At(value="INVOKE", target="Lnet/minecraft/world/level/GameRules;getBoolean(Lnet/minecraft/world/level/GameRules$Key;)Z"))
     private boolean mev(boolean original) {
         return original && !InfinityMethods.isInfinity(dimension());
     }
 
-    @ModifyExpressionValue(method = "tickChunk", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/chunk/ChunkSection;hasRandomTicks()Z"))
+    @ModifyExpressionValue(method = "tickChunk", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/level/chunk/LevelChunkSection;isRandomlyTicking()Z"))
     boolean mev2(boolean original, @Local LevelChunkSection cs) {
         return original || (infinity$options.isHaunted() && !cs.hasOnlyAir());
     }
 
-    @Inject(method = "tickChunk", at = @At(value = "INVOKE", target = "Lnet/minecraft/fluid/FluidState;hasRandomTicks()Z"))
+    @Inject(method = "tickChunk", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/level/material/FluidState;isRandomlyTicking()Z"))
     void inj(LevelChunk chunk, int randomTickSpeed, CallbackInfo ci, @Local BlockState bs, @Local BlockPos blockPos2, @Local FluidState fs) {
         if (infinity$options.isHaunted() && random.nextInt(200) < (int)(Math.floor(getMoonBrightness() * 4))) {
             if (bs.isAir()) {

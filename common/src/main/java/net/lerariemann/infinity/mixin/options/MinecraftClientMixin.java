@@ -19,8 +19,7 @@ public abstract class MinecraftClientMixin implements InfinityOptionsAccess {
         return null;
     }
     @Shadow
-    public ClientLevel world;
-
+    public ClientLevel level;
     @Unique
     public InfinityOptions infinity$options;
 
@@ -37,6 +36,6 @@ public abstract class MinecraftClientMixin implements InfinityOptionsAccess {
     @Unique
     public void infinity$setOptions(InfinityOptions options) {
         infinity$options = options;
-        ((InfinityOptionsAccess) world).infinity$setOptions(options);
+        ((InfinityOptionsAccess) level).infinity$setOptions(options);
     }
 }

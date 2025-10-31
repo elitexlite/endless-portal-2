@@ -34,12 +34,12 @@ public class PlayerManagerMixin {
         infinity$needsTpOut = false;
     }
 
-    @Inject(method="onPlayerConnect", at = @At(value = "INVOKE", target = "Lnet/minecraft/server/MinecraftServer;getOverworld()Lnet/minecraft/server/world/ServerWorld;"))
+    @Inject(method="placeNewPlayer", at = @At(value = "INVOKE", target = "Lnet/minecraft/server/MinecraftServer;overworld()Lnet/minecraft/server/level/ServerLevel;"))
     void inj(Connection connection, ServerPlayer player, CommonListenerCookie clientData, CallbackInfo ci) {
         infinity$needsTpOut = true;
     }
 
-    @Inject(method="onPlayerConnect", at = @At(value = "TAIL"))
+    @Inject(method="placeNewPlayer", at = @At(value = "TAIL"))
     void inj2(Connection connection, ServerPlayer player, CommonListenerCookie clientData, CallbackInfo ci) {
         if (infinity$needsTpOut) {
             infinity$needsTpOut = false;
@@ -48,8 +48,8 @@ public class PlayerManagerMixin {
         }
     }
 
-    @Inject(method = "onPlayerConnect", at = @At(value="INVOKE",
-            target = "Lnet/minecraft/server/PlayerManager;sendCommandTree(Lnet/minecraft/server/network/ServerPlayerEntity;)V"))
+    @Inject(method = "placeNewPlayer", at = @At(value="INVOKE",
+            target = "Lnet/minecraft/server/players/PlayerList;sendPlayerPermissionLevel(Lnet/minecraft/server/level/ServerPlayer;)V"))
     private void injected(Connection connection, ServerPlayer player, CommonListenerCookie clientData, CallbackInfo ci, @Local(ordinal=0) ServerLevel serverWorld2) {
         if (serverWorld2 == null) return;
         ModPayloads.sendShaderPayload(player, serverWorld2);
@@ -60,10 +60,10 @@ public class PlayerManagerMixin {
         }
         InfinityMod.LOGGER.info("Sending sound pack to client");
         if (RandomProvider.rule("useSoundSyncPackets")) ModPayloads.sendSoundPackPayload(player, CommonIO.read(
-                player.level().getServer().getWorldPath(LevelResource.DATAPACK_DIR).resolve("client_sound_pack_data.json")));
+                player.server.getWorldPath(LevelResource.DATAPACK_DIR).resolve("client_sound_pack_data.json")));
     }
 
-    @Inject(method="sendWorldInfo", at = @At("TAIL"))
+    @Inject(method="sendLevelInfo", at = @At("TAIL"))
     private void injected2(ServerPlayer player, ServerLevel world, CallbackInfo ci) {
         ModPayloads.sendShaderPayload(player, world);
         ModPayloads.sendStarsPayload(player);
