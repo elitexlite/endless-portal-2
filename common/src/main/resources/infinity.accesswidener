@@ -17,3 +17,4 @@ accessible method net/minecraft/world/level/block/NetherPortalBlock getExitPorta
 accessible class net/minecraft/world/entity/animal/AbstractFish$FishMoveControl
 accessible field net/minecraft/world/level/storage/loot/parameters/LootContextParamSets REGISTRY Lcom/google/common/collect/BiMap;
 accessible method net/minecraft/client/gui/screens/Screen addRenderableWidget (Lnet/minecraft/client/gui/components/events/GuiEventListener;)Lnet/minecraft/client/gui/components/events/GuiEventListener;
+accessible class net/minecraft/core/MappedRegistry$TagSet

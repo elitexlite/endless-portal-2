@@ -12,11 +12,10 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.RelativeMovement;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.portal.DimensionTransition;
+import net.minecraft.world.level.portal.TeleportTransition;
 import net.minecraft.world.phys.Vec3;
 import net.lerariemann.infinity.registry.var.ModPayloads;
 import org.jetbrains.annotations.Nullable;
@@ -33,25 +32,24 @@ import java.util.Set;
 
 @Mixin(ServerPlayer.class)
 public abstract class ServerPlayerEntityMixin extends Player implements ServerPlayerEntityAccess {
+    @Shadow
+    public abstract ServerLevel level();
+
     public ServerPlayerEntityMixin(Level world, BlockPos pos, float yaw, GameProfile gameProfile) {
-        super(world, pos, yaw, gameProfile);
+        super(world, gameProfile);
     }
 
-    @Shadow public abstract ServerLevel serverLevel();
-    @Shadow public abstract boolean teleportTo(ServerLevel world, double destX, double destY, double destZ, Set<RelativeMovement> flags, float yaw, float pitch);
-    @Shadow public abstract boolean hurt(DamageSource source, float amount);
-    @Shadow public abstract @Nullable Entity changeDimension(DimensionTransition teleportTarget);
     @Unique private long infinity$ticksUntilWarp;
     @Unique private ResourceLocation infinity$idForWarp;
 
     @Inject(method="findRespawnAndUseSpawnBlock", at = @At("HEAD"), cancellable = true)
-    private static void changeSpawnpointFromTimebombedDim(ServerLevel world, BlockPos pos, float angle, boolean forced, boolean alive, CallbackInfoReturnable<Optional<Vec3>> cir) {
+    private static void changeSpawnpointFromTimebombedDim(ServerLevel world, ServerPlayer.RespawnConfig respawnConfig, boolean useCharge, CallbackInfoReturnable<Optional<?>> cir) {
         if (InfinityMethods.isTimebombed(world)) cir.setReturnValue(Optional.empty());
     }
 
-    @Inject(method = "changeDimension",
+    @Inject(method = "teleport(Lnet/minecraft/world/level/portal/TeleportTransition;)Lnet/minecraft/server/level/ServerPlayer;",
             at = @At(value = "INVOKE", target = "Lnet/minecraft/server/MinecraftServer;getPlayerList()Lnet/minecraft/server/players/PlayerList;"))
-    private void changeShadersAndStarsOnDimensionTransition(DimensionTransition teleportTarget, CallbackInfoReturnable<Entity> cir) {
+    private void changeShadersAndStarsOnDimensionTransition(TeleportTransition teleportTarget, CallbackInfoReturnable<ServerPlayer> cir) {
         ServerPlayer player = (ServerPlayer)(Object)this;
         ModPayloads.sendShaderPayload(player, teleportTarget.newLevel());
         ModPayloads.sendStarsPayload(player);
@@ -66,7 +64,7 @@ public abstract class ServerPlayerEntityMixin extends Player implements ServerPl
         if (--this.infinity$ticksUntilWarp == 0L)
             WarpLogic.performWarp(player, infinity$idForWarp);
         /* Handle effects from dimension deletion */
-        ((Timebombable) serverLevel()).tickTimebombProgress(player);
+        ((Timebombable) level()).tickTimebombProgress(player);
     }
 
     @Inject(method = "setGameMode", at = @At("RETURN"))

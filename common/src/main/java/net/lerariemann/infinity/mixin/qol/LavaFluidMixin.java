@@ -6,6 +6,7 @@ import net.lerariemann.infinity.registry.core.ModBlocks;
 import net.lerariemann.infinity.iridescence.Iridescence;
 import net.lerariemann.infinity.util.InfinityMethods;
 import net.minecraft.core.BlockPos;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.block.state.BlockState;
@@ -18,7 +19,7 @@ import org.spongepowered.asm.mixin.injection.ModifyArg;
 public class LavaFluidMixin {
     /* Disabling fire tick in infdims */
     @ModifyExpressionValue(method = "randomTick", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/level/GameRules;getBoolean(Lnet/minecraft/world/level/GameRules$Key;)Z"))
-    boolean inj(boolean original, @Local(argsOnly = true) Level world) {
+    boolean inj(boolean original, @Local(argsOnly = true) ServerLevel world) {
         if (InfinityMethods.isInfinity(world)) return false;
         return original;
     }

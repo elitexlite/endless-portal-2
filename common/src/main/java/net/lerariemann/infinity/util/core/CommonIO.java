@@ -162,15 +162,15 @@ public interface CommonIO {
     static String elementToString(Tag base, int t) {
         return switch (base) {
             case null -> "!!NULL!!";
-            case NbtCompound nbtCompound -> compoundToString(nbtCompound, t + 1);
-            case NbtList nbtElements -> listToString(nbtElements, t + 1);
-            case NbtByte nbtByte -> (nbtByte.byteValue() != 0) ? "true" : "false";
-            case NbtDouble nbtDouble -> String.valueOf(boundsCheck(nbtDouble.floatValue()));
-            case NbtFloat nbtFloat -> String.valueOf(boundsCheck(nbtFloat.floatValue()));
-            case NbtLong nbtLong -> String.valueOf(boundsCheck(nbtLong.longValue()));
-            case NbtInt nbtInt -> String.valueOf(boundsCheck(nbtInt.intValue()));
-            case NbtShort nbtShort -> String.valueOf(boundsCheck(nbtShort.shortValue()));
-            case NbtString nbtString -> "\"" + nbtString.asString().get().replace("\"", "\\\"") + "\"";
+            case CompoundTag nbtCompound -> compoundToString(nbtCompound, t + 1);
+            case ListTag nbtElements -> listToString(nbtElements, t + 1);
+            case ByteTag nbtByte -> (nbtByte.byteValue() != 0) ? "true" : "false";
+            case DoubleTag nbtDouble -> String.valueOf(boundsCheck(nbtDouble.floatValue()));
+            case FloatTag nbtFloat -> String.valueOf(boundsCheck(nbtFloat.floatValue()));
+            case LongTag nbtLong -> String.valueOf(boundsCheck(nbtLong.longValue()));
+            case IntTag nbtInt -> String.valueOf(boundsCheck(nbtInt.intValue()));
+            case ShortTag nbtShort -> String.valueOf(boundsCheck(nbtShort.shortValue()));
+            case StringTag nbtString -> "\"" + nbtString.asString().get().replace("\"", "\\\"") + "\"";
             default -> base.toString();
         };
     }

@@ -2,6 +2,7 @@ package net.lerariemann.infinity.mixin.mobs;
 
 import net.lerariemann.infinity.registry.core.ModStatusEffects;
 import net.minecraft.core.Holder;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.EntityTypeTags;
 import net.minecraft.util.Mth;
 import net.minecraft.world.damagesource.DamageSource;
@@ -30,20 +31,22 @@ public abstract class LivingEntityMixin extends Entity {
     }
 
     /* Hook to allow unconventional effect removal logic */
-    @Inject(method = "onEffectRemoved", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/LivingEntity;refreshDirtyAttributes()V"))
-    void inj(MobEffectInstance effect, CallbackInfo ci) {
-        if (effect.getEffect().value() instanceof ModStatusEffects.SpecialEffect eff) {
-            eff.onRemoved((LivingEntity)(Object)this);
+    @Inject(method = "onEffectsRemoved", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/LivingEntity;refreshDirtyAttributes()V"))
+    void handleSpecialEffectRemoval(Collection<MobEffectInstance> effects, CallbackInfo ci) {
+        for (MobEffectInstance effect : effects) {
+            if (effect.getEffect().value() instanceof ModStatusEffects.SpecialEffect eff) {
+                eff.onRemoved((LivingEntity)(Object)this);
+            }
         }
     }
 
     /* Hook for sheep dropping wool when punched */
-    @Inject(method = "hurt", at = @At("RETURN"))
-    protected void injected_sheep(DamageSource source, float amount, CallbackInfoReturnable<Boolean> cir) {}
+    @Inject(method = "hurtServer", at = @At("RETURN"))
+    protected void injected_sheep(ServerLevel level, DamageSource damageSource, float amount, CallbackInfoReturnable<Boolean> cir) {}
 
     /* Handle fall damage in dimensions with custom mavity */
     @Inject(method = "calculateFallDamage", at = @At(value = "HEAD"), cancellable = true)
-    protected void calculateMavityFallDamage(float fallDistance, float damageMultiplier, CallbackInfoReturnable<Integer> cir) {
+    protected void calculateMavityFallDamage(double fallDistance, float damageMultiplier, CallbackInfoReturnable<Integer> cir) {
         InfinityOptions options = InfinityOptions.access(level());
         if (!options.isEmpty()) {
             if (this.getType().is(EntityTypeTags.FALL_DAMAGE_IMMUNE)) cir.setReturnValue(0);

@@ -23,7 +23,7 @@ public class LevelPropertiesMixin {
         if (c.contains("dimensions")) {
             CompoundTag d = NbtUtils.getCompound(c, "dimensions");
             CompoundTag newD = new CompoundTag();
-            d.getAllKeys().stream().filter(s -> !s.startsWith(InfinityMod.MOD_ID + ":")).forEach(key -> newD.put(key, d.get(key)));
+            d.keySet().stream().filter(s -> !s.startsWith(InfinityMod.MOD_ID + ":")).forEach(key -> newD.put(key, d.get(key)));
             c.put("dimensions", newD);
         }
         action.accept(c);

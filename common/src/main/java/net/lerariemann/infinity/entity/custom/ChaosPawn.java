@@ -9,8 +9,6 @@ import net.lerariemann.infinity.util.core.RandomProvider;
 import net.minecraft.core.component.DataComponentMap;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.entity.ai.goal.*;
-import net.minecraft.entity.mob.*;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.syncher.EntityDataAccessor;

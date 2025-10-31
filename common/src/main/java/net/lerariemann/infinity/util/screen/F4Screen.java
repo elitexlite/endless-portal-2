@@ -5,7 +5,6 @@ import net.fabricmc.api.Environment;
 import net.lerariemann.infinity.util.InfinityMethods;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.EditBox;
-import net.minecraft.client.gui.screen.ingame.*;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.network.chat.Component;

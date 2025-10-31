@@ -28,7 +28,7 @@ public class BishopRenderer extends HumanoidMobRenderer<BishopEntity, BishopEnti
     }
 
     @Override
-    public ResourceLocation getTexture(BishopEntityRenderState state) {
+    public ResourceLocation getTextureLocation(BishopEntityRenderState state) {
         return TEXTURE;
     }
 

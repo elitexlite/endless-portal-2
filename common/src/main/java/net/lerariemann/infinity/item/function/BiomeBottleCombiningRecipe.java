@@ -40,7 +40,7 @@ public class BiomeBottleCombiningRecipe extends CustomRecipe {
         return bl && (stack1 != null) && (charge < BiomeBottleBlock.maxAllowedCharge);
     }
 
-    public ItemStack craft(CraftingInput craftingRecipeInput, HolderLookup.Provider wrapperLookup) {
+    public ItemStack assemble(CraftingInput craftingRecipeInput, HolderLookup.Provider wrapperLookup) {
         ItemStack stack1 = ItemStack.EMPTY;
         int i = 0;
         int charge = 0;

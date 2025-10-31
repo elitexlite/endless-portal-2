@@ -6,7 +6,6 @@ import net.lerariemann.infinity.registry.var.ModCriteria;
 import net.lerariemann.infinity.registry.core.ModItems;
 import net.lerariemann.infinity.registry.var.ModSounds;
 import net.lerariemann.infinity.registry.var.ModStats;
-import net.minecraft.block.*;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;

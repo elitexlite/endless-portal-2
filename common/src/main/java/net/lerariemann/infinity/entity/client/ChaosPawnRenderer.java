@@ -22,13 +22,13 @@ public class ChaosPawnRenderer extends HumanoidMobRenderer<ChaosPawn, ChaosPawnR
     }
 
     @Override
-    public void updateRenderState(ChaosPawn pawn, ChaosPawnRenderState state, float f) {
-        super.extractRenderState(pawn, state, f);
+    public void extractRenderState(ChaosPawn pawn, ChaosPawnRenderState state, float partialTick) {
+        super.extractRenderState(pawn, state, partialTick);
         state.colors = pawn.getColors();
     }
 
     @Override
-    public ResourceLocation getTexture(ChaosPawnRenderState state) {
+    public ResourceLocation getTextureLocation(ChaosPawnRenderState state) {
         return TEXTURE;
     }
 }

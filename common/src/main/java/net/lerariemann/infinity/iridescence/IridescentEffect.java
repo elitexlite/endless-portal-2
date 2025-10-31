@@ -6,6 +6,7 @@ import net.lerariemann.infinity.options.InfinityOptions;
 import net.lerariemann.infinity.util.core.RandomProvider;
 import net.lerariemann.infinity.util.loading.ShaderLoader;
 import net.lerariemann.infinity.util.teleport.WarpLogic;
+import net.minecraft.client.Minecraft;
 import net.minecraft.core.particles.ColorParticleOption;
 import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
@@ -18,6 +19,7 @@ import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.effect.MobEffectCategory;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.NeutralMob;
 import net.minecraft.world.entity.player.Player;
 import net.lerariemann.infinity.registry.core.ModStatusEffects;
@@ -44,24 +46,24 @@ public class IridescentEffect extends MobEffect implements ModStatusEffects.Spec
 
     public void onRemoved(LivingEntity entity) {
         switch (entity) {
-            case PlayerEntity player -> {
-                if (player instanceof ServerPlayerEntity serverPlayer) {
+            case Player player -> {
+                if (player instanceof ServerPlayer serverPlayer) {
                     if (player.isInvulnerable()) player.setInvulnerable(false);
                     if (Iridescence.getPhase(entity) == Iridescence.Phase.PLATEAU) endJourney(serverPlayer, true, 0);
                     unloadShader(serverPlayer);
                 }
                 else {
-                    ShaderLoader.reloadShaders(MinecraftClient.getInstance(), InfinityOptions.ofClient().data, false);
+                    ShaderLoader.reloadShaders(Minecraft.getInstance(), InfinityOptions.ofClient().data, false);
                 }
             }
             case ChaosPawn pawn -> {
                 if (pawn.getRandom().nextBoolean()) {
                     pawn.unchess();
-                    pawn.playSound(SoundEvents.ENTITY_ZOMBIE_VILLAGER_CONVERTED, 1.0f, 1.0f);
+                    pawn.playSound(SoundEvents.ZOMBIE_VILLAGER_CONVERTED, 1.0f, 1.0f);
                     convTriggers(pawn);
                 }
             }
-            case MobEntity currEntity -> endConversion(currEntity);
+            case Mob currEntity -> endConversion(currEntity);
             default -> {
             }
         }

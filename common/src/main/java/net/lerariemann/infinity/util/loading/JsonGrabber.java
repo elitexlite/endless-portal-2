@@ -10,7 +10,6 @@ import net.lerariemann.infinity.util.InfinityMethods;
 import net.minecraft.core.RegistrationInfo;
 import net.minecraft.core.WritableRegistry;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.registry.*;
 import net.minecraft.resources.RegistryOps;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;

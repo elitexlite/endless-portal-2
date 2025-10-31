@@ -64,7 +64,7 @@ public abstract class MinecraftServerMixin extends ReentrantBlockableEventLoop<T
         return null;
     }
     @Shadow
-    protected TickTask wrapRunnable(Runnable runnable) {
+    public TickTask wrapRunnable(Runnable runnable) {
         return null;
     }
 
@@ -120,7 +120,7 @@ public abstract class MinecraftServerMixin extends ReentrantBlockableEventLoop<T
                 getLevel(Level.OVERWORLD).getRandomSequences());
         getLevel(Level.OVERWORLD).getWorldBorder().addListener(new BorderChangeListener.DelegateBorderChangeListener(world.getWorldBorder()));
         infinity$worldsToAdd.put(key, world);
-        tell(wrapRunnable(() -> {
+        doRunTask(wrapRunnable(() -> {
             levels.put(key, world);
             infinity$worldsToAdd.clear();
             PlatformMethods.onWorldLoad(this, world);

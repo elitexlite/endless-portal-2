@@ -2,6 +2,7 @@ package net.lerariemann.infinity.util.teleport;
 
 import net.lerariemann.infinity.InfinityMod;
 import net.lerariemann.infinity.block.entity.InfinityPortalBlockEntity;
+import net.lerariemann.infinity.mixin.core.NetherPortalBlockAccessMixin;
 import net.lerariemann.infinity.registry.var.ModPoi;
 import net.lerariemann.infinity.util.InfinityMethods;
 import net.minecraft.BlockUtil;
@@ -97,7 +98,7 @@ public class InfinityPortal {
     /** Finding where to teleport stuff. The constructor ensures all scanning is already done by this point */
     public TeleportTransition getTeleportTarget(Entity entity) {
         if (portalShouldWork() && portalTo != null && worldTo != null) {
-            return NetherPortalBlock.getDimensionTransitionFromExit(entity, posTo, portalTo, worldTo,
+            return NetherPortalBlockAccessMixin.getDimensionTransitionFromExit(entity, posTo, portalTo, worldTo,
                     TeleportTransition.PLAY_PORTAL_SOUND.then(entityx -> entityx.placePortalTicket(posTo)));
         }
         //below this point is error handling. note that not all such errors are bugs

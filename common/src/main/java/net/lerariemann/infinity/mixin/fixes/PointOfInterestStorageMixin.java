@@ -6,6 +6,7 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
+import java.util.function.BiFunction;
 import java.util.function.Function;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
@@ -19,14 +20,15 @@ import net.minecraft.world.level.chunk.storage.SectionStorage;
 import net.minecraft.world.level.chunk.storage.SimpleRegionStorage;
 
 @Mixin(PoiManager.class)
-public abstract class PointOfInterestStorageMixin extends SectionStorage<PoiSection> {
-    public PointOfInterestStorageMixin(SimpleRegionStorage storageAccess, Function<Runnable, Codec<PoiSection>> codecFactory, Function<Runnable, PoiSection> factory, RegistryAccess registryManager, ChunkIOErrorReporter errorHandler, LevelHeightAccessor world) {
-        super(storageAccess, codecFactory, factory, registryManager, errorHandler, world);
+public abstract class PointOfInterestStorageMixin extends SectionStorage<PoiSection, PoiSection.Packed> {
+
+    public PointOfInterestStorageMixin(SimpleRegionStorage simpleRegionStorage, Codec<PoiSection.Packed> codec, Function<PoiSection, PoiSection.Packed> packer, BiFunction<PoiSection.Packed, Runnable, PoiSection> unpacker, Function<Runnable, PoiSection> factory, RegistryAccess registryAccess, ChunkIOErrorReporter errorReporter, LevelHeightAccessor levelHeightAccessor) {
+        super(simpleRegionStorage, codec, packer, unpacker, factory, registryAccess, errorReporter, levelHeightAccessor);
     }
 
     /* There's null-unsafe inner-minecraft code that can crash if we don't do this */
     @Inject(method = "add", at = @At("HEAD"), cancellable = true)
-    void inj(BlockPos pos, Holder<PoiType> type, CallbackInfo ci) {
+    void preventPoiCrash(BlockPos pos, Holder<PoiType> type, CallbackInfo ci) {
         if (levelHeightAccessor.isOutsideBuildHeight(pos.getY())) ci.cancel();
     }
 }

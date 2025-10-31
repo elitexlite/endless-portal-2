@@ -18,8 +18,6 @@ import java.util.Optional;
 import java.util.stream.Stream;
 import static net.lerariemann.infinity.compat.cloth.ClothConfigFactory.*;
 
-import Z;
-
 
 public class EasterConfigFactory {
     public static void build(ConfigBuilder builder, JsonObject infinityJson) {

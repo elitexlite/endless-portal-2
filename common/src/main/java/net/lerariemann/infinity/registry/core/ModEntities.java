@@ -12,7 +12,6 @@ import net.lerariemann.infinity.util.InfinityMethods;
 import net.minecraft.client.model.geom.builders.CubeDeformation;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.entity.*;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.RandomSource;

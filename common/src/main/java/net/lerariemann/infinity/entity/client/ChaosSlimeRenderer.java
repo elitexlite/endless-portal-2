@@ -26,12 +26,12 @@ public class ChaosSlimeRenderer extends MobRenderer<ChaosSlime, ChaosSlimeRender
     }
 
     @Override
-    public ResourceLocation getTexture(ChaosSlimeRenderState state) {
+    public ResourceLocation getTextureLocation(ChaosSlimeRenderState state) {
         return TEXTURE;
     }
 
     @Override
-    public void updateRenderState(ChaosSlime slime, ChaosSlimeRenderState state, float f) {
+    public void extractRenderState(ChaosSlime slime, ChaosSlimeRenderState state, float f) {
         super.extractRenderState(slime, state, f);
         state.core = slime.getCore();
     }

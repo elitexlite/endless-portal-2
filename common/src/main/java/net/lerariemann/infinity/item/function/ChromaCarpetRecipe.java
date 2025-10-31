@@ -42,7 +42,7 @@ public class ChromaCarpetRecipe extends CustomRecipe {
         return carpetDone;
     }
 
-    public ItemStack craft(CraftingInput craftingRecipeInput, HolderLookup.Provider wrapperLookup) {
+    public ItemStack assemble(CraftingInput craftingRecipeInput, HolderLookup.Provider wrapperLookup) {
         int color = 0;
         for (int k = 0; k < craftingRecipeInput.size(); k++) {
             ItemStack itemStack = craftingRecipeInput.getItem(k);

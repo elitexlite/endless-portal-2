@@ -16,14 +16,13 @@ public class AntRenderer extends MobRenderer<AntEntity, AntEntityRenderState, An
         super(context, new AntModel(context.bakeLayer(AntModel.MODEL_LAYER)), 0.6f);
     }
 
-    // TODO ENTITY RENDER STATE
     @Override
     public AntEntityRenderState createRenderState() {
         return new AntEntityRenderState();
     }
 
     @Override
-    public ResourceLocation getTexture(AntEntityRenderState state) {
+    public ResourceLocation getTextureLocation(AntEntityRenderState state) {
         return TEXTURE;
     }
 

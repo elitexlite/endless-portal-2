@@ -2,8 +2,6 @@ package net.lerariemann.infinity.entity.custom;
 
 import net.lerariemann.infinity.iridescence.Iridescence;
 import net.minecraft.core.BlockPos;
-import net.minecraft.entity.ai.goal.*;
-import net.minecraft.entity.mob.*;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;

@@ -88,7 +88,7 @@ public class AntModel extends EntityModel<AntEntityRenderState> {
 	}
 
 	@Override
-	public void setAngles(AntEntityRenderState entity) {
+	public void setupAnim(AntEntityRenderState entity) {
 		this.allParts().forEach(ModelPart::resetPose);
 
 		this.head.yRot = Mth.clamp(entity.headYaw, -30.0F, 30.0F) * 0.017453292F;

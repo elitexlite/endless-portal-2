@@ -33,7 +33,7 @@ public class F4RechargingRecipe extends CustomRecipe {
         return foundF4;
     }
 
-    public ItemStack craft(CraftingInput craftingRecipeInput, HolderLookup.Provider wrapperLookup) {
+    public ItemStack assemble(CraftingInput craftingRecipeInput, HolderLookup.Provider wrapperLookup) {
         ItemStack f4 = null;
         int i = 0;
         for (int k = 0; k < craftingRecipeInput.size(); k++) {

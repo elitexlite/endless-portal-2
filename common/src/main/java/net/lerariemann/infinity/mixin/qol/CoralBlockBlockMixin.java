@@ -13,7 +13,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 public class CoralBlockBlockMixin {
     @Inject(method = "scanForWater",
             at = @At("HEAD"), cancellable = true)
-    private void inj(BlockGetter world, BlockPos pos, CallbackInfoReturnable<Boolean> cir) {
+    private void scanWater(BlockGetter world, BlockPos pos, CallbackInfoReturnable<Boolean> cir) {
         if (InfinityMethods.isBiomeInfinity(world, pos)) cir.setReturnValue(true);
     }
 }

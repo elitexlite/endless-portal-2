@@ -2,6 +2,7 @@ package net.lerariemann.infinity.mixin.iridescence;
 
 import net.lerariemann.infinity.registry.core.ModStatusEffects;
 import net.minecraft.core.Holder;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.LivingEntity;
@@ -20,8 +21,8 @@ public abstract class StatusEffectInstanceMixin {
     @Shadow private int amplifier;
 
     /* Hook for unconventional status effect ticking logic */
-    @Inject(method = "tick", at = @At(target = "Lnet/minecraft/world/effect/MobEffectInstance;tickDownDuration()I", value = "INVOKE"))
-    void applySpecialEffect(LivingEntity entity, Runnable overwriteCallback, CallbackInfoReturnable<Boolean> cir) {
+    @Inject(method = "tickServer", at = @At(target = "Lnet/minecraft/world/effect/MobEffectInstance;tickDownDuration()V", value = "INVOKE"))
+    void applySpecialEffect(ServerLevel level, LivingEntity entity, Runnable onEffectUpdated, CallbackInfoReturnable<Boolean> cir) {
         if (getEffect().value() instanceof ModStatusEffects.SpecialEffect eff) {
             eff.tryApplySpecial(entity, duration, amplifier);
         }
