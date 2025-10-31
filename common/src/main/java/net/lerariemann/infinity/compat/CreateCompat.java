@@ -8,36 +8,35 @@ import net.createmod.catnip.math.BlockFace;
 import net.lerariemann.infinity.block.custom.RailHelper;
 import net.lerariemann.infinity.block.entity.InfinityPortalBlockEntity;
 import net.lerariemann.infinity.registry.core.ModBlocks;
-import net.minecraft.block.Block;
-import net.minecraft.block.BlockState;
-import net.minecraft.block.Blocks;
-import net.minecraft.registry.Registries;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.server.MinecraftServer;
-import net.minecraft.server.world.ServerWorld;
-import net.minecraft.state.property.Properties;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.Direction;
-import net.minecraft.world.World;
-
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import java.util.Optional;
 import java.util.Set;
 
 public class CreateCompat {
-    private static PortalTrackProvider.Exit infinityPortalProvider(ServerWorld worldFrom, BlockFace blockFace) {
+    private static PortalTrackProvider.Exit infinityPortalProvider(ServerLevel worldFrom, BlockFace blockFace) {
         MinecraftServer server = worldFrom.getServer();
 //        if (!server.isNetherAllowed()) return null;
         BlockPos posFrom = blockFace.getConnectedPos();
         if (worldFrom.getBlockEntity(posFrom) instanceof InfinityPortalBlockEntity ipbe
                 && ipbe.isConnectedBothSides()) { //we only allow trains through if portals are in sync
-            ServerWorld worldTo = ipbe.getDimensionAsWorld();
+            ServerLevel worldTo = ipbe.getDimensionAsWorld();
             BlockPos posTo = ipbe.getOtherSidePos();
             assert posTo != null;
             Direction targetDirection = blockFace.getFace();
-            Direction.Axis axisTo = worldTo.getBlockState(posTo).get(Properties.HORIZONTAL_AXIS);
+            Direction.Axis axisTo = worldTo.getBlockState(posTo).getValue(BlockStateProperties.HORIZONTAL_AXIS);
             if (targetDirection.getAxis().equals(axisTo)) {
-                targetDirection = targetDirection.rotateYClockwise();
+                targetDirection = targetDirection.getClockWise();
             }
-            return new PortalTrackProvider.Exit(worldTo, new BlockFace(posTo.offset(targetDirection), targetDirection.getOpposite()));
+            return new PortalTrackProvider.Exit(worldTo, new BlockFace(posTo.relative(targetDirection), targetDirection.getOpposite()));
         }
         return null;
     }
@@ -47,15 +46,15 @@ public class CreateCompat {
     }
 
     public static void tryModifyRails(InfinityPortalBlockEntity ipbe) {
-        World w = ipbe.getWorld();
-        if (w instanceof ServerWorld worldFrom) {
-            BlockPos posFrom = ipbe.getPos();
+        Level w = ipbe.getLevel();
+        if (w instanceof ServerLevel worldFrom) {
+            BlockPos posFrom = ipbe.getBlockPos();
             BlockState state = worldFrom.getBlockState(posFrom);
-            if (!state.isOf(ModBlocks.PORTAL.get())) return;
-            Set<Direction> toCheck = state.get(Properties.HORIZONTAL_AXIS).equals(Direction.Axis.X) ?
+            if (!state.is(ModBlocks.PORTAL.get())) return;
+            Set<Direction> toCheck = state.getValue(BlockStateProperties.HORIZONTAL_AXIS).equals(Direction.Axis.X) ?
                     Set.of(Direction.NORTH, Direction.SOUTH) : Set.of(Direction.EAST, Direction.WEST);
             for (Direction dir : toCheck) {
-                BlockPos posTrack = posFrom.offset(dir);
+                BlockPos posTrack = posFrom.relative(dir);
                 BlockState bs = worldFrom.getBlockState(posTrack);
                 if (bs.getBlock() instanceof TrackBlock)
                     modifyRails(ipbe, worldFrom, posTrack, bs);
@@ -63,25 +62,25 @@ public class CreateCompat {
         }
     }
 
-    public static void modifyRails(InfinityPortalBlockEntity ipbe, ServerWorld worldFrom,
+    public static void modifyRails(InfinityPortalBlockEntity ipbe, ServerLevel worldFrom,
                                    BlockPos posTrack, BlockState bs) {
         if (ipbe.isConnectedBothSides()) {
-            if (!bs.contains(TrackBlock.SHAPE)) return;
-            worldFrom.setBlockState(posTrack, ModBlocks.RAIL_HELPER.get().getDefaultState());
+            if (!bs.hasProperty(TrackBlock.SHAPE)) return;
+            worldFrom.setBlockAndUpdate(posTrack, ModBlocks.RAIL_HELPER.get().defaultBlockState());
             RailHelper.RHBEntity e = RailHelper.getBlockEntity(worldFrom, posTrack);
-            e.trackBlock = Registries.BLOCK.getId(bs.getBlock());
-            e.shape = switch (bs.get(TrackBlock.SHAPE)) {
+            e.trackBlock = BuiltInRegistries.BLOCK.getKey(bs.getBlock());
+            e.shape = switch (bs.getValue(TrackBlock.SHAPE)) {
                 case TN, TS -> "zo";
                 default -> "xo";
             };
         }
-        worldFrom.setBlockState(posTrack, Blocks.AIR.getDefaultState());
+        worldFrom.setBlockAndUpdate(posTrack, Blocks.AIR.defaultBlockState());
     }
-    public static void reattachRails(ServerWorld world, BlockPos pos, RailHelper.RHBEntity e) {
+    public static void reattachRails(ServerLevel world, BlockPos pos, RailHelper.RHBEntity e) {
         BlockState bs;
-        Optional<Block> b = Registries.BLOCK.getOrEmpty(e.trackBlock);
-        if (b.isEmpty() || !(b.get() instanceof TrackBlock)) bs = Blocks.AIR.getDefaultState();
-        else bs = b.get().getDefaultState().with(TrackBlock.SHAPE, e.shape.equals("zo") ? TrackShape.ZO : TrackShape.XO);
-        world.setBlockState(pos, bs);
+        Optional<Block> b = BuiltInRegistries.BLOCK.getOptional(e.trackBlock);
+        if (b.isEmpty() || !(b.get() instanceof TrackBlock)) bs = Blocks.AIR.defaultBlockState();
+        else bs = b.get().defaultBlockState().setValue(TrackBlock.SHAPE, e.shape.equals("zo") ? TrackShape.ZO : TrackShape.XO);
+        world.setBlockAndUpdate(pos, bs);
     }
 }

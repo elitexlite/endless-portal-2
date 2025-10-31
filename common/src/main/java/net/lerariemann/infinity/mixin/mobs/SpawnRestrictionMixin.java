@@ -2,20 +2,23 @@ package net.lerariemann.infinity.mixin.mobs;
 
 import net.lerariemann.infinity.util.InfinityMethods;
 import net.lerariemann.infinity.util.var.InfinitySpawnHelper;
-import net.minecraft.entity.*;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.random.Random;
-import net.minecraft.world.ServerWorldAccess;
+import net.minecraft.core.BlockPos;
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.MobSpawnType;
+import net.minecraft.world.entity.SpawnPlacements;
+import net.minecraft.world.level.ServerLevelAccessor;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 /** Assumes direct control over restrictions on mob spawning in infinity biomes. */
-@Mixin(SpawnRestriction.class)
+@Mixin(SpawnPlacements.class)
 public class SpawnRestrictionMixin {
-    @Inject(method = "canSpawn", at = @At("HEAD"), cancellable = true)
-    private static <T extends Entity> void inj(EntityType<T> type, ServerWorldAccess world, SpawnReason spawnReason, BlockPos pos, Random random, CallbackInfoReturnable<Boolean> cir) {
+    @Inject(method = "checkSpawnRules", at = @At("HEAD"), cancellable = true)
+    private static <T extends Entity> void inj(EntityType<T> type, ServerLevelAccessor world, MobSpawnType spawnReason, BlockPos pos, RandomSource random, CallbackInfoReturnable<Boolean> cir) {
         if (InfinityMethods.isBiomeInfinity(world, pos)) {
             cir.setReturnValue(InfinitySpawnHelper.canSpawn(type, world, spawnReason, pos, random));
         }

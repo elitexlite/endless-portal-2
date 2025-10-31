@@ -5,16 +5,15 @@ import net.lerariemann.infinity.InfinityMod;
 import net.lerariemann.infinity.util.core.CommonIO;
 import net.lerariemann.infinity.util.core.ConfigType;
 import net.lerariemann.infinity.util.core.NbtUtils;
-import net.minecraft.block.Block;
-import net.minecraft.nbt.NbtCompound;
-import net.minecraft.nbt.NbtElement;
-import net.minecraft.nbt.NbtString;
-import net.minecraft.registry.Registries;
-import net.minecraft.registry.RegistryKey;
-import net.minecraft.registry.RegistryKeys;
-import net.minecraft.registry.tag.TagKey;
-import net.minecraft.util.Identifier;
-
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.StringTag;
+import net.minecraft.nbt.Tag;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.tags.TagKey;
+import net.minecraft.world.level.block.Block;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -22,7 +21,7 @@ import java.util.Map;
 import java.util.concurrent.atomic.AtomicInteger;
 
 public record Amendment(ConfigType area, ModSelector modSelector, Selector selector, Results results) {
-    public static Amendment of(NbtCompound data) {
+    public static Amendment of(CompoundTag data) {
         String areaName = NbtUtils.getString(data, "area", "");
         ConfigType area = ConfigType.byName(areaName);
         if (area == null) {
@@ -44,8 +43,8 @@ public record Amendment(ConfigType area, ModSelector modSelector, Selector selec
             case "containing" -> new ContainingSelector(NbtUtils.getString(data, "containing"));
             case "matching" -> new MatchingSelector(NbtUtils.getString(data, "matching"));
             case "matching_block_tag" -> new MatchingBlockTagSelector(NbtUtils.getString(data, "matching_block_tag"));
-            case "matching_any" -> new MatchingAnySelector(NbtUtils.getList(data, "matching_any", NbtElement.STRING_TYPE)
-                    .stream().map(e->(NbtString)e).map(NbtString::asString).toList());
+            case "matching_any" -> new MatchingAnySelector(NbtUtils.getList(data, "matching_any", Tag.TAG_STRING)
+                    .stream().map(e->(StringTag)e).map(StringTag::getAsString).toList());
             default -> {
                 InfinityMod.LOGGER.warn("Unknown amendment selector type: {}", selectorType);
                 yield null;
@@ -69,10 +68,10 @@ public record Amendment(ConfigType area, ModSelector modSelector, Selector selec
 
     public static Map<ConfigType, List<Amendment>> getAmendmentList() {
         Map<ConfigType, List<Amendment>> data = new HashMap<>();
-        NbtCompound rawData = CommonIO.read(InfinityMod.amendmentPath);
+        CompoundTag rawData = CommonIO.read(InfinityMod.amendmentPath);
         AtomicInteger i = new AtomicInteger();
-        for (NbtElement e : NbtUtils.getList(rawData,"elements", NbtElement.COMPOUND_TYPE)) {
-            Amendment amd = Amendment.of((NbtCompound)e);
+        for (Tag e : NbtUtils.getList(rawData,"elements", Tag.TAG_COMPOUND)) {
+            Amendment amd = Amendment.of((CompoundTag)e);
             if (amd == null) continue;
             i.getAndIncrement();
             ConfigType type = amd.area;
@@ -89,7 +88,7 @@ public record Amendment(ConfigType area, ModSelector modSelector, Selector selec
     public double apply() {
         return results.apply();
     }
-    public NbtCompound apply(NbtCompound data) {
+    public CompoundTag apply(CompoundTag data) {
         return results.apply(data);
     }
 
@@ -124,13 +123,13 @@ public record Amendment(ConfigType area, ModSelector modSelector, Selector selec
     }
     public record MatchingBlockTagSelector(TagKey<Block> tag) implements Selector {
         public MatchingBlockTagSelector(String key) {
-            this(TagKey.of(RegistryKeys.BLOCK, Identifier.of(key)));
+            this(TagKey.create(Registries.BLOCK, ResourceLocation.parse(key)));
         }
 
         public boolean applies(String key) {
-            Block b = Registries.BLOCK.get(RegistryKey.of(RegistryKeys.BLOCK, Identifier.of(key)));
+            Block b = BuiltInRegistries.BLOCK.get(ResourceKey.create(Registries.BLOCK, ResourceLocation.parse(key)));
             if (b != null) {
-                return b.getDefaultState().isIn(this.tag);
+                return b.defaultBlockState().is(this.tag);
             }
             return false;
         }
@@ -150,7 +149,7 @@ public record Amendment(ConfigType area, ModSelector modSelector, Selector selec
         default double apply() {
             return 1.0;
         }
-        default NbtCompound apply(NbtCompound data) {
+        default CompoundTag apply(CompoundTag data) {
             return data;
         }
     }
@@ -160,10 +159,10 @@ public record Amendment(ConfigType area, ModSelector modSelector, Selector selec
             return value;
         }
     }
-    public record SetField(String key, NbtElement value) implements Results {
+    public record SetField(String key, Tag value) implements Results {
         @Override
-        public NbtCompound apply(NbtCompound data) {
-            if (data == null) data = new NbtCompound();
+        public CompoundTag apply(CompoundTag data) {
+            if (data == null) data = new CompoundTag();
             data.put(key, value);
             return data;
         }

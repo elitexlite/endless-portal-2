@@ -1,9 +1,7 @@
 package net.lerariemann.infinity.options;
 
 import net.lerariemann.infinity.util.core.NbtUtils;
-import net.minecraft.nbt.NbtCompound;
-import net.minecraft.nbt.NbtElement;
-
+import net.minecraft.nbt.CompoundTag;
 import java.util.function.Function;
 
 import static net.lerariemann.infinity.util.core.NbtUtils.getFloat;
@@ -31,7 +29,7 @@ public interface PitchShifter {
         }
     }
 
-    static PitchShifter decode(NbtCompound comp) {
+    static PitchShifter decode(CompoundTag comp) {
         return switch(NbtUtils.getString(comp, "type")) {
             case "constant" -> new Constant(getFloat(comp, "value", 1));
             case "add" -> new Add(getFloat(comp, "value", 1));

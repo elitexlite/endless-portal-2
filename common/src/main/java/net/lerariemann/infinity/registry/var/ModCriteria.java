@@ -5,99 +5,98 @@ import com.mojang.serialization.codecs.RecordCodecBuilder;
 import dev.architectury.registry.registries.DeferredRegister;
 import dev.architectury.registry.registries.RegistrySupplier;
 import net.lerariemann.infinity.block.entity.BiomeBottleBlockEntity;
-import net.minecraft.advancement.criterion.AbstractCriterion;
-import net.minecraft.advancement.criterion.Criterion;
-import net.minecraft.entity.LivingEntity;
-import net.minecraft.predicate.entity.EntityPredicate;
-import net.minecraft.predicate.entity.LootContextPredicate;
-import net.minecraft.registry.Registries;
-import net.minecraft.registry.RegistryKeys;
-import net.minecraft.server.network.ServerPlayerEntity;
-
+import net.minecraft.advancements.CriterionTrigger;
+import net.minecraft.advancements.critereon.ContextAwarePredicate;
+import net.minecraft.advancements.critereon.EntityPredicate;
+import net.minecraft.advancements.critereon.SimpleCriterionTrigger;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.LivingEntity;
 import java.util.Optional;
 
 import static net.lerariemann.infinity.InfinityMod.MOD_ID;
 
 public class ModCriteria {
-    public static class DimensionOpenedCriterion extends AbstractCriterion<ScoredConditions> {
+    public static class DimensionOpenedCriterion extends SimpleCriterionTrigger<ScoredConditions> {
         @Override
-        public Codec<ScoredConditions> getConditionsCodec() {
+        public Codec<ScoredConditions> codec() {
             return ScoredConditions.CODEC;
         }
 
-        public void trigger(ServerPlayerEntity player) {
-            this.trigger(player, (conditions) -> conditions.test(player.getStatHandler().getStat(ModStats.DIMS_OPENED_STAT)));
+        public void trigger(ServerPlayer player) {
+            this.trigger(player, (conditions) -> conditions.test(player.getStats().getValue(ModStats.DIMS_OPENED_STAT)));
         }
     }
 
-    public static class DimensionClosedCriterion extends AbstractCriterion<ScoredConditions> {
+    public static class DimensionClosedCriterion extends SimpleCriterionTrigger<ScoredConditions> {
         @Override
-        public Codec<ScoredConditions> getConditionsCodec() {
+        public Codec<ScoredConditions> codec() {
             return ScoredConditions.CODEC;
         }
 
-        public void trigger(ServerPlayerEntity player) {
-            this.trigger(player, (conditions) -> conditions.test(player.getStatHandler().getStat(ModStats.WORLDS_DESTROYED_STAT)));
+        public void trigger(ServerPlayer player) {
+            this.trigger(player, (conditions) -> conditions.test(player.getStats().getValue(ModStats.WORLDS_DESTROYED_STAT)));
         }
     }
 
-    public static class BiomeBottleCriterion extends AbstractCriterion<ScoredConditions> {
+    public static class BiomeBottleCriterion extends SimpleCriterionTrigger<ScoredConditions> {
         @Override
-        public Codec<ScoredConditions> getConditionsCodec() {
+        public Codec<ScoredConditions> codec() {
             return ScoredConditions.CODEC;
         }
 
-        public void trigger(ServerPlayerEntity player, BiomeBottleBlockEntity be) {
+        public void trigger(ServerPlayer player, BiomeBottleBlockEntity be) {
             this.trigger(player, (conditions) -> conditions.test(be.charge));
         }
     }
 
-    public static class WhoRemainsCriterion extends AbstractCriterion<EmptyConditions> {
-        public void trigger(ServerPlayerEntity player) {
+    public static class WhoRemainsCriterion extends SimpleCriterionTrigger<EmptyConditions> {
+        public void trigger(ServerPlayer player) {
             this.trigger(player, (conditions) -> true);
         }
 
         @Override
-        public Codec<EmptyConditions> getConditionsCodec() {
+        public Codec<EmptyConditions> codec() {
             return EmptyConditions.CODEC;
         }
     }
 
-    public static class IridescentCriterion extends AbstractCriterion<IridescenceConditions> {
-        public void trigger(ServerPlayerEntity player, boolean willing, int level) {
+    public static class IridescentCriterion extends SimpleCriterionTrigger<IridescenceConditions> {
+        public void trigger(ServerPlayer player, boolean willing, int level) {
             this.trigger(player, (conditions) -> conditions.test(willing, level));
         }
 
         @Override
-        public Codec<IridescenceConditions> getConditionsCodec() {
+        public Codec<IridescenceConditions> codec() {
             return IridescenceConditions.CODEC;
         }
     }
 
-    public static class ConvertMobCriterion extends AbstractCriterion<DataConditions> {
+    public static class ConvertMobCriterion extends SimpleCriterionTrigger<DataConditions> {
         @Override
-        public Codec<DataConditions> getConditionsCodec() {
+        public Codec<DataConditions> codec() {
             return DataConditions.CODEC;
         }
 
-        public void trigger(ServerPlayerEntity player, LivingEntity e) {
-            this.trigger(player, (conditions) -> conditions.test(Registries.ENTITY_TYPE.getId(e.getType()).toString()));
+        public void trigger(ServerPlayer player, LivingEntity e) {
+            this.trigger(player, (conditions) -> conditions.test(BuiltInRegistries.ENTITY_TYPE.getKey(e.getType()).toString()));
         }
     }
 
-    public record EmptyConditions(Optional<LootContextPredicate> player) implements AbstractCriterion.Conditions {
+    public record EmptyConditions(Optional<ContextAwarePredicate> player) implements SimpleCriterionTrigger.SimpleInstance {
         public static final Codec<EmptyConditions> CODEC = RecordCodecBuilder.create(
                 instance -> instance.group(
-                                EntityPredicate.LOOT_CONTEXT_PREDICATE_CODEC.optionalFieldOf("player").forGetter(EmptyConditions::player)
+                                EntityPredicate.ADVANCEMENT_CODEC.optionalFieldOf("player").forGetter(EmptyConditions::player)
                         )
                         .apply(instance, EmptyConditions::new)
         );
     }
 
-    public record ScoredConditions(Optional<LootContextPredicate> player, int score) implements AbstractCriterion.Conditions {
+    public record ScoredConditions(Optional<ContextAwarePredicate> player, int score) implements SimpleCriterionTrigger.SimpleInstance {
         public static final Codec<ScoredConditions> CODEC = RecordCodecBuilder.create(
                 instance -> instance.group(
-                                EntityPredicate.LOOT_CONTEXT_PREDICATE_CODEC.optionalFieldOf("player").forGetter(ScoredConditions::player),
+                                EntityPredicate.ADVANCEMENT_CODEC.optionalFieldOf("player").forGetter(ScoredConditions::player),
                                 Codec.INT.fieldOf("amount").forGetter(ScoredConditions::score)
                         )
                         .apply(instance, ScoredConditions::new)
@@ -108,10 +107,10 @@ public class ModCriteria {
         }
     }
 
-    public record DataConditions(Optional<LootContextPredicate> player, String data) implements AbstractCriterion.Conditions {
+    public record DataConditions(Optional<ContextAwarePredicate> player, String data) implements SimpleCriterionTrigger.SimpleInstance {
         public static final Codec<DataConditions> CODEC = RecordCodecBuilder.create(
                 instance -> instance.group(
-                                EntityPredicate.LOOT_CONTEXT_PREDICATE_CODEC.optionalFieldOf("player").forGetter(DataConditions::player),
+                                EntityPredicate.ADVANCEMENT_CODEC.optionalFieldOf("player").forGetter(DataConditions::player),
                                 Codec.STRING.fieldOf("data").forGetter(DataConditions::data)
                         )
                         .apply(instance, DataConditions::new)
@@ -122,10 +121,10 @@ public class ModCriteria {
         }
     }
 
-    public record IridescenceConditions(Optional<LootContextPredicate> player, Optional<Boolean> willing, Optional<Integer> minLevel) implements AbstractCriterion.Conditions {
+    public record IridescenceConditions(Optional<ContextAwarePredicate> player, Optional<Boolean> willing, Optional<Integer> minLevel) implements SimpleCriterionTrigger.SimpleInstance {
         public static final Codec<IridescenceConditions> CODEC = RecordCodecBuilder.create(
                 instance -> instance.group(
-                                EntityPredicate.LOOT_CONTEXT_PREDICATE_CODEC.optionalFieldOf("player").forGetter(IridescenceConditions::player),
+                                EntityPredicate.ADVANCEMENT_CODEC.optionalFieldOf("player").forGetter(IridescenceConditions::player),
                                 Codec.BOOL.optionalFieldOf("willing").forGetter(IridescenceConditions::willing),
                                 Codec.INT.optionalFieldOf("min_level").forGetter(IridescenceConditions::minLevel)
                         )
@@ -144,7 +143,7 @@ public class ModCriteria {
     public static RegistrySupplier<BiomeBottleCriterion> BIOME_BOTTLE;
     public static RegistrySupplier<ConvertMobCriterion> CONVERT_MOB;
 
-    public static final DeferredRegister<Criterion<?>> CRITERIA = DeferredRegister.create(MOD_ID, RegistryKeys.CRITERION);
+    public static final DeferredRegister<CriterionTrigger<?>> CRITERIA = DeferredRegister.create(MOD_ID, Registries.TRIGGER_TYPE);
 
     public static void registerCriteria() {
         DIMS_OPENED = CRITERIA.register("dims_open", DimensionOpenedCriterion::new);

@@ -4,139 +4,144 @@ import net.lerariemann.infinity.InfinityMod;
 import net.lerariemann.infinity.util.core.ConfigType;
 import net.lerariemann.infinity.util.core.NbtUtils;
 import net.lerariemann.infinity.util.var.BishopBattle;
-import net.minecraft.entity.*;
-import net.minecraft.entity.ai.RangedAttackMob;
-import net.minecraft.entity.ai.goal.BowAttackGoal;
-import net.minecraft.entity.ai.goal.MeleeAttackGoal;
-import net.minecraft.entity.ai.pathing.EntityNavigation;
-import net.minecraft.entity.ai.pathing.MobNavigation;
-import net.minecraft.entity.ai.pathing.PathNodeNavigator;
-import net.minecraft.entity.attribute.DefaultAttributeContainer;
-import net.minecraft.entity.attribute.EntityAttributes;
-import net.minecraft.entity.mob.HostileEntity;
-import net.minecraft.entity.mob.PathAwareEntity;
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.entity.projectile.PersistentProjectileEntity;
-import net.minecraft.entity.projectile.ProjectileUtil;
-import net.minecraft.item.ItemStack;
-import net.minecraft.item.Items;
-import net.minecraft.nbt.NbtCompound;
-import net.minecraft.server.world.ServerWorld;
-import net.minecraft.sound.SoundEvents;
-import net.minecraft.world.LocalDifficulty;
-import net.minecraft.world.ServerWorldAccess;
-import net.minecraft.world.World;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.world.DifficultyInstance;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.MobSpawnType;
+import net.minecraft.world.entity.PathfinderMob;
+import net.minecraft.world.entity.SpawnGroupData;
+import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.ai.goal.MeleeAttackGoal;
+import net.minecraft.world.entity.ai.goal.RangedBowAttackGoal;
+import net.minecraft.world.entity.ai.navigation.GroundPathNavigation;
+import net.minecraft.world.entity.ai.navigation.PathNavigation;
+import net.minecraft.world.entity.monster.Monster;
+import net.minecraft.world.entity.monster.RangedAttackMob;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.entity.projectile.AbstractArrow;
+import net.minecraft.world.entity.projectile.ProjectileUtil;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.ServerLevelAccessor;
+import net.minecraft.world.level.pathfinder.PathFinder;
 import org.jetbrains.annotations.Nullable;
 
 public class BishopEntity extends AbstractChessFigure implements RangedAttackMob {
     @Nullable
     public BishopBattle battle;
 
-    private BowAttackGoal<BishopEntity> bowAttackGoal;
+    private RangedBowAttackGoal<BishopEntity> bowAttackGoal;
     private MeleeAttackGoal meleeAttackGoal;
 
-    public BishopEntity(EntityType<? extends BishopEntity> entityType, World world) {
+    public BishopEntity(EntityType<? extends BishopEntity> entityType, Level world) {
         super(entityType, world);
     }
 
-    public static DefaultAttributeContainer.Builder createAttributes() {
-        return HostileEntity.createHostileAttributes()
-                .add(EntityAttributes.GENERIC_MOVEMENT_SPEED, 0.35)
-                .add(EntityAttributes.GENERIC_MAX_HEALTH, 150)
-                .add(EntityAttributes.GENERIC_ATTACK_DAMAGE, 5.0);
+    public static AttributeSupplier.Builder createAttributes() {
+        return Monster.createMonsterAttributes()
+                .add(Attributes.MOVEMENT_SPEED, 0.35)
+                .add(Attributes.MAX_HEALTH, 150)
+                .add(Attributes.ATTACK_DAMAGE, 5.0);
     }
 
     @Nullable
     @Override
-    public EntityData initialize(ServerWorldAccess world, LocalDifficulty difficulty, SpawnReason spawnReason, @Nullable EntityData entityData) {
-        entityData = super.initialize(world, difficulty, spawnReason, entityData);
+    public SpawnGroupData finalizeSpawn(ServerLevelAccessor world, DifficultyInstance difficulty, MobSpawnType spawnReason, @Nullable SpawnGroupData entityData) {
+        entityData = super.finalizeSpawn(world, difficulty, spawnReason, entityData);
         updateWeapon(random.nextBoolean(), true);
         updateAttackType();
         return entityData;
     }
 
     @Override
-    protected void initGoals() {
-        targetSelector.add(2, new AntEntity.AntBattleGoal<>(this, PlayerEntity.class, true));
-        super.initGoals();
+    protected void registerGoals() {
+        targetSelector.addGoal(2, new AntEntity.AntBattleGoal<>(this, Player.class, true));
+        super.registerGoals();
     }
     @Override
     protected void initAttackType() {
-        bowAttackGoal = new BowAttackGoal<>(this, 1.0, 20, 15.0F);
+        bowAttackGoal = new RangedBowAttackGoal<>(this, 1.0, 20, 15.0F);
         meleeAttackGoal = new MeleeAttackGoal(this, 1.5, false) {
             @Override
             public void stop() {
                 super.stop();
-                mob.setAttacking(false);
+                mob.setAggressive(false);
             }
 
             @Override
             public void start() {
                 super.start();
-                mob.setAttacking(true);
+                mob.setAggressive(true);
             }
         };
     }
 
     @Override
-    public void tickMovement() {
-        if (age % 200 == 0 && getTarget() != null)
+    public void aiStep() {
+        if (tickCount % 200 == 0 && getTarget() != null)
             updateWeapon(random.nextBoolean(), false);
-        super.tickMovement();
+        super.aiStep();
     }
     public void updateWeapon(boolean newAttackBow, boolean initial) {
-        if (this.getWorld() != null && !this.getWorld().isClient) {
+        if (this.level() != null && !this.level().isClientSide) {
             boolean isHoldingBow = isHolding(Items.BOW);
             if (!newAttackBow && (isHoldingBow || initial)) {
-                equipStack(EquipmentSlot.MAINHAND, (random.nextBoolean() ? Items.IRON_SWORD : Items.IRON_AXE).getDefaultStack());
+                setItemSlot(EquipmentSlot.MAINHAND, (random.nextBoolean() ? Items.IRON_SWORD : Items.IRON_AXE).getDefaultInstance());
             }
             if (newAttackBow && !isHoldingBow) {
-                equipStack(EquipmentSlot.MAINHAND, Items.BOW.getDefaultStack());
+                setItemSlot(EquipmentSlot.MAINHAND, Items.BOW.getDefaultInstance());
             }
         }
     }
     @Override
-    public void equipStack(EquipmentSlot slot, ItemStack stack) {
-        super.equipStack(slot, stack);
-        if (!this.getWorld().isClient) {
+    public void setItemSlot(EquipmentSlot slot, ItemStack stack) {
+        super.setItemSlot(slot, stack);
+        if (!this.level().isClientSide) {
             this.updateAttackType();
         }
     }
     public void updateAttackType() {
         boolean bow = isHolding(Items.BOW);
-        goalSelector.remove(bow ? meleeAttackGoal : bowAttackGoal);
-        goalSelector.add(2, bow ? bowAttackGoal : meleeAttackGoal);
+        goalSelector.removeGoal(bow ? meleeAttackGoal : bowAttackGoal);
+        goalSelector.addGoal(2, bow ? bowAttackGoal : meleeAttackGoal);
     }
 
     @Override
-    public void tickRiding() {
-        super.tickRiding();
-        if (this.getControllingVehicle() instanceof PathAwareEntity pathAwareEntity) {
-            this.bodyYaw = pathAwareEntity.bodyYaw;
+    public void rideTick() {
+        super.rideTick();
+        if (this.getControlledVehicle() instanceof PathfinderMob pathAwareEntity) {
+            this.yBodyRot = pathAwareEntity.yBodyRot;
         }
     }
 
     @Override
-    protected EntityNavigation createNavigation(World world) {
-        return new MobNavigation(this, world) {
+    protected PathNavigation createNavigation(Level world) {
+        return new GroundPathNavigation(this, world) {
             @Override
-            protected PathNodeNavigator createPathNodeNavigator(int range) {
-                this.nodeMaker = new BishopNodeMaker();
-                this.nodeMaker.setCanEnterOpenDoors(true);
-                return new PathNodeNavigator(this.nodeMaker, range);
+            protected PathFinder createPathFinder(int range) {
+                this.nodeEvaluator = new BishopNodeMaker();
+                this.nodeEvaluator.setCanPassDoors(true);
+                return new PathFinder(this.nodeEvaluator, range);
             }
         };
     }
 
     @Override
-    public void writeCustomDataToNbt(NbtCompound nbt) {
-        super.writeCustomDataToNbt(nbt);
+    public void addAdditionalSaveData(CompoundTag nbt) {
+        super.addAdditionalSaveData(nbt);
         if (battle != null) nbt.putString("battle", battle.teamName);
     }
     @Override
-    public void readCustomDataFromNbt(NbtCompound nbt) {
-        super.readCustomDataFromNbt(nbt);
-        if (nbt.contains("battle") && getWorld() instanceof ServerWorld w)
+    public void readAdditionalSaveData(CompoundTag nbt) {
+        super.readAdditionalSaveData(nbt);
+        if (nbt.contains("battle") && level() instanceof ServerLevel w)
             battle = new BishopBattle(w, NbtUtils.getString(nbt, "battle"));
         updateAttackType();
     }
@@ -145,8 +150,8 @@ public class BishopEntity extends AbstractChessFigure implements RangedAttackMob
         battle.addEntity(this);
     }
     @Override
-    protected void onRemoval(Entity.RemovalReason reason) {
-        super.onRemoval(reason);
+    protected void triggerOnDeathMobEffects(Entity.RemovalReason reason) {
+        super.triggerOnDeathMobEffects(reason);
         if (battle != null) battle.stop();
     }
 
@@ -164,29 +169,29 @@ public class BishopEntity extends AbstractChessFigure implements RangedAttackMob
     }
 
     @Override
-    public void shootAt(LivingEntity target, float pullProgress) {
-        ItemStack bow = Items.BOW.getDefaultStack();
-        PersistentProjectileEntity persistentProjectileEntity =
-                ProjectileUtil.createArrowProjectile(this, getProjectileType(), pullProgress, bow);
+    public void performRangedAttack(LivingEntity target, float pullProgress) {
+        ItemStack bow = Items.BOW.getDefaultInstance();
+        AbstractArrow persistentProjectileEntity =
+                ProjectileUtil.getMobArrow(this, getProjectileType(), pullProgress, bow);
         double d = target.getX() - this.getX();
-        double e = target.getBodyY(0.333) - persistentProjectileEntity.getY();
+        double e = target.getY(0.333) - persistentProjectileEntity.getY();
         double f = target.getZ() - this.getZ();
         double g = Math.sqrt(d * d + f * f);
-        persistentProjectileEntity.setVelocity(d, e + g * 0.2F, f, 1.6F, (float)(14 - this.getWorld().getDifficulty().getId() * 4));
-        this.playSound(SoundEvents.ENTITY_SKELETON_SHOOT, 1.0F, 1.0F / (this.getRandom().nextFloat() * 0.4F + 0.8F));
-        this.getWorld().spawnEntity(persistentProjectileEntity);
+        persistentProjectileEntity.shoot(d, e + g * 0.2F, f, 1.6F, (float)(14 - this.level().getDifficulty().getId() * 4));
+        this.playSound(SoundEvents.SKELETON_SHOOT, 1.0F, 1.0F / (this.getRandom().nextFloat() * 0.4F + 0.8F));
+        this.level().addFreshEntity(persistentProjectileEntity);
     }
 
     @Override
-    public ItemStack getProjectileType(ItemStack stack) {
+    public ItemStack getProjectile(ItemStack stack) {
         return getProjectileType();
     }
 
     public ItemStack getProjectileType() {
-        NbtCompound effect = InfinityMod.provider.randomElement(random, ConfigType.EFFECTS);
+        CompoundTag effect = InfinityMod.provider.randomElement(random, ConfigType.EFFECTS);
         if (!NbtUtils.getString(effect, "Category").equals("harmful")
-                || NbtUtils.getBoolean(effect, "Instant")) return Items.ARROW.getDefaultStack();
-        return ChaosSkeleton.setPotion(Items.TIPPED_ARROW.getDefaultStack(),
+                || NbtUtils.getBoolean(effect, "Instant")) return Items.ARROW.getDefaultInstance();
+        return ChaosSkeleton.setPotion(Items.TIPPED_ARROW.getDefaultInstance(),
                 NbtUtils.getInt(effect, "Color"),
                 NbtUtils.getString(effect, "Name"),
                 200);

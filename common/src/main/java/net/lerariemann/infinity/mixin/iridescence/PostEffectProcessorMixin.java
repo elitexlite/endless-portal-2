@@ -1,9 +1,9 @@
 package net.lerariemann.infinity.mixin.iridescence;
 
 import net.lerariemann.infinity.util.loading.ShaderLoader;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.gl.PostEffectPass;
-import net.minecraft.client.gl.PostEffectProcessor;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.PostChain;
+import net.minecraft.client.renderer.PostPass;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
@@ -14,7 +14,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import java.time.LocalTime;
 import java.util.List;
 
-@Mixin(PostEffectProcessor.class)
+@Mixin(PostChain.class)
 public abstract class PostEffectProcessorMixin {
     @Shadow
     private float time;
@@ -23,20 +23,20 @@ public abstract class PostEffectProcessorMixin {
     private String name;
     @Final
     @Shadow
-    private List<PostEffectPass> passes;
+    private List<PostPass> passes;
 
-    @Shadow protected abstract void setTexFilter(int texFilter);
+    @Shadow protected abstract void setFilterMode(int texFilter);
 
-    @Shadow public abstract void setUniforms(String name, float value);
+    @Shadow public abstract void setUniform(String name, float value);
 
     /* Hook for the iridescence shader to receive the time uniform */
-    @Inject(method="render", at = @At("HEAD"), cancellable = true)
+    @Inject(method="process", at = @At("HEAD"), cancellable = true)
     void inj(float tickDelta, CallbackInfo ci) {
         if (name.contains("infinity")) {
-            setUniforms("IridTimeSec", ((int)(LocalTime.now().toNanoOfDay() / 1000000)) / 1000.0f);
-            setUniforms("IridLevel", ShaderLoader.iridLevel.get());
-            setUniforms("IridProgress", (float)ShaderLoader.iridProgress.get());
-            setUniforms("IridDistortion", MinecraftClient.getInstance().options.getDistortionEffectScale().getValue().floatValue());
+            setUniform("IridTimeSec", ((int)(LocalTime.now().toNanoOfDay() / 1000000)) / 1000.0f);
+            setUniform("IridLevel", ShaderLoader.iridLevel.get());
+            setUniform("IridProgress", (float)ShaderLoader.iridProgress.get());
+            setUniform("IridDistortion", Minecraft.getInstance().options.screenEffectScale().get().floatValue());
 
             time += tickDelta;
 
@@ -46,17 +46,17 @@ public abstract class PostEffectProcessorMixin {
 
             int i = 9728;
 
-            for (PostEffectPass postEffectPass : passes) {
-                int j = postEffectPass.getTexFilter();
+            for (PostPass postEffectPass : passes) {
+                int j = postEffectPass.getFilterMode();
                 if (i != j) {
-                    setTexFilter(j);
+                    setFilterMode(j);
                     i = j;
                 }
 
-                postEffectPass.render(this.time / 2000.0F);
+                postEffectPass.process(this.time / 2000.0F);
             }
 
-            this.setTexFilter(9728);
+            this.setFilterMode(9728);
             ci.cancel();
         }
     }

@@ -4,8 +4,8 @@ import net.lerariemann.infinity.dimensions.RandomFeaturesList;
 import net.lerariemann.infinity.dimensions.features.Placement;
 import net.lerariemann.infinity.dimensions.features.RandomisedFeature;
 import net.lerariemann.infinity.util.core.ConfigType;
-import net.minecraft.nbt.NbtCompound;
-import net.minecraft.nbt.NbtList;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
 
 public class RandomColumns extends RandomisedFeature {
     public RandomColumns(RandomFeaturesList parent) {
@@ -14,12 +14,12 @@ public class RandomColumns extends RandomisedFeature {
         savePlacement();
     }
 
-    public NbtList placement() {
+    public ListTag placement() {
         return Placement.everylayerBiome(1 + random.nextInt(4));
     }
 
-    public NbtCompound feature() {
-        NbtCompound config = new NbtCompound();
+    public CompoundTag feature() {
+        CompoundTag config = new CompoundTag();
         addRandomIntProvider(config, "reach", 0, 3);
         addRandomIntProvider(config, "height", 1, 15);
         addRandomBlockProvider(config, "block_provider", ConfigType.FULL_BLOCKS_WG);

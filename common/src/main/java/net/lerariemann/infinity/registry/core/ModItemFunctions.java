@@ -8,57 +8,56 @@ import net.fabricmc.api.Environment;
 import net.lerariemann.infinity.block.custom.BiomeBottleBlock;
 import net.lerariemann.infinity.item.function.*;
 import net.lerariemann.infinity.util.InfinityMethods;
-import net.minecraft.block.DispenserBlock;
-import net.minecraft.block.dispenser.ItemDispenserBehavior;
-import net.minecraft.component.ComponentChanges;
-import net.minecraft.entity.Entity;
-import net.minecraft.entity.ItemEntity;
-import net.minecraft.item.FluidModificationItem;
-import net.minecraft.item.Item;
-import net.minecraft.item.ItemStack;
-import net.minecraft.item.Items;
-import net.minecraft.loot.function.LootFunctionType;
-import net.minecraft.recipe.RecipeEntry;
-import net.minecraft.recipe.RecipeSerializer;
-import net.minecraft.recipe.RecipeType;
-import net.minecraft.recipe.SpecialRecipeSerializer;
-import net.minecraft.recipe.input.SingleStackRecipeInput;
-import net.minecraft.registry.RegistryKeys;
-import net.minecraft.server.world.ServerWorld;
-import net.minecraft.util.Identifier;
-import net.minecraft.util.math.BlockPointer;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.Vec3d;
-import net.minecraft.world.World;
-
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.component.DataComponentPatch;
+import net.minecraft.core.dispenser.BlockSource;
+import net.minecraft.core.dispenser.DefaultDispenseItemBehavior;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.item.DispensibleContainerItem;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.crafting.RecipeHolder;
+import net.minecraft.world.item.crafting.RecipeSerializer;
+import net.minecraft.world.item.crafting.RecipeType;
+import net.minecraft.world.item.crafting.SimpleCraftingRecipeSerializer;
+import net.minecraft.world.item.crafting.SingleRecipeInput;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.DispenserBlock;
+import net.minecraft.world.level.storage.loot.functions.LootItemFunctionType;
+import net.minecraft.world.phys.Vec3;
 import java.util.Optional;
 import java.util.function.Function;
 
 import static net.lerariemann.infinity.InfinityMod.MOD_ID;
 
 public class ModItemFunctions {
-    public static final DeferredRegister<LootFunctionType<?>> LOOT_FUNCTION_TYPES =
-            DeferredRegister.create(MOD_ID, RegistryKeys.LOOT_FUNCTION_TYPE);
+    public static final DeferredRegister<LootItemFunctionType<?>> LOOT_FUNCTION_TYPES =
+            DeferredRegister.create(MOD_ID, Registries.LOOT_FUNCTION_TYPE);
     public static final DeferredRegister<RecipeSerializer<?>> RECIPE_SERIALIZERS =
-            DeferredRegister.create(MOD_ID, RegistryKeys.RECIPE_SERIALIZER);
+            DeferredRegister.create(MOD_ID, Registries.RECIPE_SERIALIZER);
     public static final DeferredRegister<RecipeType<?>> RECIPE_TYPES =
-            DeferredRegister.create(MOD_ID, RegistryKeys.RECIPE_TYPE);
+            DeferredRegister.create(MOD_ID, Registries.RECIPE_TYPE);
 
-    public static RegistrySupplier<LootFunctionType<SetLevelLootFunction>> SET_BIOME_BOTTLE_LEVEL =
-            LOOT_FUNCTION_TYPES.register("set_biome_bottle_level", () -> new LootFunctionType<>(SetLevelLootFunction.CODEC));
-    public static RegistrySupplier<LootFunctionType<SetAltarStateLootFunction>> SET_ALTAR_STATE =
-            LOOT_FUNCTION_TYPES.register("set_altar_state", () -> new LootFunctionType<>(SetAltarStateLootFunction.CODEC));
+    public static RegistrySupplier<LootItemFunctionType<SetLevelLootFunction>> SET_BIOME_BOTTLE_LEVEL =
+            LOOT_FUNCTION_TYPES.register("set_biome_bottle_level", () -> new LootItemFunctionType<>(SetLevelLootFunction.CODEC));
+    public static RegistrySupplier<LootItemFunctionType<SetAltarStateLootFunction>> SET_ALTAR_STATE =
+            LOOT_FUNCTION_TYPES.register("set_altar_state", () -> new LootItemFunctionType<>(SetAltarStateLootFunction.CODEC));
 
     //special recipe serializers
     public static RegistrySupplier<RecipeSerializer<BiomeBottleCombiningRecipe>> BIOME_BOTTLE_COMBINING =
             RECIPE_SERIALIZERS.register("biome_bottle_combining", () ->
-                    new SpecialRecipeSerializer<>(BiomeBottleCombiningRecipe::new));
+                    new SimpleCraftingRecipeSerializer<>(BiomeBottleCombiningRecipe::new));
     public static RegistrySupplier<RecipeSerializer<F4RechargingRecipe>> F4_RECHARGING =
             RECIPE_SERIALIZERS.register("f4_recharging", () ->
-                    new SpecialRecipeSerializer<>(F4RechargingRecipe::new));
+                    new SimpleCraftingRecipeSerializer<>(F4RechargingRecipe::new));
     public static RegistrySupplier<RecipeSerializer<ChromaCarpetRecipe>> CARPET =
             RECIPE_SERIALIZERS.register("chroma_carpet", () ->
-                    new SpecialRecipeSerializer<>(ChromaCarpetRecipe::new));
+                    new SimpleCraftingRecipeSerializer<>(ChromaCarpetRecipe::new));
     //regular recipe serializers
     public static RegistrySupplier<RecipeSerializer<ChromaticColoringRecipe>> CHROMATIC_COLORING =
             RECIPE_SERIALIZERS.register("chromatic_coloring", () ->
@@ -84,46 +83,46 @@ public class ModItemFunctions {
     }
 
     public static void registerDispenserBehaviour() {
-        DispenserBlock.registerBehavior(ModItems.IRIDESCENCE_BUCKET.get(), new ItemDispenserBehavior() {
-            public ItemStack dispenseSilently(BlockPointer pointer, ItemStack stack) {
-                FluidModificationItem fluidModificationItem = (FluidModificationItem)stack.getItem();
-                BlockPos blockPos = pointer.pos().offset(pointer.state().get(DispenserBlock.FACING));
-                World world = pointer.world();
-                if (fluidModificationItem.placeFluid(null, world, blockPos, null)) {
-                    fluidModificationItem.onEmptied(null, world, stack, blockPos);
-                    return this.decrementStackWithRemainder(pointer, stack, Items.BUCKET.getDefaultStack());
+        DispenserBlock.registerBehavior(ModItems.IRIDESCENCE_BUCKET.get(), new DefaultDispenseItemBehavior() {
+            public ItemStack execute(BlockSource pointer, ItemStack stack) {
+                DispensibleContainerItem fluidModificationItem = (DispensibleContainerItem)stack.getItem();
+                BlockPos blockPos = pointer.pos().relative(pointer.state().getValue(DispenserBlock.FACING));
+                Level world = pointer.level();
+                if (fluidModificationItem.emptyContents(null, world, blockPos, null)) {
+                    fluidModificationItem.checkExtraContent(null, world, stack, blockPos);
+                    return this.consumeWithRemainder(pointer, stack, Items.BUCKET.getDefaultInstance());
                 } else {
-                    return new ItemDispenserBehavior().dispense(pointer, stack);
+                    return new DefaultDispenseItemBehavior().dispense(pointer, stack);
                 }
             }
         });
     }
 
-    public static void checkCollisionRecipes(ServerWorld w, ItemEntity itemEntity,
+    public static void checkCollisionRecipes(ServerLevel w, ItemEntity itemEntity,
                                              RecipeType<CollisionCraftingRecipe> recipeType,
-                                             Function<Item, Optional<ComponentChanges>> componentFunction) {
+                                             Function<Item, Optional<DataComponentPatch>> componentFunction) {
         if (itemEntity.isRemoved()) return;
-        ItemStack itemStack = itemEntity.getStack();
-        Optional<RecipeEntry<CollisionCraftingRecipe>> match = w.getRecipeManager()
-                .getFirstMatch(recipeType, new SingleStackRecipeInput(itemStack), w);
+        ItemStack itemStack = itemEntity.getItem();
+        Optional<RecipeHolder<CollisionCraftingRecipe>> match = w.getRecipeManager()
+                .getRecipeFor(recipeType, new SingleRecipeInput(itemStack), w);
         if (match.isEmpty()) return;
 
-        ItemStack resStack = match.get().value().getResult(w.getRegistryManager());
-        if (resStack.isOf(itemStack.getItem())) resStack = itemStack.copy();
-        componentFunction.apply(resStack.getItem()).ifPresent(resStack::applyChanges);
+        ItemStack resStack = match.get().value().getResultItem(w.registryAccess());
+        if (resStack.is(itemStack.getItem())) resStack = itemStack.copy();
+        componentFunction.apply(resStack.getItem()).ifPresent(resStack::applyComponentsAndValidate);
 
-        Vec3d v = itemEntity.getVelocity();
+        Vec3 v = itemEntity.getDeltaMovement();
         ItemEntity result = new ItemEntity(w, itemEntity.getX(), itemEntity.getY(), itemEntity.getZ(),
-                resStack.copyWithCount(itemEntity.getStack().getCount()),
+                resStack.copyWithCount(itemEntity.getItem().getCount()),
                 -v.x, -v.y, -v.z);
-        w.spawnEntity(result);
+        w.addFreshEntity(result);
         itemEntity.remove(Entity.RemovalReason.CHANGED_DIMENSION);
     }
 
     @Environment(EnvType.CLIENT)
     public static void registerModelPredicates() {
         ItemPropertiesRegistry.register(ModItems.TRANSFINITE_KEY.get(), InfinityMethods.getId("key"), (stack, world, entity, seed) -> {
-            Identifier id = ModItems.TRANSFINITE_KEY.get().getDestination(stack);
+            ResourceLocation id = ModItems.TRANSFINITE_KEY.get().getDestination(stack);
             String s = id.toString();
             if (s.contains("infinity:generated_")) return 0.01f;
             return switch(s) {
@@ -140,7 +139,7 @@ public class ModItemFunctions {
                 });
         ItemPropertiesRegistry.register(ModItems.F4.get(), InfinityMethods.getId("f4"),
                 (stack, world, entity, seed) -> {
-                    Identifier id = ModItems.F4.get().getDestination(stack);
+                    ResourceLocation id = ModItems.F4.get().getDestination(stack);
                     if (id == null) return 0.0f;
                     if (id.toString().equals(InfinityMethods.ofRandomDim)) return 0.02f;
                     return 0.01f;

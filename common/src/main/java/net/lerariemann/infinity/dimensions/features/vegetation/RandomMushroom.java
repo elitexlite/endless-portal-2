@@ -4,8 +4,8 @@ import net.lerariemann.infinity.dimensions.RandomFeaturesList;
 import net.lerariemann.infinity.dimensions.features.Placement;
 import net.lerariemann.infinity.dimensions.features.RandomisedFeature;
 import net.lerariemann.infinity.util.core.ConfigType;
-import net.minecraft.nbt.NbtCompound;
-import net.minecraft.nbt.NbtList;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
 
 public class RandomMushroom extends RandomisedFeature {
     public RandomMushroom(RandomFeaturesList parent) {
@@ -14,14 +14,14 @@ public class RandomMushroom extends RandomisedFeature {
         savePlacement();
     }
 
-    public NbtList placement() {
+    public ListTag placement() {
         Placement res = new Placement();
         res.addCountEveryLayer(1);
         return res.data;
     }
 
-    public NbtCompound feature() {
-        NbtCompound config = new NbtCompound();
+    public CompoundTag feature() {
+        CompoundTag config = new CompoundTag();
         addRandomBlockProvider(config, "cap_provider", ConfigType.FULL_BLOCKS_WG);
         addRandomBlockProvider(config, "stem_provider", ConfigType.FULL_BLOCKS_WG);
         config.put("valid_base_block", parent.surface_block);

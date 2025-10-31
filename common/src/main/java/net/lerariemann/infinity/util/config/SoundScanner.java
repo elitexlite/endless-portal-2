@@ -10,17 +10,17 @@ import net.lerariemann.infinity.util.core.ConfigType;
 import net.lerariemann.infinity.util.core.NbtUtils;
 import net.lerariemann.infinity.util.core.RandomProvider;
 import net.lerariemann.infinity.util.loading.DimensionGrabber;
-import net.minecraft.block.jukebox.JukeboxSong;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.nbt.NbtCompound;
-import net.minecraft.nbt.NbtElement;
-import net.minecraft.nbt.NbtList;
-import net.minecraft.nbt.NbtString;
-import net.minecraft.registry.RegistryKeys;
-import net.minecraft.resource.Resource;
+import net.minecraft.client.Minecraft;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.StringTag;
+import net.minecraft.nbt.Tag;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
-import net.minecraft.util.Identifier;
-import net.minecraft.util.WorldSavePath;
+import net.minecraft.server.packs.resources.Resource;
+import net.minecraft.world.item.JukeboxSong;
+import net.minecraft.world.level.storage.LevelResource;
 import org.jetbrains.annotations.NotNull;
 
 import java.io.IOException;
@@ -34,14 +34,14 @@ import java.util.stream.Stream;
 /**
  * Pipeline for generating custom sound events and jukebox song definitions for every music track in the game.
  */
-public record SoundScanner(Map<Identifier, Resource> soundIds) {
+public record SoundScanner(Map<ResourceLocation, Resource> soundIds) {
     /** Holds a map which allows to get the list of all sound IDs in existence and .ogg data for each.
      * Seeded by {@link SoundListMixin} on client launch. */
     public static SoundScanner instance;
     public static boolean isPreloaded() {
         return instance != null;
     }
-    public static Stream<Identifier> getMatchingLoadedIds() {
+    public static Stream<ResourceLocation> getMatchingLoadedIds() {
         if (isPreloaded()) return instance.soundIds.keySet().stream().filter(s -> s.getPath().contains("music") && !s.getPath().contains("record"));
         return Stream.of();
     }
@@ -50,18 +50,18 @@ public record SoundScanner(Map<Identifier, Resource> soundIds) {
      * <p>On player connect, the server sends a {@link ModPayloads.SoundPackS2CPayload} payload to the client.
      * <p>If the server already contains data upon which the client should create its resource pack, it holds this data.
      * <p>Otherwise, this payload is empty, and the server relies on the client to create it and send it back to the server for future use. */
-    public static void unpackDownloadedPack(NbtCompound songIds, MinecraftClient cl) {
+    public static void unpackDownloadedPack(CompoundTag songIds, Minecraft cl) {
         //the client unpacks a non-empty payload only when needed, meaning only if it doesn't have necessary files yet
-        if (!songIds.isEmpty() && !Files.exists(cl.getResourcePackDir().resolve("infinity/assets/infinity/sounds.json"))) {
-            cl.execute(() -> saveResourcePack(cl, NbtUtils.getList(songIds, "entries", NbtElement.STRING_TYPE).stream()
-                    .map(NbtElement::asString).map(Identifier::of), false));
+        if (!songIds.isEmpty() && !Files.exists(cl.getResourcePackDirectory().resolve("infinity/assets/infinity/sounds.json"))) {
+            cl.execute(() -> saveResourcePack(cl, NbtUtils.getList(songIds, "entries", Tag.TAG_STRING).stream()
+                    .map(Tag::getAsString).map(ResourceLocation::parse), false));
         }
         else if (isPreloaded()) {
             cl.execute(() -> {
-                NbtCompound jukeboxes = saveResourcePack(cl, getMatchingLoadedIds(), true);
-                NbtCompound res = new NbtCompound();
-                NbtList songIdsList = new NbtList();
-                getMatchingLoadedIds().forEach(id -> songIdsList.add(NbtString.of(id.toString())));
+                CompoundTag jukeboxes = saveResourcePack(cl, getMatchingLoadedIds(), true);
+                CompoundTag res = new CompoundTag();
+                ListTag songIdsList = new ListTag();
+                getMatchingLoadedIds().forEach(id -> songIdsList.add(StringTag.valueOf(id.toString())));
                 res.put("entries", songIdsList);
                 res.put("jukeboxes", jukeboxes);
                 ModPayloads.sendJukeboxesPayload(res);
@@ -72,10 +72,10 @@ public record SoundScanner(Map<Identifier, Resource> soundIds) {
      * Generating and saving a resource pack from a stream of identifiers that correspond to music tracks.
      * @param sendJukeboxes if this is true, the method also generates and returns data that needs to be sent to the server
      * to seed it with corresponding jukebox song definitions.*/
-    public static NbtCompound saveResourcePack(MinecraftClient client, Stream<Identifier> songIds, boolean sendJukeboxes) {
-        NbtCompound soundsForRP = new NbtCompound();
-        NbtCompound subtitlesForRP = new NbtCompound();
-        NbtCompound jukeboxes = new NbtCompound();
+    public static CompoundTag saveResourcePack(Minecraft client, Stream<ResourceLocation> songIds, boolean sendJukeboxes) {
+        CompoundTag soundsForRP = new CompoundTag();
+        CompoundTag subtitlesForRP = new CompoundTag();
+        CompoundTag jukeboxes = new CompoundTag();
         songIds.forEach(id -> {
             String str = id.toString().replace(".ogg", "").replace("sounds/", "");
             List<String> arr = Arrays.stream(str.split("[:/]")).toList(); //preloading IDs
@@ -83,9 +83,9 @@ public record SoundScanner(Map<Identifier, Resource> soundIds) {
             String subtitleID = "infinity:subtitles." + songID;
             String subtitleData = InfinityMethods.formatAsTitleCase(arr.getFirst() + " - " + arr.getLast());
 
-            NbtList soundForRPList = new NbtList();
-            soundForRPList.add(NbtString.of(str));
-            NbtCompound soundForRP = new NbtCompound();
+            ListTag soundForRPList = new ListTag();
+            soundForRPList.add(StringTag.valueOf(str));
+            CompoundTag soundForRP = new CompoundTag();
             soundForRP.put("sounds", soundForRPList);
             soundForRP.putString("subtitle", subtitleID);
             subtitlesForRP.putString(subtitleID, subtitleData);
@@ -95,46 +95,46 @@ public record SoundScanner(Map<Identifier, Resource> soundIds) {
                 if (!isPreloaded()) return;
                 double length;
                 try {
-                    length = calculateDuration(instance.soundIds.get(id).getInputStream().readAllBytes());
+                    length = calculateDuration(instance.soundIds.get(id).open().readAllBytes());
                 } catch (IOException e) {
                     length = 600;
                 }
                 jukeboxes.put(arr.getLast(), getJukeboxDef(songID, subtitleID, length));
             }
         });
-        CommonIO.write(soundsForRP, client.getResourcePackDir().resolve("infinity/assets/infinity"), "sounds.json");
-        CommonIO.write(subtitlesForRP, client.getResourcePackDir().resolve("infinity/assets/infinity/lang"), "en_us.json");
+        CommonIO.write(soundsForRP, client.getResourcePackDirectory().resolve("infinity/assets/infinity"), "sounds.json");
+        CommonIO.write(subtitlesForRP, client.getResourcePackDirectory().resolve("infinity/assets/infinity/lang"), "en_us.json");
         return jukeboxes;
     }
 
     /** Receiver for a C2S {@link ModPayloads.JukeboxesC2SPayload} payload, which holds data to send to clients in the future for them to
      * generate custom sound resource packs, as well as jukebox song definitions corresponding to this data. */
-    public static void unpackUploadedJukeboxes(MinecraftServer server, NbtCompound data) {
+    public static void unpackUploadedJukeboxes(MinecraftServer server, CompoundTag data) {
         if (!RandomProvider.rule("useSoundSyncPackets")) return;
         if (!data.contains("jukeboxes") || !data.contains("entries")) return;
-        if (Files.exists(server.getSavePath(WorldSavePath.DATAPACKS).resolve("client_sound_pack_data.json"))) return;
+        if (Files.exists(server.getWorldPath(LevelResource.DATAPACK_DIR).resolve("client_sound_pack_data.json"))) return;
 
-        NbtCompound allJukeboxes = NbtUtils.getCompound(data, "jukeboxes");
-        Path pathJukeboxes = server.getSavePath(WorldSavePath.DATAPACKS).resolve("infinity/data/infinity/jukebox_song");
-        for (String key: allJukeboxes.getKeys()) {
-            if (allJukeboxes.get(key) instanceof NbtCompound jukebox) {
+        CompoundTag allJukeboxes = NbtUtils.getCompound(data, "jukeboxes");
+        Path pathJukeboxes = server.getWorldPath(LevelResource.DATAPACK_DIR).resolve("infinity/data/infinity/jukebox_song");
+        for (String key: allJukeboxes.getAllKeys()) {
+            if (allJukeboxes.get(key) instanceof CompoundTag jukebox) {
                 CommonIO.write(jukebox, pathJukeboxes, key + ".json");
             }
         }
         grabJukeboxes(server);
 
         data.remove("jukeboxes");
-        NbtCompound packData = new NbtCompound();
+        CompoundTag packData = new CompoundTag();
         packData.put("entries", data.get("entries"));
-        CommonIO.write(packData, server.getSavePath(WorldSavePath.DATAPACKS), "client_sound_pack_data.json");
+        CommonIO.write(packData, server.getWorldPath(LevelResource.DATAPACK_DIR), "client_sound_pack_data.json");
     }
     /** Injects freshly received jukebox song definitions into the server's registries, config files and {@link RandomProvider}. */
     public static void grabJukeboxes(MinecraftServer server) {
-        Path pathJukeboxes = server.getSavePath(WorldSavePath.DATAPACKS).resolve("infinity/data/infinity/jukebox_song");
+        Path pathJukeboxes = server.getWorldPath(LevelResource.DATAPACK_DIR).resolve("infinity/data/infinity/jukebox_song");
         InfinityMod.LOGGER.info("grabbing jukeboxes");
-        DimensionGrabber.readCategoryFromDisk(server, JukeboxSong.CODEC, RegistryKeys.JUKEBOX_SONG, pathJukeboxes);
+        DimensionGrabber.readCategoryFromDisk(server, JukeboxSong.DIRECT_CODEC, Registries.JUKEBOX_SONG, pathJukeboxes);
         if (!((MinecraftServerAccess)server).infinity$needsInvocation()) {
-            ConfigFactory.of(server.getRegistryManager().get(RegistryKeys.JUKEBOX_SONG)).generate(ConfigType.JUKEBOXES);
+            ConfigFactory.of(server.registryAccess().registryOrThrow(Registries.JUKEBOX_SONG)).generate(ConfigType.JUKEBOXES);
             InfinityMod.updateProvider(server);
         }
     }
@@ -180,12 +180,12 @@ public record SoundScanner(Map<Identifier, Resource> soundIds) {
         return length / (double) rate;
     }
 
-    private static @NotNull NbtCompound getJukeboxDef(String songID, String subtitleID, double length) {
-        NbtCompound jukebox_def = new NbtCompound();
-        NbtCompound sound_event = new NbtCompound();
+    private static @NotNull CompoundTag getJukeboxDef(String songID, String subtitleID, double length) {
+        CompoundTag jukebox_def = new CompoundTag();
+        CompoundTag sound_event = new CompoundTag();
         sound_event.putString("sound_id", "infinity:" + songID);
         jukebox_def.put("sound_event", sound_event);
-        NbtCompound description = new NbtCompound();
+        CompoundTag description = new CompoundTag();
         description.putString("translate", subtitleID);
         jukebox_def.put("description", description);
         jukebox_def.putFloat("length_in_seconds", (float)length);

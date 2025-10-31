@@ -7,10 +7,9 @@ import net.lerariemann.infinity.access.GameRendererAccess;
 import net.lerariemann.infinity.registry.var.ModPayloads;
 import net.lerariemann.infinity.util.InfinityMethods;
 import net.lerariemann.infinity.util.core.CommonIO;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.nbt.NbtCompound;
-import net.minecraft.resource.ResourcePackManager;
-
+import net.minecraft.client.Minecraft;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.server.packs.repository.PackRepository;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -22,11 +21,11 @@ public interface ShaderLoader {
     AtomicInteger iridLevel = new AtomicInteger(-1);
     AtomicDouble iridProgress = new AtomicDouble(0.0);
 
-    static Path shaderDir(MinecraftClient client) {
-        return client.getResourcePackDir().resolve("infinity/assets/infinity/shaders");
+    static Path shaderDir(Minecraft client) {
+        return client.getResourcePackDirectory().resolve("infinity/assets/infinity/shaders");
     }
 
-    static void reloadShaders(MinecraftClient client, NbtCompound worldShader, boolean isIridescenceShaderPresent) {
+    static void reloadShaders(Minecraft client, CompoundTag worldShader, boolean isIridescenceShaderPresent) {
         if (worldShader.isEmpty()) {
             reloadShaders(client, false, isIridescenceShaderPresent);
         }
@@ -34,13 +33,13 @@ public interface ShaderLoader {
             CommonIO.write(worldShader, shaderDir(client), ShaderLoader.FILENAME);
             reloadShaders(client, true, isIridescenceShaderPresent);
             if (!ModPayloads.resourcesReloaded) {
-                client.reloadResources();
+                client.reloadResourcePacks();
                 ModPayloads.resourcesReloaded = true;
             }
         }
     }
 
-    static void reloadShaders(MinecraftClient client, boolean isWorldShaderPresent, boolean isIridescenceShaderPresent) {
+    static void reloadShaders(Minecraft client, boolean isWorldShaderPresent, boolean isIridescenceShaderPresent) {
         if (client.player == null) return;
         if (isIridescenceShaderPresent) {
             ((GameRendererAccess)(client.gameRenderer)).infinity$loadPP(InfinityMethods.getId("shaders/post/iridescence.json"));
@@ -57,22 +56,22 @@ public interface ShaderLoader {
             ((GameRendererAccess)(client.gameRenderer)).infinity$loadPP(InfinityMethods.getId("shaders/" + FILENAME));
             return;
         }
-        client.gameRenderer.disablePostProcessor();
+        client.gameRenderer.shutdownEffect();
     }
 
-    static void updateWorldShaderFromDisk(MinecraftClient client) throws IOException {
-        ResourcePackManager m = client.getResourcePackManager();
-        Path resourcepackPath = client.getResourcePackDir().resolve("infinity");
+    static void updateWorldShaderFromDisk(Minecraft client) throws IOException {
+        PackRepository m = client.getResourcePackRepository();
+        Path resourcepackPath = client.getResourcePackDirectory().resolve("infinity");
         Files.createDirectories(resourcepackPath.resolve("assets/infinity/shaders"));
         if (!resourcepackPath.resolve("pack.mcmeta").toFile().exists())
             CommonIO.write(packMcmeta(), resourcepackPath.toString(), "pack.mcmeta");
-        m.scanPacks();
-        m.enable("file/" + resourcepackPath.getFileName().toString());
+        m.reload();
+        m.addPack("file/" + resourcepackPath.getFileName().toString());
     }
 
-    static NbtCompound packMcmeta() {
-        NbtCompound res = new NbtCompound();
-        NbtCompound pack = new NbtCompound();
+    static CompoundTag packMcmeta() {
+        CompoundTag res = new CompoundTag();
+        CompoundTag pack = new CompoundTag();
         pack.putInt("pack_format", 34);
         pack.putString("description", "Shader container");
         res.put("pack", pack);

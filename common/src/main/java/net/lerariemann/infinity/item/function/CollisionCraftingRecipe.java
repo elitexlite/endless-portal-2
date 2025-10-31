@@ -4,17 +4,20 @@ import com.mojang.datafixers.util.Function3;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import net.lerariemann.infinity.registry.core.ModItemFunctions;
-import net.minecraft.item.ItemStack;
-import net.minecraft.network.RegistryByteBuf;
-import net.minecraft.network.codec.PacketCodec;
-import net.minecraft.network.codec.PacketCodecs;
-import net.minecraft.recipe.*;
-import net.minecraft.recipe.input.SingleStackRecipeInput;
-import net.minecraft.registry.RegistryWrapper;
-import net.minecraft.util.dynamic.Codecs;
-import net.minecraft.world.World;
+import net.minecraft.core.HolderLookup;
+import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.codec.ByteBufCodecs;
+import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.util.ExtraCodecs;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.crafting.Ingredient;
+import net.minecraft.world.item.crafting.Recipe;
+import net.minecraft.world.item.crafting.RecipeSerializer;
+import net.minecraft.world.item.crafting.RecipeType;
+import net.minecraft.world.item.crafting.SingleRecipeInput;
+import net.minecraft.world.level.Level;
 
-public abstract class CollisionCraftingRecipe implements Recipe<SingleStackRecipeInput> {
+public abstract class CollisionCraftingRecipe implements Recipe<SingleRecipeInput> {
     private final Ingredient input;
     private final ItemStack output;
     private final String lore;
@@ -26,23 +29,23 @@ public abstract class CollisionCraftingRecipe implements Recipe<SingleStackRecip
     }
 
     @Override
-    public boolean matches(SingleStackRecipeInput input, World world) {
-        if (world.isClient) return false;
+    public boolean matches(SingleRecipeInput input, Level world) {
+        if (world.isClientSide) return false;
         return this.input.test(input.item());
     }
 
     @Override
-    public ItemStack craft(SingleStackRecipeInput input, RegistryWrapper.WrapperLookup lookup) {
+    public ItemStack assemble(SingleRecipeInput input, HolderLookup.Provider lookup) {
         return output;
     }
 
     @Override
-    public boolean fits(int width, int height) {
+    public boolean canCraftInDimensions(int width, int height) {
         return true;
     }
 
     @Override
-    public ItemStack getResult(RegistryWrapper.WrapperLookup registriesLookup) {
+    public ItemStack getResultItem(HolderLookup.Provider registriesLookup) {
         return output.copy();
     }
 
@@ -62,28 +65,28 @@ public abstract class CollisionCraftingRecipe implements Recipe<SingleStackRecip
         @Override
         public MapCodec<CollisionCraftingRecipe> codec() {
             return RecordCodecBuilder.mapCodec(instance -> instance.group(
-                            Ingredient.DISALLOW_EMPTY_CODEC.fieldOf("input").forGetter(recipe -> recipe.input),
-                            ItemStack.VALIDATED_CODEC.fieldOf("output").forGetter(recipe -> recipe.output),
-                            Codecs.NON_EMPTY_STRING.fieldOf("lore").forGetter(recipe -> recipe.lore))
+                            Ingredient.CODEC_NONEMPTY.fieldOf("input").forGetter(recipe -> recipe.input),
+                            ItemStack.STRICT_CODEC.fieldOf("output").forGetter(recipe -> recipe.output),
+                            ExtraCodecs.NON_EMPTY_STRING.fieldOf("lore").forGetter(recipe -> recipe.lore))
                     .apply(instance, func));
         }
 
         @Override
-        public PacketCodec<RegistryByteBuf, CollisionCraftingRecipe> packetCodec() {
-            return PacketCodec.ofStatic(this::write, this::read);
+        public StreamCodec<RegistryFriendlyByteBuf, CollisionCraftingRecipe> streamCodec() {
+            return StreamCodec.of(this::write, this::read);
         }
 
-        private CollisionCraftingRecipe read(RegistryByteBuf buf) {
-            Ingredient input = Ingredient.PACKET_CODEC.decode(buf);
-            ItemStack output = ItemStack.PACKET_CODEC.decode(buf);
-            String str = PacketCodecs.STRING.decode(buf);
+        private CollisionCraftingRecipe read(RegistryFriendlyByteBuf buf) {
+            Ingredient input = Ingredient.CONTENTS_STREAM_CODEC.decode(buf);
+            ItemStack output = ItemStack.STREAM_CODEC.decode(buf);
+            String str = ByteBufCodecs.STRING_UTF8.decode(buf);
             return func.apply(input, output, str);
         }
 
-        private void write(RegistryByteBuf buf, CollisionCraftingRecipe recipe) {
-            Ingredient.PACKET_CODEC.encode(buf, recipe.input);
-            ItemStack.PACKET_CODEC.encode(buf, recipe.output);
-            PacketCodecs.STRING.encode(buf, recipe.lore);
+        private void write(RegistryFriendlyByteBuf buf, CollisionCraftingRecipe recipe) {
+            Ingredient.CONTENTS_STREAM_CODEC.encode(buf, recipe.input);
+            ItemStack.STREAM_CODEC.encode(buf, recipe.output);
+            ByteBufCodecs.STRING_UTF8.encode(buf, recipe.lore);
         }
     }
 

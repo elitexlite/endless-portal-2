@@ -5,9 +5,9 @@ import net.lerariemann.infinity.util.core.CommonIO;
 import net.lerariemann.infinity.util.core.ConfigType;
 import net.lerariemann.infinity.util.core.NbtUtils;
 import net.lerariemann.infinity.util.core.WeighedStructure;
-import net.minecraft.nbt.NbtCompound;
-import net.minecraft.nbt.NbtList;
-import net.minecraft.util.Identifier;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.resources.ResourceLocation;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.*;
@@ -17,7 +17,7 @@ import java.util.stream.IntStream;
 /** A collection of {@link WeighedStructure} objects, used in {@link ConfigGenerator} to auto-sort different types of game content by mod ID.
  * @author LeraRiemann */
 public class DataCollection {
-    private final Map<String, List<NbtCompound>> map = new HashMap<>();
+    private final Map<String, List<CompoundTag>> map = new HashMap<>();
     public static Map<ConfigType, List<Amendment>> amendmentList;
     ConfigType type;
     List<Amendment> amendments;
@@ -27,12 +27,12 @@ public class DataCollection {
         this.amendments = amendmentList.getOrDefault(type, List.of());
     }
 
-    void add(String modId, NbtCompound elem) {
+    void add(String modId, CompoundTag elem) {
         if (!map.containsKey(modId)) map.put(modId, new ArrayList<>());
         map.get(modId).add(elem);
     }
-    void add(String modId, String key, @Nullable NbtCompound data) {
-        NbtCompound elem = getAmendedEntry(modId, key, data);
+    void add(String modId, String key, @Nullable CompoundTag data) {
+        CompoundTag elem = getAmendedEntry(modId, key, data);
         if (elem == null) return;
         add(modId, elem);
     }
@@ -40,7 +40,7 @@ public class DataCollection {
         add(modId, key, null);
     }
 
-    NbtCompound getAmendedEntry(String modId, String key, @Nullable NbtCompound data) {
+    CompoundTag getAmendedEntry(String modId, String key, @Nullable CompoundTag data) {
         double weight = 1.0;
         for (Amendment a: amendments) if (a.applies(modId, key)) {
             weight = a.apply();
@@ -48,14 +48,14 @@ public class DataCollection {
             break;
         }
         if (weight == 0) return null;
-        NbtCompound elem = new NbtCompound();
+        CompoundTag elem = new CompoundTag();
         elem.putString("key", key);
         if (data != null) elem.put("data", data);
         elem.putDouble("weight", weight);
         return elem;
     }
 
-    public void addIdentifier(Identifier id) {
+    public void addIdentifier(ResourceLocation id) {
         add(id.getNamespace(), id.toString());
     }
 
@@ -70,13 +70,13 @@ public class DataCollection {
      * Wraps collected data into a format compatible with {@link CommonIO}, sorting it alphabetically in the process
      * (this isn't strictly required but makes files much easier to navigate).
      */
-    static NbtCompound wrapAndSortByKey(List<NbtCompound> w) {
-        NbtCompound res = new NbtCompound();
-        NbtList elements = new NbtList();
+    static CompoundTag wrapAndSortByKey(List<CompoundTag> w) {
+        CompoundTag res = new CompoundTag();
+        ListTag elements = new ListTag();
         List<Integer> range = new ArrayList<>(IntStream.rangeClosed(0, w.size() - 1).boxed().toList());
         range.sort(new Comparator<Integer>() {
             public String extract(int i) {
-                NbtCompound compound = w.get(i);
+                CompoundTag compound = w.get(i);
                 return NbtUtils.getString(compound, "key");
             }
             @Override
@@ -109,7 +109,7 @@ public class DataCollection {
         }
 
         @Override
-        void add(String modId, NbtCompound elem) {
+        void add(String modId, CompoundTag elem) {
             super.add(modId, elem);
             i.getAndIncrement();
         }

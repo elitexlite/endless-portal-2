@@ -19,7 +19,7 @@ public class RandomVegetation extends RandomisedFeature {
         savePlacement();
     }
 
-    public NbtList placement() {
+    public ListTag placement() {
         Placement res = new Placement();
         int a = 1 + random.nextInt(10);
         if (sparse) res.addRarityFilter(a);
@@ -30,15 +30,15 @@ public class RandomVegetation extends RandomisedFeature {
         res.addBiome();
         return res.data;
     }
-    NbtElement randomTree() {
+    Tag randomTree() {
         String tree = ConfigType.TREES.getDef();
         if (parent.roll("use_vanilla_trees")) {
             tree = PROVIDER.randomName(random, ConfigType.TREES);
-            NbtCompound c = CorePack.treePlacement(tree, NbtUtils.getString(parent.surface_block, "Name"));
+            CompoundTag c = CorePack.treePlacement(tree, NbtUtils.getString(parent.surface_block, "Name"));
             String s = tree.substring(tree.lastIndexOf(':') + 1).replace("/", "_") + "_" + parent.parent.id;
             s = s.replace("/", "_");
             CommonIO.write(c, parent.storagePath + "/worldgen/placed_feature", s + ".json");
-            return NbtString.of(InfinityMod.MOD_ID + ":" + s);
+            return StringTag.valueOf(InfinityMod.MOD_ID + ":" + s);
         }
         else {
             switch(PROVIDER.randomName(random, ConfigType.FLORAL_DISTRIBUTION)) {
@@ -47,16 +47,16 @@ public class RandomVegetation extends RandomisedFeature {
                 case "trees" -> tree = (new RandomTree(parent)).fullName();
             }
         }
-        return NbtString.of(tree);
+        return StringTag.valueOf(tree);
     }
 
-    public NbtCompound feature() {
-        NbtCompound config = new NbtCompound();
+    public CompoundTag feature() {
+        CompoundTag config = new CompoundTag();
         config.put("default", randomTree());
-        NbtList features = new NbtList();
+        ListTag features = new ListTag();
         int numtreetypes = sparse ? random.nextInt(6) : random.nextInt(1,4);
         for (int i = 0; i < numtreetypes; i++) {
-            NbtCompound tree = new NbtCompound();
+            CompoundTag tree = new CompoundTag();
             tree.putFloat("chance", random.nextFloat());
             tree.put("feature", randomTree());
             features.add(tree);

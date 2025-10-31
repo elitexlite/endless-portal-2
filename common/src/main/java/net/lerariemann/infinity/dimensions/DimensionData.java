@@ -1,15 +1,15 @@
 package net.lerariemann.infinity.dimensions;
 
 import net.lerariemann.infinity.util.core.CommonIO;
-import net.minecraft.nbt.NbtCompound;
-import net.minecraft.nbt.NbtList;
-import net.minecraft.nbt.NbtString;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.StringTag;
 
 public class DimensionData {
-    NbtCompound data;
+    CompoundTag data;
     String path;
     DimensionData(RandomDimension parent) {
-        data = new NbtCompound();
+        data = new CompoundTag();
         path = parent.getStoragePath();
         data.put("stats", stats(parent));
         data.put("blocks", blocks(parent));
@@ -21,8 +21,8 @@ public class DimensionData {
         CommonIO.write(data, path, "data.json");
     }
 
-    NbtCompound stats(RandomDimension parent) {
-        NbtCompound res = new NbtCompound();
+    CompoundTag stats(RandomDimension parent) {
+        CompoundTag res = new CompoundTag();
         res.putString("type", parent.type_alike);
         res.putInt("height", parent.height);
         res.putInt("min_y", parent.min_y);
@@ -30,29 +30,29 @@ public class DimensionData {
         return res;
     }
 
-    NbtCompound blocks(RandomDimension parent) {
-        NbtCompound res = new NbtCompound();
+    CompoundTag blocks(RandomDimension parent) {
+        CompoundTag res = new CompoundTag();
         res.put("default", parent.default_block);
         res.put("deepslate", parent.deepslate);
         res.put("fluid", parent.default_fluid);
         return res;
     }
 
-    NbtCompound biomes(RandomDimension parent) {
-        NbtCompound res = new NbtCompound();
-        NbtList vanilla = new NbtList();
-        parent.vanilla_biomes.forEach(s -> vanilla.add(NbtString.of(s)));
+    CompoundTag biomes(RandomDimension parent) {
+        CompoundTag res = new CompoundTag();
+        ListTag vanilla = new ListTag();
+        parent.vanilla_biomes.forEach(s -> vanilla.add(StringTag.valueOf(s)));
         res.put("vanilla", vanilla);
-        NbtList random = new NbtList();
+        ListTag random = new ListTag();
         parent.random_biomes.forEach(biome -> {
-            NbtCompound b = new NbtCompound();
+            CompoundTag b = new CompoundTag();
             String name = biome.fullname;
             b.putString("name", name);
             b.put("grass", parent.top_blocks.get(name));
             b.put("dirt", parent.underwater.get(name));
             b.put("colors", biome.colors);
-            NbtList mobs = new NbtList();
-            biome.mobs.forEach(mob -> mobs.add(NbtString.of(mob)));
+            ListTag mobs = new ListTag();
+            biome.mobs.forEach(mob -> mobs.add(StringTag.valueOf(mob)));
             b.put("mobs", mobs);
             random.add(b);
         });
@@ -60,11 +60,11 @@ public class DimensionData {
         return res;
     }
 
-    NbtCompound structures(RandomDimension parent) {
-        NbtCompound res = new NbtCompound();
+    CompoundTag structures(RandomDimension parent) {
+        CompoundTag res = new CompoundTag();
         parent.structure_ids.forEach((type, list) -> {
-            NbtList ids = new NbtList();
-            list.forEach(id -> ids.add(NbtString.of(id)));
+            ListTag ids = new ListTag();
+            list.forEach(id -> ids.add(StringTag.valueOf(id)));
             res.put(type, ids);
         });
         return res;

@@ -4,141 +4,142 @@ import net.lerariemann.infinity.block.entity.BiomeBottleBlockEntity;
 import net.lerariemann.infinity.registry.core.ModBlocks;
 import net.lerariemann.infinity.registry.var.ModCriteria;
 import net.lerariemann.infinity.util.var.BishopBattle;
-import net.minecraft.block.*;
-import net.minecraft.component.ComponentChanges;
-import net.minecraft.component.DataComponentTypes;
-import net.minecraft.component.type.BlockStateComponent;
-import net.minecraft.component.type.CustomModelDataComponent;
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.item.DyeItem;
-import net.minecraft.item.ItemStack;
-import net.minecraft.item.Items;
-import net.minecraft.server.network.ServerPlayerEntity;
-import net.minecraft.server.world.ServerWorld;
-import net.minecraft.sound.SoundCategory;
-import net.minecraft.sound.SoundEvents;
-import net.minecraft.state.StateManager;
-import net.minecraft.state.property.BooleanProperty;
-import net.minecraft.state.property.IntProperty;
-import net.minecraft.util.ActionResult;
-import net.minecraft.util.Hand;
-import net.minecraft.util.hit.BlockHitResult;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.shape.VoxelShape;
-import net.minecraft.util.shape.VoxelShapes;
-import net.minecraft.world.BlockView;
-import net.minecraft.world.World;
-import net.minecraft.world.WorldView;
-
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.component.DataComponentPatch;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.DyeItem;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.component.BlockItemStateProperties;
+import net.minecraft.world.item.component.CustomModelData;
+import net.minecraft.world.level.BlockGetter;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.LevelReader;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.StateDefinition;
+import net.minecraft.world.level.block.state.properties.BooleanProperty;
+import net.minecraft.world.level.block.state.properties.IntegerProperty;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.shapes.CollisionContext;
+import net.minecraft.world.phys.shapes.Shapes;
+import net.minecraft.world.phys.shapes.VoxelShape;
 import java.util.Map;
 
 public class AltarBlock extends Block {
     public static final int numColors = 13;
-    public static final BooleanProperty FLOWER = BooleanProperty.of("flower");
-    public static final IntProperty COLOR = IntProperty.of("color", 0, numColors - 1);
-    public static final VoxelShape BASE_SHAPE = Block.createCuboidShape(1.5, 0, 1.5, 14.5, 14, 14.5);
-    public static final VoxelShape TOP_SHAPE = Block.createCuboidShape(0, 14, 0, 16, 16, 16);
-    public static final VoxelShape LEG1 = Block.createCuboidShape(0, 0, 0, 3, 3, 3);
-    public static final VoxelShape LEG2 = Block.createCuboidShape(0, 0, 13, 3, 3, 16);
-    public static final VoxelShape LEG3 = Block.createCuboidShape(13, 0, 0, 16, 3, 3);
-    public static final VoxelShape LEG4 = Block.createCuboidShape(13, 0, 13, 16, 3, 16);
-    public static final VoxelShape SHAPE = VoxelShapes.union(BASE_SHAPE, TOP_SHAPE, LEG1, LEG2, LEG3, LEG4);
+    public static final BooleanProperty FLOWER = BooleanProperty.create("flower");
+    public static final IntegerProperty COLOR = IntegerProperty.create("color", 0, numColors - 1);
+    public static final VoxelShape BASE_SHAPE = Block.box(1.5, 0, 1.5, 14.5, 14, 14.5);
+    public static final VoxelShape TOP_SHAPE = Block.box(0, 14, 0, 16, 16, 16);
+    public static final VoxelShape LEG1 = Block.box(0, 0, 0, 3, 3, 3);
+    public static final VoxelShape LEG2 = Block.box(0, 0, 13, 3, 3, 16);
+    public static final VoxelShape LEG3 = Block.box(13, 0, 0, 16, 3, 3);
+    public static final VoxelShape LEG4 = Block.box(13, 0, 13, 16, 3, 16);
+    public static final VoxelShape SHAPE = Shapes.or(BASE_SHAPE, TOP_SHAPE, LEG1, LEG2, LEG3, LEG4);
 
-    public AltarBlock(Settings settings) {
+    public AltarBlock(Properties settings) {
         super(settings);
-        this.setDefaultState(getDefaultState().with(COLOR, 0).with(FLOWER, false));
+        this.registerDefaultState(defaultBlockState().setValue(COLOR, 0).setValue(FLOWER, false));
     }
 
     @Override
-    public VoxelShape getCollisionShape(BlockState state, BlockView world, BlockPos pos, ShapeContext context) {
+    public VoxelShape getCollisionShape(BlockState state, BlockGetter world, BlockPos pos, CollisionContext context) {
         return SHAPE;
     }
     @Override
-    public VoxelShape getOutlineShape(BlockState state, BlockView world, BlockPos pos, ShapeContext context) {
+    public VoxelShape getShape(BlockState state, BlockGetter world, BlockPos pos, CollisionContext context) {
         return SHAPE;
     }
 
     @Override
-    protected void appendProperties(StateManager.Builder<Block, BlockState> builder) {
+    protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
         builder.add(COLOR);
         builder.add(FLOWER);
     }
 
-    public static void setColor(World world, BlockPos pos, BlockState state, int i) {
-        world.setBlockState(pos, state.with(COLOR, i));
+    public static void setColor(Level world, BlockPos pos, BlockState state, int i) {
+        world.setBlockAndUpdate(pos, state.setValue(COLOR, i));
     }
 
-    public static ComponentChanges toComponentChanges(BlockState state) {
-        int color = state.get(AltarBlock.COLOR);
-        boolean flower = state.get(AltarBlock.FLOWER);
-        if (color > 0 || flower) return ComponentChanges.builder().add(DataComponentTypes.BLOCK_STATE,
-                        new BlockStateComponent(Map.of())
+    public static DataComponentPatch toComponentChanges(BlockState state) {
+        int color = state.getValue(AltarBlock.COLOR);
+        boolean flower = state.getValue(AltarBlock.FLOWER);
+        if (color > 0 || flower) return DataComponentPatch.builder().set(DataComponents.BLOCK_STATE,
+                        new BlockItemStateProperties(Map.of())
                                 .with(AltarBlock.COLOR, color)
                                 .with(AltarBlock.FLOWER, flower))
-                .add(DataComponentTypes.CUSTOM_MODEL_DATA, new CustomModelDataComponent(color +
+                .set(DataComponents.CUSTOM_MODEL_DATA, new CustomModelData(color +
                         (flower ? AltarBlock.numColors : 0)))
                 .build();
-        return ComponentChanges.EMPTY;
+        return DataComponentPatch.EMPTY;
     }
 
     @Override
-    public ItemStack getPickStack(WorldView world, BlockPos pos, BlockState state) {
-        ItemStack res = super.getPickStack(world, pos, state);
-        res.applyChanges(toComponentChanges(state));
+    public ItemStack getCloneItemStack(LevelReader world, BlockPos pos, BlockState state) {
+        ItemStack res = super.getCloneItemStack(world, pos, state);
+        res.applyComponentsAndValidate(toComponentChanges(state));
         return res;
     }
 
-    public void testRituals(ServerWorld world, BlockPos pos, ServerPlayerEntity player) {
+    public void testRituals(ServerLevel world, BlockPos pos, ServerPlayer player) {
         //biome spreading
-        if (world.getBlockEntity(pos.up()) instanceof BiomeBottleBlockEntity bbbe) {
+        if (world.getBlockEntity(pos.above()) instanceof BiomeBottleBlockEntity bbbe) {
             ModCriteria.BIOME_BOTTLE.get().trigger(player, bbbe);
             bbbe.startTicking();
         }
         //bishop miniboss battle
-        if (world.getBlockState(pos.up()).isOf(ModBlocks.ANT.get())) {
-            world.removeBlock(pos.up(), false);
-            (new BishopBattle(world)).start(pos.up());
+        if (world.getBlockState(pos.above()).is(ModBlocks.ANT.get())) {
+            world.removeBlock(pos.above(), false);
+            (new BishopBattle(world)).start(pos.above());
         }
     }
 
     @Override
-    public ActionResult onUse(BlockState state, World world, BlockPos pos, PlayerEntity player, BlockHitResult hit) {
-        ItemStack itemStack = player.getStackInHand(Hand.MAIN_HAND);
+    public InteractionResult useWithoutItem(BlockState state, Level world, BlockPos pos, Player player, BlockHitResult hit) {
+        ItemStack itemStack = player.getItemInHand(InteractionHand.MAIN_HAND);
         //rituals
-        if (world instanceof ServerWorld serverWorld) {
-            if (itemStack.isEmpty()) testRituals(serverWorld, pos, (ServerPlayerEntity)player);
+        if (world instanceof ServerLevel serverWorld) {
+            if (itemStack.isEmpty()) testRituals(serverWorld, pos, (ServerPlayer)player);
         }
         //coloration
         if (itemStack.getItem() instanceof DyeItem) {
             int i = getColor(itemStack, state);
-            if (i>=0 && state.get(COLOR) != i) {
+            if (i>=0 && state.getValue(COLOR) != i) {
                 setColor(world, pos, state, i);
-                world.playSound(null, pos, SoundEvents.ITEM_DYE_USE, SoundCategory.BLOCKS, 1f, 1f);
+                world.playSound(null, pos, SoundEvents.DYE_USE, SoundSource.BLOCKS, 1f, 1f);
             }
-            return ActionResult.SUCCESS;
+            return InteractionResult.SUCCESS;
         }
-        if (itemStack.isOf(Items.SUNFLOWER)) {
-            world.setBlockState(pos, state.with(FLOWER, !state.get(FLOWER)));
-            world.playSound(null, pos, SoundEvents.BLOCK_AZALEA_LEAVES_PLACE, SoundCategory.BLOCKS, 1f, 1f);
-            return ActionResult.SUCCESS;
+        if (itemStack.is(Items.SUNFLOWER)) {
+            world.setBlockAndUpdate(pos, state.setValue(FLOWER, !state.getValue(FLOWER)));
+            world.playSound(null, pos, SoundEvents.AZALEA_LEAVES_PLACE, SoundSource.BLOCKS, 1f, 1f);
+            return InteractionResult.SUCCESS;
         }
-        return super.onUse(state, world, pos, player, hit);
+        return super.useWithoutItem(state, world, pos, player, hit);
     }
 
     public static int getColor(ItemStack itemStack, BlockState oldState) {
         int i = -1;
-        if (itemStack.isOf(Items.RED_DYE)) i = 1;
-        if (itemStack.isOf(Items.ORANGE_DYE)) i = 2;
-        if (itemStack.isOf(Items.YELLOW_DYE)) i = 3;
-        if (itemStack.isOf(Items.LIME_DYE)) i = oldState.get(COLOR) == 6 ? 5 : 4;
-        if (itemStack.isOf(Items.GREEN_DYE)) i = oldState.get(COLOR) == 4 ? 5 : 6;
-        if (itemStack.isOf(Items.LIGHT_BLUE_DYE)) i = 7;
-        if (itemStack.isOf(Items.CYAN_DYE)) i = 8;
-        if (itemStack.isOf(Items.BLUE_DYE)) i = 9;
-        if (itemStack.isOf(Items.PURPLE_DYE)) i = 10;
-        if (itemStack.isOf(Items.MAGENTA_DYE)) i = 11;
-        if (itemStack.isOf(Items.PINK_DYE)) i = 12;
-        if (itemStack.isOf(Items.GRAY_DYE)) i = 0;
+        if (itemStack.is(Items.RED_DYE)) i = 1;
+        if (itemStack.is(Items.ORANGE_DYE)) i = 2;
+        if (itemStack.is(Items.YELLOW_DYE)) i = 3;
+        if (itemStack.is(Items.LIME_DYE)) i = oldState.getValue(COLOR) == 6 ? 5 : 4;
+        if (itemStack.is(Items.GREEN_DYE)) i = oldState.getValue(COLOR) == 4 ? 5 : 6;
+        if (itemStack.is(Items.LIGHT_BLUE_DYE)) i = 7;
+        if (itemStack.is(Items.CYAN_DYE)) i = 8;
+        if (itemStack.is(Items.BLUE_DYE)) i = 9;
+        if (itemStack.is(Items.PURPLE_DYE)) i = 10;
+        if (itemStack.is(Items.MAGENTA_DYE)) i = 11;
+        if (itemStack.is(Items.PINK_DYE)) i = 12;
+        if (itemStack.is(Items.GRAY_DYE)) i = 0;
         return i;
     }
 }

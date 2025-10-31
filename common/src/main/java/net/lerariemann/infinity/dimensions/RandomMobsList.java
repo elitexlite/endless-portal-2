@@ -2,9 +2,8 @@ package net.lerariemann.infinity.dimensions;
 
 import net.lerariemann.infinity.util.core.ConfigType;
 import net.lerariemann.infinity.util.core.RandomProvider;
-import net.minecraft.nbt.NbtCompound;
-import net.minecraft.nbt.NbtList;
-
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Random;
@@ -13,7 +12,7 @@ public class RandomMobsList {
     public RandomBiome parent;
     public Random random;
     public final RandomProvider PROVIDER;
-    public Map<String, NbtList> data;
+    public Map<String, ListTag> data;
 
     RandomMobsList(RandomBiome biome) {
         parent = biome;
@@ -21,18 +20,18 @@ public class RandomMobsList {
         PROVIDER = biome.PROVIDER;
         data = new HashMap<>();
         for (String i : PROVIDER.getMobCategories()) {
-            data.put(i, new NbtList());
+            data.put(i, new ListTag());
         }
         int mobCount = random.nextInt(20);
         for(int i = 0; i < mobCount; i++) {
             String category = PROVIDER.randomName(random, ConfigType.MOB_CATEGORIES);
-            NbtCompound mob = biome.addMob(category, true);
+            CompoundTag mob = biome.addMob(category, true);
             data.get(category).add(mob);
         }
     }
 
-    NbtCompound asData() {
-        NbtCompound res = new NbtCompound();
+    CompoundTag asData() {
+        CompoundTag res = new CompoundTag();
         for (String i : PROVIDER.getMobCategories()) res.put(i, data.get(i));
         return res;
     }

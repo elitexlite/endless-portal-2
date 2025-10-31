@@ -4,11 +4,11 @@ import net.lerariemann.infinity.dimensions.RandomFeaturesList;
 import net.lerariemann.infinity.dimensions.features.Placement;
 import net.lerariemann.infinity.dimensions.features.RandomisedFeature;
 import net.lerariemann.infinity.util.core.ConfigType;
-import net.minecraft.nbt.NbtCompound;
-import net.minecraft.nbt.NbtList;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
 
 public class RandomFungus extends RandomisedFeature {
-    NbtCompound mainsurfaceblock;
+    CompoundTag mainsurfaceblock;
 
     public RandomFungus(RandomFeaturesList parent) {
         super(parent, "fungus");
@@ -17,18 +17,18 @@ public class RandomFungus extends RandomisedFeature {
         savePlacement();
     }
 
-    public NbtList placement() {
+    public ListTag placement() {
         Placement res = new Placement();
         res.addCountEveryLayer(1);
         return res.data;
     }
 
-    public NbtCompound feature() {
-        NbtCompound config = new NbtCompound();
+    public CompoundTag feature() {
+        CompoundTag config = new CompoundTag();
         addRandomBlock(config, "hat_state", ConfigType.FULL_BLOCKS_WG);
         addRandomBlock(config, "decor_state", ConfigType.BLOCKS_FEATURES);
         addRandomBlock(config, "stem_state", ConfigType.FULL_BLOCKS_WG);
-        NbtCompound replaceableBlocks = new NbtCompound();
+        CompoundTag replaceableBlocks = new CompoundTag();
         replaceableBlocks.putString("type", "minecraft:matching_block_tag");
         replaceableBlocks.putString("tag", PROVIDER.randomName(random, ConfigType.TAGS));
         config.put("replaceable_blocks", replaceableBlocks);

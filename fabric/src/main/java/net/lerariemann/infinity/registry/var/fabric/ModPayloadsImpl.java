@@ -4,8 +4,16 @@ import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.lerariemann.infinity.registry.var.ModPayloads;
+import net.lerariemann.infinity.registry.var.ModPayloads.BiomeAddS2CPayload;
+import net.lerariemann.infinity.registry.var.ModPayloads.F4DeployC2SPayload;
+import net.lerariemann.infinity.registry.var.ModPayloads.F4UpdateC2SPayload;
+import net.lerariemann.infinity.registry.var.ModPayloads.JukeboxesC2SPayload;
+import net.lerariemann.infinity.registry.var.ModPayloads.ShaderS2CPayload;
+import net.lerariemann.infinity.registry.var.ModPayloads.SoundPackS2CPayload;
+import net.lerariemann.infinity.registry.var.ModPayloads.StarsS2CPayload;
+import net.lerariemann.infinity.registry.var.ModPayloads.WorldAddS2CPayload;
 import net.lerariemann.infinity.util.config.SoundScanner;
-import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.Minecraft;
 
 import static net.lerariemann.infinity.registry.var.ModPayloads.*;
 
@@ -14,7 +22,7 @@ import static net.lerariemann.infinity.registry.var.ModPayloads.*;
  */
 @SuppressWarnings("unused")
 public class ModPayloadsImpl {
-    public static MinecraftClient client(Object context) {
+    public static Minecraft client(Object context) {
         ClientPlayNetworking.Context clientContext = (ClientPlayNetworking.Context) context;
         return clientContext.client();
     }

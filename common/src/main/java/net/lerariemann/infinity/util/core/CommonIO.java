@@ -17,11 +17,11 @@ import static net.lerariemann.infinity.InfinityMod.LOGGER;
 import static net.lerariemann.infinity.InfinityMod.configPath;
 
 public interface CommonIO {
-    static void write(NbtCompound base, String path, String filename) {
+    static void write(CompoundTag base, String path, String filename) {
         write(compoundToString(base), Paths.get(path), filename);
     }
 
-    static void write(NbtCompound base, Path dir, String filename) {
+    static void write(CompoundTag base, Path dir, String filename) {
         write(compoundToString(base), dir, filename);
     }
 
@@ -37,7 +37,7 @@ public interface CommonIO {
         }
     }
 
-    static void writeSurfaceRule(NbtCompound base, String path, String filename) {
+    static void writeSurfaceRule(CompoundTag base, String path, String filename) {
         String source = compoundToString(base);
         for (int j: (new Integer[]{31, 62})) for (int i = -5; i < 6; i++) {
             String z = Integer.toString(j+i);
@@ -70,57 +70,57 @@ public interface CommonIO {
         }
     }
 
-    static NbtCompound read(String path) {
+    static CompoundTag read(String path) {
         return read(new File(path));
     }
-    static NbtCompound read(Path path) {
+    static CompoundTag read(Path path) {
         return read(path.toFile());
     }
-    static NbtCompound read(File file) {
+    static CompoundTag read(File file) {
         String content;
         try {
             if (file.exists()) {
                 content = FileUtils.readFileToString(file, StandardCharsets.UTF_8);
-                NbtCompound c = SaferStringReader.parse(content);
+                CompoundTag c = SaferStringReader.parse(content);
                 c.remove("infinity_version");
                 return c;
             }
-            return new NbtCompound();
+            return new CompoundTag();
         } catch (IOException | CommandSyntaxException e) {
             throw new RuntimeException(e);
         }
     }
 
-    static NbtCompound readAndFormat(String path, Object... args) {
+    static CompoundTag readAndFormat(String path, Object... args) {
         File file = new File(path);
         try {
             String content = String.valueOf((new Formatter(Locale.US)).format(FileUtils.readFileToString(file, StandardCharsets.UTF_8), args));
-            NbtCompound c = StringNbtReader.parse(content);
+            CompoundTag c = TagParser.parseTag(content);
             c.remove("infinity_version");
             return c;
         } catch (IOException | CommandSyntaxException e) {
             throw new RuntimeException(e);
         }
     }
-    static NbtCompound readAndAddCompound(String path, NbtCompound block) {
+    static CompoundTag readAndAddCompound(String path, CompoundTag block) {
         return readAndFormat(path, compoundToString(block));
     }
 
-    static NbtCompound readSurfaceRule(File file, int seaLevel) {
+    static CompoundTag readSurfaceRule(File file, int seaLevel) {
         try {
             String content = FileUtils.readFileToString(file, StandardCharsets.UTF_8);
-            NbtCompound c = formatSurfaceRule(content, seaLevel);
+            CompoundTag c = formatSurfaceRule(content, seaLevel);
             c.remove("infinity_version");
             return c;
         } catch (IOException e) {
             throw new RuntimeException(e);
         }
     }
-    static NbtCompound formatSurfaceRule(String content, int seaLevel) {
+    static CompoundTag formatSurfaceRule(String content, int seaLevel) {
         int i = content.lastIndexOf("%");
         if (i == -1) {
             try {
-                return StringNbtReader.parse(content);
+                return TagParser.parseTag(content);
             } catch (CommandSyntaxException e) {
                 throw new RuntimeException(e);
             }
@@ -139,15 +139,15 @@ public interface CommonIO {
         return Platform.isModLoaded(modname);
     }
 
-    static List<NbtCompound> readCategory(ConfigType type) {
+    static List<CompoundTag> readCategory(ConfigType type) {
         Path path = configPath.resolve("modular");
         String fullname = type.getKey() + ".json";
-        List<NbtCompound> compounds = new ArrayList<>();
+        List<CompoundTag> compounds = new ArrayList<>();
         for (File modDir: Objects.requireNonNull(path.toFile().listFiles(File::isDirectory))) if (_checkIfModLoaded(modDir)) {
             File file = modDir.toPath().resolve(fullname).toFile();
             if (file.exists()) {
-                NbtCompound base = read(file);
-                NbtUtils.getList(base,"elements", NbtElement.COMPOUND_TYPE).stream().map(e -> (NbtCompound)e).forEach(compounds::add);
+                CompoundTag base = read(file);
+                NbtUtils.getList(base,"elements", Tag.TAG_COMPOUND).stream().map(e -> (CompoundTag)e).forEach(compounds::add);
             }
         }
         return compounds;
@@ -157,18 +157,18 @@ public interface CommonIO {
         return parent + "\t".repeat(Math.max(0, t));
     }
 
-    static String elementToString(NbtElement base, int t) {
+    static String elementToString(Tag base, int t) {
         return switch (base) {
             case null -> "!!NULL!!";
-            case NbtCompound nbtCompound -> compoundToString(nbtCompound, t + 1);
-            case NbtList nbtElements -> listToString(nbtElements, t + 1);
-            case NbtByte nbtByte -> (nbtByte.byteValue() != 0) ? "true" : "false";
-            case NbtDouble nbtDouble -> String.valueOf(boundsCheck(nbtDouble.floatValue()));
-            case NbtFloat nbtFloat -> String.valueOf(boundsCheck(nbtFloat.floatValue()));
-            case NbtLong nbtLong -> String.valueOf(boundsCheck(nbtLong.longValue()));
-            case NbtInt nbtInt -> String.valueOf(boundsCheck(nbtInt.intValue()));
-            case NbtShort nbtShort -> String.valueOf(boundsCheck(nbtShort.shortValue()));
-            case NbtString nbtString -> "\"" + nbtString.asString().replace("\"", "\\\"") + "\"";
+            case CompoundTag nbtCompound -> compoundToString(nbtCompound, t + 1);
+            case ListTag nbtElements -> listToString(nbtElements, t + 1);
+            case ByteTag nbtByte -> (nbtByte.getAsByte() != 0) ? "true" : "false";
+            case DoubleTag nbtDouble -> String.valueOf(boundsCheck(nbtDouble.getAsFloat()));
+            case FloatTag nbtFloat -> String.valueOf(boundsCheck(nbtFloat.getAsFloat()));
+            case LongTag nbtLong -> String.valueOf(boundsCheck(nbtLong.getAsLong()));
+            case IntTag nbtInt -> String.valueOf(boundsCheck(nbtInt.getAsInt()));
+            case ShortTag nbtShort -> String.valueOf(boundsCheck(nbtShort.getAsShort()));
+            case StringTag nbtString -> "\"" + nbtString.getAsString().replace("\"", "\\\"") + "\"";
             default -> base.toString();
         };
     }
@@ -184,14 +184,14 @@ public interface CommonIO {
         return Math.clamp(base, -maxBound, maxBound);
     }
 
-    static String compoundToString(NbtCompound base) {
+    static String compoundToString(CompoundTag base) {
         return compoundToString(base, 0);
     }
-    static String compoundToString(NbtCompound base, int t) {
+    static String compoundToString(CompoundTag base, int t) {
         String res = "{\n";
-        int i = base.getSize() - 1;
-        for (String key: base.getKeys()) {
-            NbtElement elem = base.get(key);
+        int i = base.size() - 1;
+        for (String key: base.getAllKeys()) {
+            Tag elem = base.get(key);
             res = appendTabs(res, t+1) + "\"" + key + "\": " + elementToString(elem, t);
             if (i!=0) res += ",";
             res += "\n";
@@ -200,10 +200,10 @@ public interface CommonIO {
         res = appendTabs(res, t) + "}";
         return res;
     }
-    static String listToString(NbtList base, int t) {
+    static String listToString(ListTag base, int t) {
         String res = "[\n";
         for (int i=0; i<base.size(); i++) {
-            NbtElement elem = base.get(i);
+            Tag elem = base.get(i);
             res = appendTabs(res, t+1) + elementToString(elem, t);
             if (i!=(base.size()-1)) res += ",";
             res += "\n";

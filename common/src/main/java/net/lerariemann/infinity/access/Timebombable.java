@@ -3,13 +3,13 @@ package net.lerariemann.infinity.access;
 import net.lerariemann.infinity.util.InfinityMethods;
 import net.lerariemann.infinity.util.core.RandomProvider;
 import net.lerariemann.infinity.util.teleport.WarpLogic;
+import net.minecraft.core.Holder;
+import net.minecraft.core.Registry;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.damagesource.DamageType;
 import net.lerariemann.infinity.registry.var.ModCriteria;
-import net.minecraft.entity.damage.DamageSource;
-import net.minecraft.entity.damage.DamageType;
-import net.minecraft.registry.Registry;
-import net.minecraft.registry.RegistryKeys;
-import net.minecraft.registry.entry.RegistryEntry;
-import net.minecraft.server.network.ServerPlayerEntity;
 
 public interface Timebombable {
     void infinity$timebomb();
@@ -24,7 +24,7 @@ public interface Timebombable {
         return i;
     }
 
-    default void tickTimebombProgress(ServerPlayerEntity player) {
+    default void tickTimebombProgress(ServerPlayer player) {
         int i = infinity$getTimebombProgress();
         if (i > 3540) {
             WarpLogic.respawnAlive(player);
@@ -34,9 +34,9 @@ public interface Timebombable {
         }
         else if (i > 200) {
             if (i%4 == 0) {
-                Registry<DamageType> r = player.getServerWorld().getServer().getRegistryManager().get(RegistryKeys.DAMAGE_TYPE);
-                RegistryEntry<DamageType> entry = r.getEntry(r.get(InfinityMethods.getId("world_ceased")));
-                player.damage(new DamageSource(entry), i > 400 ? 2.0f : 1.0f);
+                Registry<DamageType> r = player.serverLevel().getServer().registryAccess().registryOrThrow(Registries.DAMAGE_TYPE);
+                Holder<DamageType> entry = r.wrapAsHolder(r.get(InfinityMethods.getId("world_ceased")));
+                player.hurt(new DamageSource(entry), i > 400 ? 2.0f : 1.0f);
             }
         }
     }

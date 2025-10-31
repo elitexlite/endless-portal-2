@@ -5,8 +5,8 @@ import net.lerariemann.infinity.dimensions.features.Placement;
 import net.lerariemann.infinity.dimensions.features.RandomisedFeature;
 import net.lerariemann.infinity.util.core.ConfigType;
 import net.lerariemann.infinity.util.core.NbtUtils;
-import net.minecraft.nbt.NbtCompound;
-import net.minecraft.nbt.NbtList;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
 
 public class RandomShape extends RandomisedFeature {
     String shape;
@@ -22,15 +22,15 @@ public class RandomShape extends RandomisedFeature {
         savePlacement();
     }
 
-    public NbtList placement() {
+    public ListTag placement() {
         int a = (int)random.nextGaussian(daddy.sea_level, 16);
         int b = random.nextInt(daddy.sea_level, daddy.height + daddy.min_y);
         return Placement.floating(1 + random.nextInt(64), Math.max(a, daddy.min_y), b);
     }
 
-    public NbtCompound feature() {
-        NbtCompound config = new NbtCompound();
-        NbtList replaceable = new NbtList();
+    public CompoundTag feature() {
+        CompoundTag config = new CompoundTag();
+        ListTag replaceable = new ListTag();
         replaceable.add(NbtUtils.nameToElement(NbtUtils.getString(parent.parent.parent.default_fluid, "Name")));
         config.put("replaceable", replaceable);
         if (!usePreset) addRandomBlockProvider(config, "block_provider", ConfigType.FULL_BLOCKS_WG);

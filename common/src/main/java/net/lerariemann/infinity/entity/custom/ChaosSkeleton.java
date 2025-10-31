@@ -4,48 +4,46 @@ import net.lerariemann.infinity.InfinityMod;
 import net.lerariemann.infinity.registry.core.ModEntities;
 import net.lerariemann.infinity.util.core.ConfigType;
 import net.lerariemann.infinity.util.core.NbtUtils;
-import net.minecraft.component.DataComponentTypes;
-import net.minecraft.component.type.PotionContentsComponent;
-import net.minecraft.enchantment.Enchantment;
-import net.minecraft.enchantment.EnchantmentHelper;
-import net.minecraft.enchantment.Enchantments;
-import net.minecraft.entity.EntityData;
-import net.minecraft.entity.EntityType;
-import net.minecraft.entity.SpawnReason;
-import net.minecraft.entity.damage.DamageSource;
-import net.minecraft.entity.data.DataTracker;
-import net.minecraft.entity.data.TrackedData;
-import net.minecraft.entity.data.TrackedDataHandlerRegistry;
-import net.minecraft.entity.effect.StatusEffect;
-import net.minecraft.entity.effect.StatusEffectInstance;
-import net.minecraft.entity.mob.SkeletonEntity;
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.item.ItemStack;
-import net.minecraft.item.ItemUsage;
-import net.minecraft.item.Items;
-import net.minecraft.nbt.NbtCompound;
-import net.minecraft.particle.ParticleTypes;
-import net.minecraft.registry.Registries;
-import net.minecraft.registry.RegistryKeys;
-import net.minecraft.registry.entry.RegistryEntry;
-import net.minecraft.server.world.ServerWorld;
-import net.minecraft.sound.SoundEvents;
-import net.minecraft.text.Text;
-import net.minecraft.util.ActionResult;
-import net.minecraft.util.Hand;
-import net.minecraft.util.Identifier;
-import net.minecraft.world.LocalDifficulty;
-import net.minecraft.world.ServerWorldAccess;
-import net.minecraft.world.World;
+import net.minecraft.core.Holder;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.syncher.EntityDataAccessor;
+import net.minecraft.network.syncher.EntityDataSerializers;
+import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.world.DifficultyInstance;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.effect.MobEffect;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.MobSpawnType;
+import net.minecraft.world.entity.SpawnGroupData;
+import net.minecraft.world.entity.monster.Skeleton;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.ItemUtils;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.alchemy.PotionContents;
+import net.minecraft.world.item.enchantment.Enchantment;
+import net.minecraft.world.item.enchantment.Enchantments;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.ServerLevelAccessor;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.*;
-import java.util.List;
 
-public class ChaosSkeleton extends SkeletonEntity implements TintableEntity {
-    private static final TrackedData<String> effect = DataTracker.registerData(ChaosSkeleton.class, TrackedDataHandlerRegistry.STRING);
-    private static final TrackedData<Integer> color = DataTracker.registerData(ChaosSkeleton.class, TrackedDataHandlerRegistry.INTEGER);
-    private static final TrackedData<Integer> duration = DataTracker.registerData(ChaosSkeleton.class, TrackedDataHandlerRegistry.INTEGER);
+public class ChaosSkeleton extends Skeleton implements TintableEntity {
+    private static final EntityDataAccessor<String> effect = SynchedEntityData.defineId(ChaosSkeleton.class, EntityDataSerializers.STRING);
+    private static final EntityDataAccessor<Integer> color = SynchedEntityData.defineId(ChaosSkeleton.class, EntityDataSerializers.INT);
+    private static final EntityDataAccessor<Integer> duration = SynchedEntityData.defineId(ChaosSkeleton.class, EntityDataSerializers.INT);
     public static Map<String, String> effect_lookup = Map.ofEntries(Map.entry("minecraft:unluck", "minecraft:luck"),
             Map.entry("minecraft:bad_omen", "minecraft:hero_of_the_village"),
             Map.entry("minecraft:darkness", "minecraft:night_vision"),
@@ -71,144 +69,144 @@ public class ChaosSkeleton extends SkeletonEntity implements TintableEntity {
             Map.entry("minecraft:speed", "minecraft:slowness"),
             Map.entry("minecraft:strength", "minecraft:weakness"));
 
-    public ChaosSkeleton(EntityType<? extends SkeletonEntity> entityType, World world) {
+    public ChaosSkeleton(EntityType<? extends Skeleton> entityType, Level world) {
         super(entityType, world);
     }
 
     @Override
     public int getColorNamed() {
-        return hasCustomName() ? TintableEntity.getColorNamed(getName().getString(), age, getId()) : -1;
+        return hasCustomName() ? TintableEntity.getColorNamed(getName().getString(), tickCount, getId()) : -1;
     }
 
     @Override
     @Nullable
-    public EntityData initialize(ServerWorldAccess world, LocalDifficulty difficulty, SpawnReason spawnReason, @Nullable EntityData entityData) {
+    public SpawnGroupData finalizeSpawn(ServerLevelAccessor world, DifficultyInstance difficulty, MobSpawnType spawnReason, @Nullable SpawnGroupData entityData) {
         Random r = new Random();
-        NbtCompound effect = InfinityMod.provider.randomElement(r, ConfigType.EFFECTS);
+        CompoundTag effect = InfinityMod.provider.randomElement(r, ConfigType.EFFECTS);
         this.setEffect(effect);
         this.setDuration(r.nextInt(600));
-        return super.initialize(world, difficulty, spawnReason, entityData);
+        return super.finalizeSpawn(world, difficulty, spawnReason, entityData);
     }
 
     @Override
-    protected void initDataTracker(DataTracker.Builder builder) {
-        super.initDataTracker(builder);
-        builder.add(effect, "luck");
-        builder.add(duration, 200);
-        builder.add(color, 0x00FF00);
+    protected void defineSynchedData(SynchedEntityData.Builder builder) {
+        super.defineSynchedData(builder);
+        builder.define(effect, "luck");
+        builder.define(duration, 200);
+        builder.define(color, 0x00FF00);
     }
     @Override
-    public boolean isAffectedByDaylight() {
+    public boolean isSunBurnTick() {
         return false;
     }
 
     @Override
-    public ActionResult interactMob(PlayerEntity player, Hand hand) {
-        ItemStack itemStack = player.getStackInHand(hand);
-        if (itemStack.isOf(Items.FERMENTED_SPIDER_EYE) && effect_lookup.containsKey(this.getEffect())) {
-            if (!player.getAbilities().creativeMode) {
-                itemStack.decrement(1);
+    public InteractionResult mobInteract(Player player, InteractionHand hand) {
+        ItemStack itemStack = player.getItemInHand(hand);
+        if (itemStack.is(Items.FERMENTED_SPIDER_EYE) && effect_lookup.containsKey(this.getEffect())) {
+            if (!player.getAbilities().instabuild) {
+                itemStack.shrink(1);
             }
-            if (player.getWorld().getRandom().nextFloat() < 0.5) {
+            if (player.level().getRandom().nextFloat() < 0.5) {
                 String i = effect_lookup.get(this.getEffect());
-                StatusEffect newEffect = Registries.STATUS_EFFECT.get(Identifier.of(i));
+                MobEffect newEffect = BuiltInRegistries.MOB_EFFECT.get(ResourceLocation.parse(i));
                 if (newEffect != null) {
                     ChaosSkeleton newSkeleton;
-                    if (!this.getWorld().isClient() && (newSkeleton = ModEntities.CHAOS_SKELETON.get().create(this.getWorld())) != null) {
-                        ((ServerWorld) this.getWorld()).spawnParticles(ParticleTypes.HEART, this.getX(), this.getBodyY(0.5), this.getZ(), 1, 0.0, 0.0, 0.0, 0.0);
+                    if (!this.level().isClientSide() && (newSkeleton = ModEntities.CHAOS_SKELETON.get().create(this.level())) != null) {
+                        ((ServerLevel) this.level()).sendParticles(ParticleTypes.HEART, this.getX(), this.getY(0.5), this.getZ(), 1, 0.0, 0.0, 0.0, 0.0);
                         this.discard();
                         ModEntities.copy(this, newSkeleton);
                         newSkeleton.setDuration(this.getDuration());
                         newSkeleton.setEffect(i, newEffect.getColor());
-                        this.getWorld().spawnEntity(newSkeleton);
-                        return ActionResult.SUCCESS;
+                        this.level().addFreshEntity(newSkeleton);
+                        return InteractionResult.SUCCESS;
                     }
                 }
             }
         }
-        if (itemStack.isOf(Items.GLASS_BOTTLE)) {
-            ItemStack itemStack2 = setPotion(Items.POTION.getDefaultStack(), this.getColorForRender(), this.getEffect(), this.getDuration() * 20);
-            ItemStack itemStack3 = ItemUsage.exchangeStack(itemStack, player, itemStack2, false);
-            player.setStackInHand(hand, itemStack3);
-            this.playSound(SoundEvents.ITEM_BOTTLE_FILL, 1.0f, 1.0f);
-            SkeletonEntity newSkeleton;
-            if (!this.getWorld().isClient() && (newSkeleton = EntityType.SKELETON.create(this.getWorld())) != null) {
+        if (itemStack.is(Items.GLASS_BOTTLE)) {
+            ItemStack itemStack2 = setPotion(Items.POTION.getDefaultInstance(), this.getColorForRender(), this.getEffect(), this.getDuration() * 20);
+            ItemStack itemStack3 = ItemUtils.createFilledResult(itemStack, player, itemStack2, false);
+            player.setItemInHand(hand, itemStack3);
+            this.playSound(SoundEvents.BOTTLE_FILL, 1.0f, 1.0f);
+            Skeleton newSkeleton;
+            if (!this.level().isClientSide() && (newSkeleton = EntityType.SKELETON.create(this.level())) != null) {
                 this.discard();
                 ModEntities.copy(this, newSkeleton);
-                this.getWorld().spawnEntity(newSkeleton);
-                return ActionResult.SUCCESS;
+                this.level().addFreshEntity(newSkeleton);
+                return InteractionResult.SUCCESS;
             }
         }
-        return super.interactMob(player, hand);
+        return super.mobInteract(player, hand);
     }
 
-    public void setEffect(NbtCompound eff) {
+    public void setEffect(CompoundTag eff) {
         setEffect(NbtUtils.getString(eff, "Name"), NbtUtils.getInt(eff, "Color"));
     }
     public void setEffect(String eff, int c) {
         if (eff.isBlank()) {
-            NbtCompound newEffect = InfinityMod.provider.randomElement(random, ConfigType.EFFECTS);
+            CompoundTag newEffect = InfinityMod.provider.randomElement(random, ConfigType.EFFECTS);
             eff = NbtUtils.getString(newEffect, "Name");
             c = NbtUtils.getInt(newEffect, "Color");
         }
-        this.dataTracker.set(effect, eff);
-        this.dataTracker.set(color, c);
+        this.entityData.set(effect, eff);
+        this.entityData.set(color, c);
     }
     public String getEffect() {
-        return this.dataTracker.get(effect);
+        return this.entityData.get(effect);
     }
     @Override
     public int getColor() {
-        return this.dataTracker.get(color);
+        return this.entityData.get(color);
     }
 
     public void setDuration(int i) {
-        this.dataTracker.set(duration, i);
+        this.entityData.set(duration, i);
     }
     public int getDuration() {
-        return this.dataTracker.get(duration);
+        return this.entityData.get(duration);
     }
     @Override
-    public void writeCustomDataToNbt(NbtCompound nbt) {
-        super.writeCustomDataToNbt(nbt);
+    public void addAdditionalSaveData(CompoundTag nbt) {
+        super.addAdditionalSaveData(nbt);
         nbt.putString("effect", this.getEffect());
         nbt.putInt("duration", this.getDuration());
         nbt.putInt("color", this.getColor());
     }
     @Override
-    public void readCustomDataFromNbt(NbtCompound nbt) {
-        super.readCustomDataFromNbt(nbt);
+    public void readAdditionalSaveData(CompoundTag nbt) {
+        super.readAdditionalSaveData(nbt);
         this.setEffect(NbtUtils.getString(nbt, "effect"), NbtUtils.getInt(nbt, "color"));
         this.setDuration(NbtUtils.getInt(nbt,"duration"));
     }
 
     public static ItemStack setPotion(ItemStack stack, int color, String effect, int duration) {
-        NbtCompound potionEffect = new NbtCompound();
+        CompoundTag potionEffect = new CompoundTag();
         potionEffect.putString("id", effect);
         potionEffect.putInt("duration", duration);
-        List<StatusEffectInstance> customEffects = new ArrayList<>();
-        customEffects.add(StatusEffectInstance.fromNbt(potionEffect));
-        stack.set(DataComponentTypes.POTION_CONTENTS, new PotionContentsComponent(Optional.empty(), Optional.of(color), customEffects));
-        stack.set(DataComponentTypes.ITEM_NAME, Text.translatable("potion.infinity.skeleton"));
+        List<MobEffectInstance> customEffects = new ArrayList<>();
+        customEffects.add(MobEffectInstance.load(potionEffect));
+        stack.set(DataComponents.POTION_CONTENTS, new PotionContents(Optional.empty(), Optional.of(color), customEffects));
+        stack.set(DataComponents.ITEM_NAME, Component.translatable("potion.infinity.skeleton"));
         return stack;
     }
 
     @Override
-    public ItemStack getProjectileType(ItemStack stack) {
+    public ItemStack getProjectile(ItemStack stack) {
         return getProjectileType();
     }
 
     public ItemStack getProjectileType() {
-        return setPotion(Items.TIPPED_ARROW.getDefaultStack(), this.getColor(), this.getEffect(), this.getDuration());
+        return setPotion(Items.TIPPED_ARROW.getDefaultInstance(), this.getColor(), this.getEffect(), this.getDuration());
     }
 
     @Override
-    protected void dropEquipment(ServerWorld world, DamageSource source, boolean causedByPlayer) {
-        super.dropEquipment(world, source, causedByPlayer);
-        ItemStack weapon = source.getWeaponStack();
-        RegistryEntry<Enchantment> looting = world.getServer().getRegistryManager().get(RegistryKeys.ENCHANTMENT).entryOf(Enchantments.LOOTING);
+    protected void dropCustomDeathLoot(ServerLevel world, DamageSource source, boolean causedByPlayer) {
+        super.dropCustomDeathLoot(world, source, causedByPlayer);
+        ItemStack weapon = source.getWeaponItem();
+        Holder<Enchantment> looting = world.getServer().registryAccess().registryOrThrow(Registries.ENCHANTMENT).getHolderOrThrow(Enchantments.LOOTING);
         int lootingLevel = weapon == null ? 0 : weapon.getEnchantments().getLevel(looting);
-        int count = world.random.nextBetween(0, 2 + lootingLevel);
-        this.dropStack(getProjectileType().copyWithCount(count));
+        int count = world.random.nextIntBetweenInclusive(0, 2 + lootingLevel);
+        this.spawnAtLocation(getProjectileType().copyWithCount(count));
     }
 }

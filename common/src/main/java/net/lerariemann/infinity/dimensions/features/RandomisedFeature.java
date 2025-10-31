@@ -38,21 +38,21 @@ public abstract class RandomisedFeature {
     }
 
     protected void savePlacement() {
-        NbtCompound moredata = new NbtCompound();
+        CompoundTag moredata = new CompoundTag();
         moredata.put("feature", feature());
         moredata.put("placement", placement());
         CommonIO.write(moredata, parent.storagePath + "/worldgen/placed_feature", name + ".json");
     }
 
     protected void savePlacement(String feature) {
-        NbtCompound moredata = new NbtCompound();
+        CompoundTag moredata = new CompoundTag();
         moredata.putString("feature", feature);
         moredata.put("placement", placement());
         CommonIO.write(moredata, parent.storagePath + "/worldgen/placed_feature", name + ".json");
     }
 
-    public NbtCompound genBlockOrFluid() {
-        NbtCompound block2;
+    public CompoundTag genBlockOrFluid() {
+        CompoundTag block2;
         if (parent.roll("solid_lakes")) {
             block2 = PROVIDER.randomElement(random, ConfigType.BLOCKS_FEATURES);
         }
@@ -63,24 +63,24 @@ public abstract class RandomisedFeature {
         return block2;
     }
 
-    public void addRandomBlockProvider(NbtCompound config, String key, ConfigType group) {
+    public void addRandomBlockProvider(CompoundTag config, String key, ConfigType group) {
         config.put(key, PROVIDER.randomBlockProvider(random, group));
     }
-    public void addRandomBlock(NbtCompound config, String key, ConfigType group) {
-        NbtCompound block = PROVIDER.randomElement(random, group);
+    public void addRandomBlock(CompoundTag config, String key, ConfigType group) {
+        CompoundTag block = PROVIDER.randomElement(random, group);
         config.put(key, block);
     }
 
-    public void addRandomIntProvider(NbtCompound config, String key, int lbound, int bound) {
+    public void addRandomIntProvider(CompoundTag config, String key, int lbound, int bound) {
         config.put(key, NbtUtils.randomIntProvider(random, lbound, bound, true));
     }
 
-    public abstract NbtCompound feature();
+    public abstract CompoundTag feature();
 
-    public abstract NbtList placement();
+    public abstract ListTag placement();
 
-    public NbtCompound feature(NbtCompound config) {
-        NbtCompound res = new NbtCompound();
+    public CompoundTag feature(CompoundTag config) {
+        CompoundTag res = new CompoundTag();
         res.putString("type", id);
         res.put("config", config);
         return res;

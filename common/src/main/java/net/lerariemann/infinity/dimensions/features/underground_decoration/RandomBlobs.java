@@ -4,11 +4,11 @@ import net.lerariemann.infinity.dimensions.RandomFeaturesList;
 import net.lerariemann.infinity.dimensions.features.Placement;
 import net.lerariemann.infinity.dimensions.features.RandomisedFeature;
 import net.lerariemann.infinity.util.core.ConfigType;
-import net.minecraft.nbt.NbtCompound;
-import net.minecraft.nbt.NbtList;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
 
 public class RandomBlobs extends RandomisedFeature {
-    NbtCompound block;
+    CompoundTag block;
 
     public RandomBlobs(RandomFeaturesList parent) {
         super(parent, "blob");
@@ -18,12 +18,12 @@ public class RandomBlobs extends RandomisedFeature {
         savePlacement();
     }
 
-    public NbtList placement() {
+    public ListTag placement() {
         return Placement.uniform(1 + random.nextInt(32));
     }
 
-    public NbtCompound feature() {
-        NbtCompound config = new NbtCompound();
+    public CompoundTag feature() {
+        CompoundTag config = new CompoundTag();
         addRandomIntProvider(config, "radius", 0, 12);
         config.put("state", block);
         config.put("target", daddy.default_block);

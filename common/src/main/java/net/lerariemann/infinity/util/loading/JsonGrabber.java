@@ -7,10 +7,12 @@ import com.mojang.serialization.DataResult;
 import com.mojang.serialization.JsonOps;
 import net.lerariemann.infinity.util.core.CommonIO;
 import net.lerariemann.infinity.util.InfinityMethods;
-import net.minecraft.nbt.NbtCompound;
-import net.minecraft.registry.*;
-import net.minecraft.registry.entry.RegistryEntryInfo;
-import net.minecraft.util.Identifier;
+import net.minecraft.core.RegistrationInfo;
+import net.minecraft.core.WritableRegistry;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.resources.RegistryOps;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.resources.ResourceLocation;
 import org.apache.commons.io.FileUtils;
 import org.apache.logging.log4j.LogManager;
 
@@ -24,10 +26,10 @@ import static java.nio.file.Files.walk;
 
 public class JsonGrabber<E> {
     Codec<E> decoder;
-    MutableRegistry<E> registry;
-    RegistryOps.RegistryInfoGetter registryInfoGetter;
+    WritableRegistry<E> registry;
+    RegistryOps.RegistryInfoLookup registryInfoGetter;
 
-    JsonGrabber(RegistryOps.RegistryInfoGetter get, Codec<E> dec, MutableRegistry<E> reg) {
+    JsonGrabber(RegistryOps.RegistryInfoLookup get, Codec<E> dec, WritableRegistry<E> reg) {
         decoder = dec;
         registry = reg;
         registryInfoGetter = get;
@@ -52,22 +54,22 @@ public class JsonGrabber<E> {
             String fullname = path1.substring(path1.lastIndexOf("/") + 1, path1.length() - 5);
             int i = fullname.lastIndexOf("\\");
             if (i>=0) fullname = fullname.substring(i + 1);
-            RegistryKey<E> key = RegistryKey.of(registry.getKey(), InfinityMethods.getId(fullname));
+            ResourceKey<E> key = ResourceKey.create(registry.key(), InfinityMethods.getId(fullname));
             grab(path1, key, bl);
         }
     }
 
-    void grab(Identifier id, NbtCompound compound, boolean bl) {
-        grab(RegistryKey.of(registry.getKey(), id), JsonParser.parseString(CommonIO.compoundToString(compound)), bl);
+    void grab(ResourceLocation id, CompoundTag compound, boolean bl) {
+        grab(ResourceKey.create(registry.key(), id), JsonParser.parseString(CommonIO.compoundToString(compound)), bl);
     }
 
-    void grab(RegistryKey<E> key, JsonElement jsonElement, boolean bl) {
-        RegistryOps<JsonElement> registryOps = RegistryOps.of(JsonOps.INSTANCE, registryInfoGetter);
+    void grab(ResourceKey<E> key, JsonElement jsonElement, boolean bl) {
+        RegistryOps<JsonElement> registryOps = RegistryOps.create(JsonOps.INSTANCE, registryInfoGetter);
         try {
             DataResult<E> dataResult = decoder.parse(registryOps, jsonElement);
             if(dataResult.result().isPresent()) {
                 E object = dataResult.result().get();
-                if (bl || !registry.contains(key)) registry.add(key, object, RegistryEntryInfo.DEFAULT);
+                if (bl || !registry.containsKey(key)) registry.register(key, object, RegistrationInfo.BUILT_IN);
             }
             else {
                 LogManager.getLogger().info(jsonElement);
@@ -79,7 +81,7 @@ public class JsonGrabber<E> {
         }
     }
 
-    void grab(String path, RegistryKey<E> registryKey, boolean bl) {
+    void grab(String path, ResourceKey<E> registryKey, boolean bl) {
         File file = new File(path);
         String content;
         try {
@@ -93,7 +95,7 @@ public class JsonGrabber<E> {
 
     E grabWithReturn(String rootdir, String i, boolean register) {
         String path = rootdir + "/" + i + ".json";
-        RegistryKey<E> key = RegistryKey.of(registry.getKey(), InfinityMethods.getId(i));
+        ResourceKey<E> key = ResourceKey.create(registry.key(), InfinityMethods.getId(i));
         File file = new File(path);
         String content;
         try {
@@ -102,10 +104,10 @@ public class JsonGrabber<E> {
             throw new RuntimeException(e);
         }
         JsonElement jsonElement = JsonParser.parseString(content);
-        RegistryOps<JsonElement> registryOps = RegistryOps.of(JsonOps.INSTANCE, registryInfoGetter);
+        RegistryOps<JsonElement> registryOps = RegistryOps.create(JsonOps.INSTANCE, registryInfoGetter);
         DataResult<E> dataResult = decoder.parse(registryOps, jsonElement);
         E object = dataResult.getOrThrow((error) -> null);
-        if (register) registry.add(key, object, RegistryEntryInfo.DEFAULT);
+        if (register) registry.register(key, object, RegistrationInfo.BUILT_IN);
         return object;
     }
 }

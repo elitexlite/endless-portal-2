@@ -1,13 +1,12 @@
 package net.lerariemann.infinity.util.config;
 
 import net.lerariemann.infinity.util.core.ConfigType;
-import net.minecraft.item.Item;
-import net.minecraft.nbt.NbtCompound;
-import net.minecraft.registry.Registry;
-import net.minecraft.registry.RegistryKey;
-import net.minecraft.util.Identifier;
-import net.minecraft.world.biome.Biome;
-
+import net.minecraft.core.Registry;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.level.biome.Biome;
 import java.util.function.BiFunction;
 import java.util.function.Function;
 
@@ -17,28 +16,28 @@ import java.util.function.Function;
  * @param <S> type of content being scanned for: i.e. {@link Item}, {@link Biome}, etc. */
 public class ConfigFactory<S> {
     Registry<S> reg;
-    Function<RegistryKey<S>, NbtCompound> dataExtractor;
-    ConfigFactory(Registry<S> reg, Function<RegistryKey<S>, NbtCompound> extractor) {
+    Function<ResourceKey<S>, CompoundTag> dataExtractor;
+    ConfigFactory(Registry<S> reg, Function<ResourceKey<S>, CompoundTag> extractor) {
         this.reg = reg;
         this.dataExtractor = extractor;
     }
 
     static <S> ConfigFactory<S> of(Registry<S> r) {
-        return new ConfigFactory<>(r, key -> new NbtCompound());
+        return new ConfigFactory<>(r, key -> new CompoundTag());
     }
-    static <S> ConfigFactory<S> of(Registry<S> r, BiFunction<Registry<S>, RegistryKey<S>, NbtCompound> extractor) {
+    static <S> ConfigFactory<S> of(Registry<S> r, BiFunction<Registry<S>, ResourceKey<S>, CompoundTag> extractor) {
         return new ConfigFactory<>(r, key -> extractor.apply(r, key));
     }
-    static <S> ConfigFactory<S> of(Registry<S> reg, Function<RegistryKey<S>, NbtCompound> extractor) {
+    static <S> ConfigFactory<S> of(Registry<S> reg, Function<ResourceKey<S>, CompoundTag> extractor) {
         return new ConfigFactory<>(reg, extractor);
     }
 
     void generate(ConfigType type) {
         DataCollection.Logged collection = new DataCollection.Logged(type);
-        reg.getKeys().forEach(key -> {
-            NbtCompound data = dataExtractor.apply(key);
+        reg.registryKeySet().forEach(key -> {
+            CompoundTag data = dataExtractor.apply(key);
             if (data != null) {
-                Identifier id = key.getValue();
+                ResourceLocation id = key.location();
                 if (data.isEmpty()) collection.addIdentifier(id);
                 else collection.add(id.getNamespace(), id.toString(), data);
             }

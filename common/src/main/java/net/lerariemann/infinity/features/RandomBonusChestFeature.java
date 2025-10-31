@@ -4,20 +4,19 @@ import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import net.lerariemann.infinity.InfinityMod;
 import net.lerariemann.infinity.util.core.ConfigType;
-import net.minecraft.block.BlockState;
-import net.minecraft.block.Blocks;
-import net.minecraft.inventory.LootableInventory;
-import net.minecraft.registry.RegistryKey;
-import net.minecraft.registry.RegistryKeys;
-import net.minecraft.util.Identifier;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.Direction;
-import net.minecraft.util.math.random.Random;
-import net.minecraft.world.StructureWorldAccess;
-import net.minecraft.world.gen.feature.Feature;
-import net.minecraft.world.gen.feature.FeatureConfig;
-import net.minecraft.world.gen.feature.util.FeatureContext;
-
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.RandomizableContainer;
+import net.minecraft.world.level.WorldGenLevel;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.levelgen.feature.Feature;
+import net.minecraft.world.level.levelgen.feature.FeaturePlaceContext;
+import net.minecraft.world.level.levelgen.feature.configurations.FeatureConfiguration;
 import java.util.Optional;
 
 public class RandomBonusChestFeature extends Feature<RandomBonusChestFeature.Config> {
@@ -26,32 +25,32 @@ public class RandomBonusChestFeature extends Feature<RandomBonusChestFeature.Con
     }
 
     @Override
-    public boolean generate(FeatureContext<Config> context) {
-        Random random = context.getRandom();
-        StructureWorldAccess structureWorldAccess = context.getWorld();
+    public boolean place(FeaturePlaceContext<Config> context) {
+        RandomSource random = context.random();
+        WorldGenLevel structureWorldAccess = context.level();
 
-        BlockPos blockPos = context.getOrigin();
-        if (structureWorldAccess.isAir(blockPos) || structureWorldAccess.getBlockState(blockPos).getCollisionShape(structureWorldAccess, blockPos).isEmpty()) {
-            BlockState state = context.getConfig().block.orElseGet(Blocks.CHEST::getDefaultState);
-            structureWorldAccess.setBlockState(blockPos, state, 2);
-            Identifier id = context.getConfig().loot;
-            if (id.toString().equals("infinity:random")) id = Identifier.of(InfinityMod.provider.randomName(context.getRandom(), ConfigType.LOOT_TABLES));
-            LootableInventory.setLootTable(structureWorldAccess, random, blockPos, RegistryKey.of(RegistryKeys.LOOT_TABLE, id));
-            BlockState blockState = Blocks.TORCH.getDefaultState();
+        BlockPos blockPos = context.origin();
+        if (structureWorldAccess.isEmptyBlock(blockPos) || structureWorldAccess.getBlockState(blockPos).getCollisionShape(structureWorldAccess, blockPos).isEmpty()) {
+            BlockState state = context.config().block.orElseGet(Blocks.CHEST::defaultBlockState);
+            structureWorldAccess.setBlock(blockPos, state, 2);
+            ResourceLocation id = context.config().loot;
+            if (id.toString().equals("infinity:random")) id = ResourceLocation.parse(InfinityMod.provider.randomName(context.random(), ConfigType.LOOT_TABLES));
+            RandomizableContainer.setBlockEntityLootTable(structureWorldAccess, random, blockPos, ResourceKey.create(Registries.LOOT_TABLE, id));
+            BlockState blockState = Blocks.TORCH.defaultBlockState();
 
-            for (Direction direction : Direction.Type.HORIZONTAL) {
-                BlockPos blockPos2 = blockPos.offset(direction);
-                if (blockState.canPlaceAt(structureWorldAccess, blockPos2) && structureWorldAccess.getFluidState(blockPos2).isEmpty())
-                    structureWorldAccess.setBlockState(blockPos2, blockState, 2);
+            for (Direction direction : Direction.Plane.HORIZONTAL) {
+                BlockPos blockPos2 = blockPos.relative(direction);
+                if (blockState.canSurvive(structureWorldAccess, blockPos2) && structureWorldAccess.getFluidState(blockPos2).isEmpty())
+                    structureWorldAccess.setBlock(blockPos2, blockState, 2);
             }
             return true;
         }
         return false;
     }
 
-    public record Config(Identifier loot, Optional<BlockState> block) implements FeatureConfig {
+    public record Config(ResourceLocation loot, Optional<BlockState> block) implements FeatureConfiguration {
         public static final Codec<Config> CODEC = RecordCodecBuilder.create(instance -> instance.group(
-                (Identifier.CODEC.fieldOf("loot")).forGetter(a -> a.loot),
+                (ResourceLocation.CODEC.fieldOf("loot")).forGetter(a -> a.loot),
                 (BlockState.CODEC.optionalFieldOf("block")).forGetter(a -> a.block)).apply(
                 instance, Config::new));
     }

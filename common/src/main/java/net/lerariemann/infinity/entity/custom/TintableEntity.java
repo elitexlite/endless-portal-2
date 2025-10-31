@@ -1,11 +1,11 @@
 package net.lerariemann.infinity.entity.custom;
 
-import net.minecraft.entity.passive.SheepEntity;
-import net.minecraft.util.DyeColor;
-import net.minecraft.util.math.ColorHelper;
 import org.joml.Vector3f;
 
 import java.awt.*;
+import net.minecraft.util.FastColor;
+import net.minecraft.world.entity.animal.Sheep;
+import net.minecraft.world.item.DyeColor;
 
 public interface TintableEntity {
     default Vector3f particleColorFromInt(int i) {
@@ -21,9 +21,9 @@ public interface TintableEntity {
         int p = n % o;
         int q = (n + 1) % o;
         float r = (float)(age % 25) / 25.0F;
-        int s = SheepEntity.getRgbColor(DyeColor.byId(p));
-        int t = SheepEntity.getRgbColor(DyeColor.byId(q));
-        return ColorHelper.Argb.lerp(r, s, t);
+        int s = Sheep.getColor(DyeColor.byId(p));
+        int t = Sheep.getColor(DyeColor.byId(q));
+        return FastColor.ARGB32.lerp(r, s, t);
     }
 
     int getColorNamed();
@@ -43,7 +43,7 @@ public interface TintableEntity {
     default int getColorForRender() {
         int v = getColorNamed();
         if (v!=-1) return v;
-        return ColorHelper.Argb.fullAlpha(this.getColor());
+        return FastColor.ARGB32.opaque(this.getColor());
     }
 
     default int getColor() {

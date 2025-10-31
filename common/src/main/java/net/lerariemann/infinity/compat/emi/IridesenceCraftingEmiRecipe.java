@@ -6,20 +6,19 @@ import dev.emi.emi.api.stack.EmiIngredient;
 import dev.emi.emi.api.stack.EmiStack;
 import dev.emi.emi.api.widget.WidgetHolder;
 import net.lerariemann.infinity.item.function.CollisionCraftingRecipe;
-import net.minecraft.recipe.RecipeEntry;
-import net.minecraft.registry.DynamicRegistryManager;
-import net.minecraft.text.Text;
-
+import net.minecraft.core.RegistryAccess;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.item.crafting.RecipeHolder;
 import java.util.Objects;
 
 public class IridesenceCraftingEmiRecipe extends BasicEmiRecipe {
     String lore;
 
-    public IridesenceCraftingEmiRecipe(RecipeEntry<CollisionCraftingRecipe> recipeEntry, DynamicRegistryManager registryManager) {
+    public IridesenceCraftingEmiRecipe(RecipeHolder<CollisionCraftingRecipe> recipeEntry, RegistryAccess registryManager) {
         super(EmiCompat.IRIDESCENCE_CRAFTING, recipeEntry.id(), 118, 18);
         CollisionCraftingRecipe recipe = recipeEntry.value();
         this.inputs.add(EmiIngredient.of(recipe.getInput()));
-        this.outputs.add(EmiStack.of(recipe.getResult(registryManager)));
+        this.outputs.add(EmiStack.of(recipe.getResultItem(registryManager)));
         this.lore = recipeEntry.value().getLore();
         if (!Objects.equals(lore, "empty")) {
             this.width = 130;
@@ -36,7 +35,7 @@ public class IridesenceCraftingEmiRecipe extends BasicEmiRecipe {
 
         // lore handling
         if (!Objects.equals(lore, "empty")) {
-            EmiCompat.addInfo(widgets, 120, 5, Text.translatable(lore));
+            EmiCompat.addInfo(widgets, 120, 5, Component.translatable(lore));
         }
     }
 }

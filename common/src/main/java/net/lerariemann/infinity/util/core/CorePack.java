@@ -1,9 +1,8 @@
 package net.lerariemann.infinity.util.core;
 
 import net.lerariemann.infinity.InfinityMod;
-import net.minecraft.nbt.NbtCompound;
-import net.minecraft.nbt.NbtList;
-
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
 import java.nio.file.Path;
 import java.util.List;
 
@@ -15,43 +14,43 @@ public record CorePack(RandomProvider provider, Path savingPath) {
     }
 
     void savePackMcmeta() {
-        NbtCompound res = new NbtCompound();
-        NbtCompound pack = new NbtCompound();
+        CompoundTag res = new CompoundTag();
+        CompoundTag pack = new CompoundTag();
         pack.putInt("pack_format", 34);
         pack.putString("description", "Common content providers for Infinite Dimensions");
         res.put("pack", pack);
         CommonIO.write(res, savingPath, "pack.mcmeta");
     }
 
-    public static NbtCompound treePlacement(String tree, String block) {
+    public static CompoundTag treePlacement(String tree, String block) {
         return CommonIO.readAndFormat(InfinityMod.utilPath.resolve("placements/tree_vanilla.json").toString(), tree, block);
     }
 
     void saveTrees() {
         List<String> trees = provider.registry.get(ConfigType.TREES).getAllNames();
         double size = trees.size();
-        NbtCompound c = new NbtCompound();
-        NbtList l = new NbtList();
+        CompoundTag c = new CompoundTag();
+        ListTag l = new ListTag();
         c.put("default", treePlacement(trees.getFirst(), "minecraft:grass_block"));
         for (int i = 1; i < size; i++) {
-            NbtCompound c1 = new NbtCompound();
+            CompoundTag c1 = new CompoundTag();
             c1.put("feature", treePlacement(trees.get(i), "minecraft:grass_block"));
             c1.putDouble("chance", 1 / (size - i + 1));
             l.add(c1);
         }
         c.put("features", l);
-        NbtCompound c2 = new NbtCompound();
+        CompoundTag c2 = new CompoundTag();
         c2.putString("type", "minecraft:random_selector");
         c2.put("config", c);
         CommonIO.write(c2, savingPath.resolve("data/" + InfinityMod.MOD_ID + "/worldgen/configured_feature"), "all_trees.json");
     }
 
     void saveEndOfTime() {
-        NbtCompound res = new NbtCompound();
+        CompoundTag res = new CompoundTag();
         for (ConfigType category : ConfigType.mobCategories) {
-            NbtList entries = new NbtList();
+            ListTag entries = new ListTag();
             for (String mob: provider.registry.get(category).getAllNames()) {
-                NbtCompound entry = new NbtCompound();
+                CompoundTag entry = new CompoundTag();
                 entry.putString("type", mob);
                 entry.putInt("minCount", 1);
                 entry.putInt("maxCount", 1);

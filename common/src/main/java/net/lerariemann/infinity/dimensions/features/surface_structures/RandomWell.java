@@ -3,8 +3,8 @@ package net.lerariemann.infinity.dimensions.features.surface_structures;
 import net.lerariemann.infinity.dimensions.RandomFeaturesList;
 import net.lerariemann.infinity.dimensions.features.Placement;
 import net.lerariemann.infinity.dimensions.features.RandomisedFeature;
-import net.minecraft.nbt.NbtCompound;
-import net.minecraft.nbt.NbtList;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
 
 public class RandomWell extends RandomisedFeature {
     public RandomWell(RandomFeaturesList lst) {
@@ -12,10 +12,10 @@ public class RandomWell extends RandomisedFeature {
         savePlacement("minecraft:desert_well");
     }
 
-    public NbtCompound feature() {
+    public CompoundTag feature() {
         return null;
     }
-    public NbtList placement() {
+    public ListTag placement() {
         Placement res = new Placement();
         res.addRarityFilter(random.nextInt(1, 1000));
         res.addInSquare();

@@ -1,7 +1,7 @@
 package net.lerariemann.infinity.access;
 
-import net.minecraft.util.Identifier;
+import net.minecraft.resources.ResourceLocation;
 
 public interface GameRendererAccess {
-    void infinity$loadPP(Identifier id);
+    void infinity$loadPP(ResourceLocation id);
 }

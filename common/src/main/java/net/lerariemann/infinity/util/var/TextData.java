@@ -1,12 +1,11 @@
 package net.lerariemann.infinity.util.var;
 
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.Direction;
-
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 
 public record TextData(int longest_line, List<List<Integer>> offsetMap, List<List<Character>> charMap) {
     public int getLineCount() {
@@ -41,7 +40,7 @@ public record TextData(int longest_line, List<List<Integer>> offsetMap, List<Lis
             case 4 -> List.of(a, 0, b);
             default -> List.of(b, a, 0);
         };
-        return blockPos.add(lst.get(0), lst.get(1), lst.get(2));
+        return blockPos.offset(lst.get(0), lst.get(1), lst.get(2));
     }
 
     public static BlockPos mutate(BlockPos blockPos, int ori, int a, int b, int c, int amax, int bmax, int cmax) {
@@ -61,7 +60,7 @@ public record TextData(int longest_line, List<List<Integer>> offsetMap, List<Lis
             case 4 -> List.of(a, c, b);
             default -> List.of(b, a, c);
         };
-        return blockPos.add(lst.get(0), lst.get(1), lst.get(2));
+        return blockPos.offset(lst.get(0), lst.get(1), lst.get(2));
     }
 
     public static int getOri(Polarization pol, Direction dir) {
@@ -82,7 +81,7 @@ public record TextData(int longest_line, List<List<Integer>> offsetMap, List<Lis
     }
     static boolean isAlongPos(Polarization pol, Direction dir) {
         if (pol.isVertical()) return pol.isPositive();
-        return dir.getDirection().equals(Direction.AxisDirection.POSITIVE);
+        return dir.getAxisDirection().equals(Direction.AxisDirection.POSITIVE);
     }
 
     public enum Polarization {

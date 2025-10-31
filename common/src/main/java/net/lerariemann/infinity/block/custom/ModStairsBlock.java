@@ -1,10 +1,10 @@
 package net.lerariemann.infinity.block.custom;
 
-import net.minecraft.block.BlockState;
-import net.minecraft.block.StairsBlock;
+import net.minecraft.world.level.block.StairBlock;
+import net.minecraft.world.level.block.state.BlockState;
 
-public class ModStairsBlock extends StairsBlock {
-    public ModStairsBlock(BlockState baseblockstate, Settings settings) {
+public class ModStairsBlock extends StairBlock {
+    public ModStairsBlock(BlockState baseblockstate, Properties settings) {
         super(baseblockstate, settings);
     }
 }

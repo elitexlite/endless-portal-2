@@ -10,31 +10,30 @@ import net.lerariemann.infinity.item.PortalDataHolder;
 import net.lerariemann.infinity.item.function.CollisionCraftingRecipe;
 import net.lerariemann.infinity.registry.core.ModComponentTypes;
 import net.lerariemann.infinity.util.var.ColorLogic;
-import net.minecraft.component.ComponentChanges;
-import net.minecraft.item.ItemStack;
-import net.minecraft.recipe.RecipeEntry;
-import net.minecraft.registry.DynamicRegistryManager;
-import net.minecraft.text.Text;
-import net.minecraft.util.Identifier;
-
+import net.minecraft.core.RegistryAccess;
+import net.minecraft.core.component.DataComponentPatch;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.crafting.RecipeHolder;
 import java.util.Objects;
 
 public class PortalCraftingEmiRecipe extends BasicEmiRecipe {
     String lore;
 
-    public PortalCraftingEmiRecipe(RecipeEntry<CollisionCraftingRecipe> recipeEntry, DynamicRegistryManager registryManager) {
+    public PortalCraftingEmiRecipe(RecipeHolder<CollisionCraftingRecipe> recipeEntry, RegistryAccess registryManager) {
         super(EmiCompat.PORTAL_CRAFTING, recipeEntry.id(), 118, 18);
         CollisionCraftingRecipe recipe = recipeEntry.value();
         this.inputs.add(EmiIngredient.of(recipe.getInput()));
-        ItemStack out = recipe.getResult(registryManager);
-        ComponentChanges.Builder b = ComponentChanges.builder();
+        ItemStack out = recipe.getResultItem(registryManager);
+        DataComponentPatch.Builder b = DataComponentPatch.builder();
         if (out.getItem() instanceof PortalDataHolder) {
-            b = b.add(ModComponentTypes.COLOR.get(), ColorLogic.defaultPortal);
+            b = b.set(ModComponentTypes.COLOR.get(), ColorLogic.defaultPortal);
         }
         if (out.getItem() instanceof PortalDataHolder.Destinable) {
-            b = b.add(ModComponentTypes.DESTINATION.get(), Identifier.of("infinity:generated_0"));
+            b = b.set(ModComponentTypes.DESTINATION.get(), ResourceLocation.parse("infinity:generated_0"));
         }
-        out.applyChanges(b.build());
+        out.applyComponentsAndValidate(b.build());
         this.outputs.add(EmiStack.of(out));
         this.lore = recipeEntry.value().getLore();
         if (!Objects.equals(lore, "empty")) {
@@ -52,7 +51,7 @@ public class PortalCraftingEmiRecipe extends BasicEmiRecipe {
 
         // lore handling
         if (!Objects.equals(lore, "empty")) {
-            EmiCompat.addInfo(widgets, 120, 5, Text.translatable(lore));
+            EmiCompat.addInfo(widgets, 120, 5, Component.translatable(lore));
         }
     }
 }

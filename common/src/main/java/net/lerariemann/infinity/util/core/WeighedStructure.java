@@ -1,13 +1,12 @@
 package net.lerariemann.infinity.util.core;
 
-import net.minecraft.nbt.NbtCompound;
-
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Function;
 import java.util.function.Supplier;
+import net.minecraft.nbt.CompoundTag;
 
 public interface WeighedStructure {
     String getName(double d);
@@ -17,12 +16,12 @@ public interface WeighedStructure {
     default boolean hasData(String name) {
         return false;
     }
-    default NbtCompound getData(String name) {
-        NbtCompound data = new NbtCompound();
+    default CompoundTag getData(String name) {
+        CompoundTag data = new CompoundTag();
         data.putString("Name", name);
         return data;
     }
-    default NbtCompound getElement(String name, Function<String, NbtCompound> converter) {
+    default CompoundTag getElement(String name, Function<String, CompoundTag> converter) {
         if (hasData(name)) {
             return getData(name);
         }
@@ -57,7 +56,7 @@ public interface WeighedStructure {
         public String name;
         double weight;
 
-        public Leaf(NbtCompound comp) {
+        public Leaf(CompoundTag comp) {
             name = NbtUtils.getString(comp, "key");
             weight = NbtUtils.getDouble(comp,"weight");
         }
@@ -112,12 +111,12 @@ public interface WeighedStructure {
         public List<Double> weights;
         private double statsum;
 
-        public Simple(List<NbtCompound> data, String def) {
+        public Simple(List<CompoundTag> data, String def) {
             keys = new ArrayList<>();
             weights = new ArrayList<>();
             statsum = 0;
             if (data.isEmpty()) add(def, 1);
-            else for (NbtCompound d : data) add(NbtUtils.getString(d, "key"), NbtUtils.getDouble(d, "weight"));
+            else for (CompoundTag d : data) add(NbtUtils.getString(d, "key"), NbtUtils.getDouble(d, "weight"));
         }
         public void add(String key, double weight) {
             statsum += weight;
@@ -150,20 +149,20 @@ public interface WeighedStructure {
     }
 
     class Recursor implements WeighedStructure {
-        private final List<NbtCompound> data;
-        public final Map<String, NbtCompound> dataMap = new HashMap<>();
+        private final List<CompoundTag> data;
+        public final Map<String, CompoundTag> dataMap = new HashMap<>();
         public final String def;
         public final WeighedStructure struct;
         public final boolean addsName;
 
-        public Recursor(List<NbtCompound> data, ConfigType type) {
+        public Recursor(List<CompoundTag> data, ConfigType type) {
             this.data = data;
             this.def = type.getDef();
             this.struct = gen(0, data.size());
             this.addsName = ConfigType.addsName(type);
         }
 
-        Leaf getLeaf(NbtCompound comp) {
+        Leaf getLeaf(CompoundTag comp) {
             Leaf str = new Leaf(comp);
             if (comp.contains("data")) dataMap.put(str.name, NbtUtils.getCompound(comp, "data"));
             return str;
@@ -186,8 +185,8 @@ public interface WeighedStructure {
         }
 
         @Override
-        public NbtCompound getData(String name) {
-            NbtCompound data = hasData(name) ? dataMap.get(name) : new NbtCompound();
+        public CompoundTag getData(String name) {
+            CompoundTag data = hasData(name) ? dataMap.get(name) : new CompoundTag();
             if (addsName) data.putString("Name", name);
             return data;
         }

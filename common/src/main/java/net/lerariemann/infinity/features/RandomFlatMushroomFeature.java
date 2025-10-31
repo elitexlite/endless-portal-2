@@ -1,10 +1,10 @@
 package net.lerariemann.infinity.features;
 
 import com.mojang.serialization.Codec;
-import net.minecraft.block.BlockState;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.random.Random;
-import net.minecraft.world.WorldAccess;
+import net.minecraft.core.BlockPos;
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.level.LevelAccessor;
+import net.minecraft.world.level.block.state.BlockState;
 
 public class RandomFlatMushroomFeature extends RandomMushroomFeature {
     public RandomFlatMushroomFeature(Codec<RandomMushroomFeature.Config> codec) {
@@ -12,7 +12,7 @@ public class RandomFlatMushroomFeature extends RandomMushroomFeature {
     }
 
     @Override
-    protected void generateCap(WorldAccess world, Random random, BlockPos start, int y, BlockPos.Mutable mutable, RandomMushroomFeature.Config config) {
+    protected void generateCap(LevelAccessor world, RandomSource random, BlockPos start, int y, BlockPos.MutableBlockPos mutable, RandomMushroomFeature.Config config) {
         int i = config.foliageRadius();
         for (int j = -i; j <= i; ++j) {
             for (int k = -i; k <= i; ++k) {
@@ -23,10 +23,10 @@ public class RandomFlatMushroomFeature extends RandomMushroomFeature {
                 boolean bl5 = bl || bl2;
                 boolean bl6 = bl3 || bl4;
                 if (bl5 && bl6) continue;
-                mutable.set(start, j, y, k);
-                if (world.getBlockState(mutable).isOpaqueFullCube(world, mutable)) continue;
-                BlockState blockState = config.capProvider().get(random, start);
-                this.setBlockState(world, mutable, blockState);
+                mutable.setWithOffset(start, j, y, k);
+                if (world.getBlockState(mutable).isSolidRender(world, mutable)) continue;
+                BlockState blockState = config.capProvider().getState(random, start);
+                this.setBlock(world, mutable, blockState);
             }
         }
     }

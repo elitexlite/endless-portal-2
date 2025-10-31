@@ -2,20 +2,19 @@ package net.lerariemann.infinity.dimensions;
 
 import net.lerariemann.infinity.util.core.CommonIO;
 import net.lerariemann.infinity.util.core.ConfigType;
-import net.minecraft.nbt.NbtCompound;
-import net.minecraft.nbt.NbtList;
-
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
 import java.util.Random;
 
 public class RandomStructureSet {
     public RandomStructure parent;
     public Random random;
-    public NbtCompound data;
+    public CompoundTag data;
 
     RandomStructureSet(RandomStructure str) {
         parent = str;
         random = parent.random;
-        data = new NbtCompound();
+        data = new CompoundTag();
         data.put("structures", structures());
         data.put("placement", placement());
     }
@@ -24,9 +23,9 @@ public class RandomStructureSet {
         CommonIO.write(data, parent.parent.parent.getStoragePath() + "/worldgen/structure_set", parent.name + ".json");
     }
 
-    NbtList structures() {
-        NbtList res = new NbtList();
-        NbtCompound structure = new NbtCompound();
+    ListTag structures() {
+        ListTag res = new ListTag();
+        CompoundTag structure = new CompoundTag();
         structure.putString("structure", parent.fullname);
         structure.putInt("weight", 1);
         res.add(structure);
@@ -37,8 +36,8 @@ public class RandomStructureSet {
         return Math.max(0, Math.min(mx, (int)(Math.floor(r.nextExponential()*med))));
     }
 
-    NbtCompound placement() {
-        NbtCompound res = new NbtCompound();
+    CompoundTag placement() {
+        CompoundTag res = new CompoundTag();
         res.putInt("salt", random.nextInt(Integer.MAX_VALUE));
         res.putFloat("frequency", random.nextFloat());
         String type = parent.parent.PROVIDER.randomName(random, ConfigType.STRUCTURE_PLACEMENT_TYPES);

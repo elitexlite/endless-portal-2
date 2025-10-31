@@ -4,108 +4,112 @@ import com.mojang.serialization.MapCodec;
 import net.lerariemann.infinity.block.entity.BiomeBottleBlockEntity;
 import net.lerariemann.infinity.registry.core.ModBlockEntities;
 import net.lerariemann.infinity.registry.core.ModComponentTypes;
-import net.minecraft.block.*;
-import net.minecraft.block.entity.BlockEntity;
-import net.minecraft.block.entity.BlockEntityTicker;
-import net.minecraft.block.entity.BlockEntityType;
-import net.minecraft.component.ComponentMap;
-import net.minecraft.component.DataComponentTypes;
-import net.minecraft.component.type.BlockStateComponent;
-import net.minecraft.item.ItemStack;
-import net.minecraft.particle.ParticleTypes;
-import net.minecraft.registry.RegistryKeys;
-import net.minecraft.registry.entry.RegistryEntry;
-import net.minecraft.server.world.ServerWorld;
-import net.minecraft.sound.SoundCategory;
-import net.minecraft.sound.SoundEvents;
-import net.minecraft.state.StateManager;
-import net.minecraft.state.property.IntProperty;
-import net.minecraft.util.Identifier;
-import net.minecraft.util.Rarity;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.ChunkPos;
-import net.minecraft.util.shape.VoxelShape;
-import net.minecraft.util.shape.VoxelShapes;
-import net.minecraft.world.BlockView;
-import net.minecraft.world.World;
-import net.minecraft.world.WorldView;
-import net.minecraft.world.biome.Biome;
-import net.minecraft.world.biome.source.BiomeCoords;
-import net.minecraft.world.chunk.Chunk;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Holder;
+import net.minecraft.core.QuartPos;
+import net.minecraft.core.component.DataComponentMap;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Rarity;
+import net.minecraft.world.item.component.BlockItemStateProperties;
+import net.minecraft.world.level.BlockGetter;
+import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.LevelReader;
+import net.minecraft.world.level.biome.Biome;
+import net.minecraft.world.level.block.BaseEntityBlock;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.RenderShape;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.entity.BlockEntityTicker;
+import net.minecraft.world.level.block.entity.BlockEntityType;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.StateDefinition;
+import net.minecraft.world.level.block.state.properties.IntegerProperty;
+import net.minecraft.world.level.chunk.ChunkAccess;
+import net.minecraft.world.phys.shapes.CollisionContext;
+import net.minecraft.world.phys.shapes.Shapes;
+import net.minecraft.world.phys.shapes.VoxelShape;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.*;
 import java.util.stream.Collectors;
 
-public class BiomeBottleBlock extends BlockWithEntity {
-    public static final MapCodec<BiomeBottleBlock> CODEC = createCodec(BiomeBottleBlock::new);
-    public static final IntProperty LEVEL = IntProperty.of("level", 0, 10);
-    public static final VoxelShape MAIN = Block.createCuboidShape(2, 0, 2, 14, 12, 14);
-    public static final VoxelShape TIP = Block.createCuboidShape(6, 12, 6, 10, 16, 10);
-    public static final VoxelShape CORK = Block.createCuboidShape(5, 14, 5, 11, 15, 11);
-    public static final VoxelShape SHAPE = VoxelShapes.union(MAIN, TIP, CORK);
+public class BiomeBottleBlock extends BaseEntityBlock {
+    public static final MapCodec<BiomeBottleBlock> CODEC = simpleCodec(BiomeBottleBlock::new);
+    public static final IntegerProperty LEVEL = IntegerProperty.create("level", 0, 10);
+    public static final VoxelShape MAIN = Block.box(2, 0, 2, 14, 12, 14);
+    public static final VoxelShape TIP = Block.box(6, 12, 6, 10, 16, 10);
+    public static final VoxelShape CORK = Block.box(5, 14, 5, 11, 15, 11);
+    public static final VoxelShape SHAPE = Shapes.or(MAIN, TIP, CORK);
     @Override
-    public VoxelShape getCollisionShape(BlockState state, BlockView world, BlockPos pos, ShapeContext context) {
+    public VoxelShape getCollisionShape(BlockState state, BlockGetter world, BlockPos pos, CollisionContext context) {
         return SHAPE;
     }
     @Override
-    public VoxelShape getOutlineShape(BlockState state, BlockView world, BlockPos pos, ShapeContext context) {
+    public VoxelShape getShape(BlockState state, BlockGetter world, BlockPos pos, CollisionContext context) {
         return SHAPE;
     }
 
-    public BiomeBottleBlock(Settings settings) {
+    public BiomeBottleBlock(Properties settings) {
         super(settings);
-        this.setDefaultState(getDefaultState().with(LEVEL, 0));
+        this.registerDefaultState(defaultBlockState().setValue(LEVEL, 0));
     }
 
     @Override
-    protected void appendProperties(StateManager.Builder<Block, BlockState> builder) {
+    protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
         builder.add(LEVEL);
     }
 
     @Override
-    protected MapCodec<? extends BlockWithEntity> getCodec() {
+    protected MapCodec<? extends BaseEntityBlock> codec() {
         return CODEC;
     }
 
     @Override
-    public BlockRenderType getRenderType(BlockState state) {
-        return BlockRenderType.MODEL;
+    public RenderShape getRenderShape(BlockState state) {
+        return RenderShape.MODEL;
     }
     @Nullable
     @Override
-    public BlockEntity createBlockEntity(BlockPos pos, BlockState state) {
+    public BlockEntity newBlockEntity(BlockPos pos, BlockState state) {
         return new BiomeBottleBlockEntity(pos, state);
     }
     @Override
-    public <T extends BlockEntity> BlockEntityTicker<T> getTicker(World world, BlockState state, BlockEntityType<T> type) {
-        return validateTicker(type, ModBlockEntities.BIOME_BOTTLE.get(), world.isClient ? null : BiomeBottleBlockEntity::serverTick);
+    public <T extends BlockEntity> BlockEntityTicker<T> getTicker(Level world, BlockState state, BlockEntityType<T> type) {
+        return createTickerHelper(type, ModBlockEntities.BIOME_BOTTLE.get(), world.isClientSide ? null : BiomeBottleBlockEntity::serverTick);
     }
 
     @Override
-    public ItemStack getPickStack(WorldView world, BlockPos pos, BlockState state) {
+    public ItemStack getCloneItemStack(LevelReader world, BlockPos pos, BlockState state) {
         return world.getBlockEntity(pos) instanceof BiomeBottleBlockEntity bbbe
                 ? bbbe.asStack()
-                : super.getPickStack(world, pos, state);
+                : super.getCloneItemStack(world, pos, state);
     }
 
     public static final int maxAllowedCharge = 10000;
 
-    public static Identifier defaultBiome() {
-        return Identifier.ofVanilla("plains");
+    public static ResourceLocation defaultBiome() {
+        return ResourceLocation.withDefaultNamespace("plains");
     }
 
     public static Rarity getRarity(int charge) {
         return charge < 1000 ? Rarity.COMMON : charge < 9000 ? Rarity.UNCOMMON : Rarity.RARE;
     }
-    public static ComponentMap.Builder updateCharge(ComponentMap.Builder builder, int charge) {
-        return builder.add(ModComponentTypes.CHARGE.get(), charge)
-                .add(DataComponentTypes.RARITY, getRarity(charge))
-                .add(DataComponentTypes.BLOCK_STATE, (new BlockStateComponent(Map.of()))
+    public static DataComponentMap.Builder updateCharge(DataComponentMap.Builder builder, int charge) {
+        return builder.set(ModComponentTypes.CHARGE.get(), charge)
+                .set(DataComponents.RARITY, getRarity(charge))
+                .set(DataComponents.BLOCK_STATE, (new BlockItemStateProperties(Map.of()))
                         .with(LEVEL, getLevel(charge)));
     }
     public static void updateCharge(ItemStack stack, int charge) {
-        stack.applyComponentsFrom(updateCharge(ComponentMap.builder(), charge).build());
+        stack.applyComponents(updateCharge(DataComponentMap.builder(), charge).build());
     }
     public static void updateCharge(ItemStack stack) {
         int charge = getCharge(stack);
@@ -121,7 +125,7 @@ public class BiomeBottleBlock extends BlockWithEntity {
         return getCharge(stack) == 0;
     }
 
-    public static Identifier getBiome(ItemStack stack) {
+    public static ResourceLocation getBiome(ItemStack stack) {
         return stack.getComponents().getOrDefault(ModComponentTypes.BIOME_CONTENTS.get(), defaultBiome());
     }
 
@@ -129,32 +133,32 @@ public class BiomeBottleBlock extends BlockWithEntity {
         return stack.getComponents().getOrDefault(ModComponentTypes.CHARGE.get(), 0);
     }
 
-    public static void playSploosh(ServerWorld world, BlockPos pos) {
-        world.playSound(null, pos, SoundEvents.ENTITY_GENERIC_SPLASH, SoundCategory.BLOCKS, 1f, 1f);
-        world.spawnParticles(ParticleTypes.SPLASH, pos.getX() + 0.5,
+    public static void playSploosh(ServerLevel world, BlockPos pos) {
+        world.playSound(null, pos, SoundEvents.GENERIC_SPLASH, SoundSource.BLOCKS, 1f, 1f);
+        world.sendParticles(ParticleTypes.SPLASH, pos.getX() + 0.5,
                 pos.getY() + 0.5, pos.getZ() + 0.5, 30, 0.5, 0.5, 0.5, 0.2);
     }
 
-    public static ComponentMap.Builder addComponents(ComponentMap.Builder componentMapBuilder,
-                                     Identifier biome, int color, int charge) {
-        componentMapBuilder.add(ModComponentTypes.BIOME_CONTENTS.get(), biome);
-        componentMapBuilder.add(ModComponentTypes.COLOR.get(), color);
+    public static DataComponentMap.Builder addComponents(DataComponentMap.Builder componentMapBuilder,
+                                     ResourceLocation biome, int color, int charge) {
+        componentMapBuilder.set(ModComponentTypes.BIOME_CONTENTS.get(), biome);
+        componentMapBuilder.set(ModComponentTypes.COLOR.get(), color);
         updateCharge(componentMapBuilder, charge);
         return componentMapBuilder;
     }
 
-    public static RegistryEntry<Biome> biomeFromId(ServerWorld world, Identifier biome) {
-        Optional<RegistryEntry.Reference<Biome>> entry = world.getServer().getRegistryManager().get(RegistryKeys.BIOME).getEntry(biome);
+    public static Holder<Biome> biomeFromId(ServerLevel world, ResourceLocation biome) {
+        Optional<Holder.Reference<Biome>> entry = world.getServer().registryAccess().registryOrThrow(Registries.BIOME).getHolder(biome);
         return entry.orElse(null);
     }
 
-    public static void spreadCircle(ServerWorld world, BlockPos origin, Identifier biomeId, int charge) {
+    public static void spreadCircle(ServerLevel world, BlockPos origin, ResourceLocation biomeId, int charge) {
         spreadRing(world, origin, biomeId, 0, charge);
     }
-    public static void spreadRing(ServerWorld world, BlockPos origin, Identifier biomeId, int chargemin, int chargemax) {
+    public static void spreadRing(ServerLevel world, BlockPos origin, ResourceLocation biomeId, int chargemin, int chargemax) {
         Set<BlockPos> posSet = new HashSet<>();
-        Set<Chunk> set = new HashSet<>();
-        origin = origin.down(origin.getY());
+        Set<ChunkAccess> set = new HashSet<>();
+        origin = origin.below(origin.getY());
         double ramax = chargemax / Math.PI;
         double ramin = chargemin / Math.PI;
         for (int i = 0; i*i < ramax; i++) {
@@ -162,34 +166,34 @@ public class BiomeBottleBlock extends BlockWithEntity {
                 List<BlockPos> signs = offsets(origin, i, j);
                 posSet.addAll(signs);
                 set.addAll(signs.stream().map(ChunkPos::new)
-                        .map(chunkPos -> world.getChunk(chunkPos.getStartPos()))
+                        .map(chunkPos -> world.getChunk(chunkPos.getWorldPosition()))
                         .filter(Objects::nonNull).collect(Collectors.toSet()));
             }
         }
         spread(world, set, posSet, biomeFromId(world, biomeId));
     }
 
-    public static void spread(ServerWorld world, Set<Chunk> set, Set<BlockPos> posSet, RegistryEntry<Biome> biome) {
+    public static void spread(ServerLevel world, Set<ChunkAccess> set, Set<BlockPos> posSet, Holder<Biome> biome) {
         if (biome == null) return;
         set.forEach(chunk -> {
             if (chunk != null) {
-                chunk.populateBiomes((x, y, z, noise) -> {
-                    int i = BiomeCoords.toBlock(x);
-                    int k = BiomeCoords.toBlock(z);
-                    RegistryEntry<Biome> registryEntry2 = chunk.getBiomeForNoiseGen(x, y, z);
+                chunk.fillBiomesFromNoise((x, y, z, noise) -> {
+                    int i = QuartPos.toBlock(x);
+                    int k = QuartPos.toBlock(z);
+                    Holder<Biome> registryEntry2 = chunk.getNoiseBiome(x, y, z);
                     if (posSet.contains(new BlockPos(i, 0, k))) {
                         return biome;
                     }
                     return registryEntry2;
-                }, world.getChunkManager().getNoiseConfig().getMultiNoiseSampler());
-                chunk.setNeedsSaving(true);
+                }, world.getChunkSource().randomState().sampler());
+                chunk.setUnsaved(true);
             }
         });
-        world.getChunkManager().chunkLoadingManager.sendChunkBiomePackets(set.stream().toList());
+        world.getChunkSource().chunkMap.resendBiomesForChunks(set.stream().toList());
     }
 
     public static List<BlockPos> offsets(BlockPos origin, int i, int j) {
-        return List.of(origin.add(i, 0, j), origin.add(j, 0, i), origin.add(-i, 0, j), origin.add(j, 0, -i),
-                origin.add(i, 0, -j), origin.add(-j, 0, i), origin.add(-i, 0, -j), origin.add(-j, 0, -i));
+        return List.of(origin.offset(i, 0, j), origin.offset(j, 0, i), origin.offset(-i, 0, j), origin.offset(j, 0, -i),
+                origin.offset(i, 0, -j), origin.offset(-j, 0, i), origin.offset(-i, 0, -j), origin.offset(-j, 0, -i));
     }
 }

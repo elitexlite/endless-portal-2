@@ -1,7 +1,7 @@
 package net.lerariemann.infinity.compat;
 
 import dan200.computercraft.api.media.PrintoutContents;
-import net.minecraft.item.ItemStack;
+import net.minecraft.world.item.ItemStack;
 
 public class ComputerCraftCompat {
     public static String checkPrintedPage(ItemStack itemStack) {

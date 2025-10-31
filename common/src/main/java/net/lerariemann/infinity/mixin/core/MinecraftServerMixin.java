@@ -5,27 +5,27 @@ import net.lerariemann.infinity.InfinityMod;
 import net.lerariemann.infinity.util.PlatformMethods;
 import net.lerariemann.infinity.access.MinecraftServerAccess;
 import net.lerariemann.infinity.util.config.ConfigManager;
-import net.minecraft.network.QueryableServer;
-import net.minecraft.registry.DynamicRegistryManager;
-import net.minecraft.registry.RegistryKey;
+import net.minecraft.commands.CommandSource;
+import net.minecraft.core.RegistryAccess;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.MinecraftServer;
-import net.minecraft.server.ServerTask;
-import net.minecraft.server.WorldGenerationProgressListener;
-import net.minecraft.server.WorldGenerationProgressListenerFactory;
-import net.minecraft.server.command.CommandOutput;
-import net.minecraft.server.world.ChunkErrorHandler;
-import net.minecraft.server.world.ServerWorld;
-import net.minecraft.util.math.random.RandomSequencesState;
-import net.minecraft.util.thread.ReentrantThreadExecutor;
-import net.minecraft.world.GameRules;
-import net.minecraft.world.SaveProperties;
-import net.minecraft.world.World;
-import net.minecraft.world.biome.source.BiomeAccess;
-import net.minecraft.world.border.WorldBorderListener;
-import net.minecraft.world.dimension.DimensionOptions;
-import net.minecraft.world.level.ServerWorldProperties;
-import net.minecraft.world.level.storage.LevelStorage;
-import net.minecraft.world.spawner.SpecialSpawner;
+import net.minecraft.server.ServerInfo;
+import net.minecraft.server.TickTask;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.progress.ChunkProgressListener;
+import net.minecraft.server.level.progress.ChunkProgressListenerFactory;
+import net.minecraft.util.thread.ReentrantBlockableEventLoop;
+import net.minecraft.world.RandomSequences;
+import net.minecraft.world.level.CustomSpawner;
+import net.minecraft.world.level.GameRules;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.biome.BiomeManager;
+import net.minecraft.world.level.border.BorderChangeListener;
+import net.minecraft.world.level.chunk.storage.ChunkIOErrorReporter;
+import net.minecraft.world.level.dimension.LevelStem;
+import net.minecraft.world.level.storage.LevelStorageSource;
+import net.minecraft.world.level.storage.ServerLevelData;
+import net.minecraft.world.level.storage.WorldData;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
@@ -43,35 +43,35 @@ import java.util.Map;
 import java.util.concurrent.Executor;
 
 @Mixin(MinecraftServer.class)
-public abstract class MinecraftServerMixin extends ReentrantThreadExecutor<ServerTask> implements QueryableServer, ChunkErrorHandler, CommandOutput, AutoCloseable, MinecraftServerAccess {
+public abstract class MinecraftServerMixin extends ReentrantBlockableEventLoop<TickTask> implements ServerInfo, ChunkIOErrorReporter, CommandSource, AutoCloseable, MinecraftServerAccess {
     @Final @Shadow
-    private Map<RegistryKey<World>, ServerWorld> worlds;
+    private Map<ResourceKey<Level>, ServerLevel> levels;
     @Final @Shadow
-    private Executor workerExecutor;
+    private Executor executor;
     @Final @Shadow
-    protected LevelStorage.Session session;
+    protected LevelStorageSource.LevelStorageAccess storageSource;
     @Final @Shadow
-    protected SaveProperties saveProperties;
+    protected WorldData worldData;
     @Final @Shadow
-    private WorldGenerationProgressListenerFactory worldGenerationProgressListenerFactory;
+    private ChunkProgressListenerFactory progressListenerFactory;
 
     public MinecraftServerMixin(String string) {
         super(string);
     }
 
     @Shadow
-    public ServerWorld getWorld(RegistryKey<World> key) {
+    public ServerLevel getLevel(ResourceKey<Level> key) {
         return null;
     }
     @Shadow
-    protected ServerTask createTask(Runnable runnable) {
+    protected TickTask wrapRunnable(Runnable runnable) {
         return null;
     }
 
-    @Shadow public abstract DynamicRegistryManager.Immutable getRegistryManager();
+    @Shadow public abstract RegistryAccess.Frozen registryAccess();
 
     @Unique
-    public Map<RegistryKey<World>, ServerWorld> infinity$worldsToAdd;
+    public Map<ResourceKey<Level>, ServerLevel> infinity$worldsToAdd;
     @Unique
     public boolean infinity$needsInvocation;
 
@@ -103,39 +103,39 @@ public abstract class MinecraftServerMixin extends ReentrantThreadExecutor<Serve
 
     /* Ensure newly created dimensions are accessible, will tick, etc. */
     @Override
-    public void infinity$addWorld(RegistryKey<World> key, DimensionOptions options) {
-        ServerWorldProperties serverWorldProperties = saveProperties.getMainWorldProperties();
-        ServerWorld world = new ServerWorld(
+    public void infinity$addWorld(ResourceKey<Level> key, LevelStem options) {
+        ServerLevelData serverWorldProperties = worldData.overworldData();
+        ServerLevel world = new ServerLevel(
                 ((MinecraftServer) (Object) this),
-                workerExecutor,
-                session,
+                executor,
+                storageSource,
                 serverWorldProperties,
                 key,
                 options,
-                worldGenerationProgressListenerFactory.create(saveProperties.getGameRules().getInt(GameRules.SPAWN_CHUNK_RADIUS)),
-                saveProperties.isDebugWorld(),
-                BiomeAccess.hashSeed(saveProperties.getGeneratorOptions().getSeed()),
+                progressListenerFactory.create(worldData.getGameRules().getInt(GameRules.RULE_SPAWN_CHUNK_RADIUS)),
+                worldData.isDebugWorld(),
+                BiomeManager.obfuscateSeed(worldData.worldGenOptions().seed()),
                 ImmutableList.of(),
                 false,
-                getWorld(World.OVERWORLD).getRandomSequences());
-        getWorld(World.OVERWORLD).getWorldBorder().addListener(new WorldBorderListener.WorldBorderSyncer(world.getWorldBorder()));
+                getLevel(Level.OVERWORLD).getRandomSequences());
+        getLevel(Level.OVERWORLD).getWorldBorder().addListener(new BorderChangeListener.DelegateBorderChangeListener(world.getWorldBorder()));
         infinity$worldsToAdd.put(key, world);
-        send(createTask(() -> {
-            worlds.put(key, world);
+        tell(wrapRunnable(() -> {
+            levels.put(key, world);
             infinity$worldsToAdd.clear();
             PlatformMethods.onWorldLoad(this, world);
         }));
     }
 
     @Override
-    public boolean infinity$hasToAdd(RegistryKey<World> key) {
+    public boolean infinity$hasToAdd(ResourceKey<Level> key) {
         return (infinity$worldsToAdd.containsKey(key));
     }
 
     /* Makes weather properly work in infdims. */
-    @Redirect(method="createWorlds", at=@At(value="NEW", target="(Lnet/minecraft/server/MinecraftServer;Ljava/util/concurrent/Executor;Lnet/minecraft/world/level/storage/LevelStorage$Session;Lnet/minecraft/world/level/ServerWorldProperties;Lnet/minecraft/registry/RegistryKey;Lnet/minecraft/world/dimension/DimensionOptions;Lnet/minecraft/server/WorldGenerationProgressListener;ZJLjava/util/List;ZLnet/minecraft/util/math/random/RandomSequencesState;)Lnet/minecraft/server/world/ServerWorld;"))
-    public ServerWorld create(MinecraftServer server, Executor workerExecutor, LevelStorage.Session session, ServerWorldProperties properties, RegistryKey<World> worldKey, DimensionOptions dimensionOptions, WorldGenerationProgressListener worldGenerationProgressListener, boolean debugWorld, long seed, List<SpecialSpawner> spawners, boolean shouldTickTime, RandomSequencesState randomSequencesState) {
-        ServerWorldProperties prop = (worldKey.getValue().toString().contains("infinity")) ? saveProperties.getMainWorldProperties() : properties;
-        return new ServerWorld(server, workerExecutor, session, prop, worldKey, dimensionOptions, worldGenerationProgressListener, debugWorld, seed, spawners, shouldTickTime, randomSequencesState);
+    @Redirect(method="createLevels", at=@At(value="NEW", target="(Lnet/minecraft/server/MinecraftServer;Ljava/util/concurrent/Executor;Lnet/minecraft/world/level/storage/LevelStorageSource$LevelStorageAccess;Lnet/minecraft/world/level/storage/ServerLevelData;Lnet/minecraft/resources/ResourceKey;Lnet/minecraft/world/level/dimension/LevelStem;Lnet/minecraft/server/level/progress/ChunkProgressListener;ZJLjava/util/List;ZLnet/minecraft/world/RandomSequences;)Lnet/minecraft/server/level/ServerLevel;"))
+    public ServerLevel create(MinecraftServer server, Executor workerExecutor, LevelStorageSource.LevelStorageAccess session, ServerLevelData properties, ResourceKey<Level> worldKey, LevelStem dimensionOptions, ChunkProgressListener worldGenerationProgressListener, boolean debugWorld, long seed, List<CustomSpawner> spawners, boolean shouldTickTime, RandomSequences randomSequencesState) {
+        ServerLevelData prop = (worldKey.location().toString().contains("infinity")) ? worldData.overworldData() : properties;
+        return new ServerLevel(server, workerExecutor, session, prop, worldKey, dimensionOptions, worldGenerationProgressListener, debugWorld, seed, spawners, shouldTickTime, randomSequencesState);
     }
 }

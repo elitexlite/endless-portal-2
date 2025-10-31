@@ -5,9 +5,9 @@ import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import dev.architectury.registry.registries.DeferredRegister;
 import net.lerariemann.infinity.util.var.TextData;
-import net.minecraft.registry.RegistryKeys;
-import net.minecraft.util.dynamic.CodecHolder;
-import net.minecraft.world.gen.surfacebuilder.MaterialRules;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.util.KeyDispatchDataCodec;
+import net.minecraft.world.level.levelgen.SurfaceRules;
 import net.lerariemann.infinity.mixin.core.MaterialRuleContextAccess;
 
 import java.util.*;
@@ -15,9 +15,9 @@ import java.util.*;
 import static net.lerariemann.infinity.InfinityMod.MOD_ID;
 
 public class ModMaterialConditions {
-    public record LinearCondition(double k_x, double k_y, double k_z, double min, double max, int separation) implements MaterialRules.MaterialCondition
+    public record LinearCondition(double k_x, double k_y, double k_z, double min, double max, int separation) implements SurfaceRules.ConditionSource
     {
-        public static final CodecHolder<LinearCondition> CODEC = CodecHolder.of(RecordCodecBuilder.mapCodec(instance -> instance.group(
+        public static final KeyDispatchDataCodec<LinearCondition> CODEC = KeyDispatchDataCodec.of(RecordCodecBuilder.mapCodec(instance -> instance.group(
                 (Codec.DOUBLE.fieldOf("k_x").orElse(1.0).forGetter(a -> a.k_x)),
                 (Codec.DOUBLE.fieldOf("k_y").orElse(0.0).forGetter(a -> a.k_y)),
                 (Codec.DOUBLE.fieldOf("k_z").orElse(1.0).forGetter(a -> a.k_z)),
@@ -27,13 +27,13 @@ public class ModMaterialConditions {
         ).apply(instance, LinearCondition::new)));
 
         @Override
-        public CodecHolder<? extends MaterialRules.MaterialCondition> codec() {
+        public KeyDispatchDataCodec<? extends SurfaceRules.ConditionSource> codec() {
             return CODEC;
         }
 
         @Override
-        public MaterialRules.BooleanSupplier apply(MaterialRules.MaterialRuleContext materialRuleContext) {
-            class LinearPredicate extends MaterialRules.FullLazyAbstractPredicate {
+        public SurfaceRules.Condition apply(SurfaceRules.Context materialRuleContext) {
+            class LinearPredicate extends SurfaceRules.LazyYCondition {
                 LinearPredicate() {
                     super(materialRuleContext);
                 }
@@ -41,7 +41,7 @@ public class ModMaterialConditions {
                 double scale() {
                     return Math.sqrt(k_x*k_x + k_y*k_y + k_z*k_z);
                 }
-                public boolean test() {
+                public boolean compute() {
                     int x = ((MaterialRuleContextAccess)(Object)(this.context)).getBlockX();
                     int y = ((MaterialRuleContextAccess)(Object)(this.context)).getBlockY();
                     int z = ((MaterialRuleContextAccess)(Object)(this.context)).getBlockZ();
@@ -54,20 +54,20 @@ public class ModMaterialConditions {
         }
     }
 
-    public record CheckerboardCondition(int size) implements MaterialRules.MaterialCondition
+    public record CheckerboardCondition(int size) implements SurfaceRules.ConditionSource
     {
-        public static final CodecHolder<CheckerboardCondition> CODEC = CodecHolder.of(RecordCodecBuilder.mapCodec(instance -> instance.group(
+        public static final KeyDispatchDataCodec<CheckerboardCondition> CODEC = KeyDispatchDataCodec.of(RecordCodecBuilder.mapCodec(instance -> instance.group(
                 (Codec.INT.fieldOf("size").orElse(1).forGetter(a -> a.size))
         ).apply(instance, CheckerboardCondition::new)));
 
         @Override
-        public CodecHolder<? extends MaterialRules.MaterialCondition> codec() {
+        public KeyDispatchDataCodec<? extends SurfaceRules.ConditionSource> codec() {
             return CODEC;
         }
 
         @Override
-        public MaterialRules.BooleanSupplier apply(MaterialRules.MaterialRuleContext materialRuleContext) {
-            class CheckerboardPredicate extends MaterialRules.FullLazyAbstractPredicate {
+        public SurfaceRules.Condition apply(SurfaceRules.Context materialRuleContext) {
+            class CheckerboardPredicate extends SurfaceRules.LazyYCondition {
                 CheckerboardPredicate() {
                     super(materialRuleContext);
                 }
@@ -76,7 +76,7 @@ public class ModMaterialConditions {
                     if (coord < 0) return -sign(-1-coord);
                     return ((coord / size) % 2)*2 - 1;
                 }
-                public boolean test() {
+                public boolean compute() {
                     int x = sign(((MaterialRuleContextAccess)(Object)(this.context)).getBlockX());
                     int z = sign(((MaterialRuleContextAccess)(Object)(this.context)).getBlockZ());
                     return (x > 0) ^ (z > 0);
@@ -87,9 +87,9 @@ public class ModMaterialConditions {
         }
     }
 
-    public record TextCondition(int font_size, int char_spacing, int line_spacing, int max_width, String text, TextData data) implements MaterialRules.MaterialCondition
+    public record TextCondition(int font_size, int char_spacing, int line_spacing, int max_width, String text, TextData data) implements SurfaceRules.ConditionSource
     {
-        public static final CodecHolder<TextCondition> CODEC = CodecHolder.of(RecordCodecBuilder.mapCodec(instance -> instance.group(
+        public static final KeyDispatchDataCodec<TextCondition> CODEC = KeyDispatchDataCodec.of(RecordCodecBuilder.mapCodec(instance -> instance.group(
                 (Codec.INT.fieldOf("font_size").orElse(1).forGetter(a -> a.font_size)),
                 (Codec.INT.fieldOf("char_spacing").orElse(1).forGetter(a -> a.char_spacing)),
                 (Codec.INT.fieldOf("line_spacing").orElse(1).forGetter(a -> a.line_spacing)),
@@ -106,13 +106,13 @@ public class ModMaterialConditions {
         }
 
         @Override
-        public CodecHolder<? extends MaterialRules.MaterialCondition> codec() {
+        public KeyDispatchDataCodec<? extends SurfaceRules.ConditionSource> codec() {
             return CODEC;
         }
 
         @Override
-        public MaterialRules.BooleanSupplier apply(MaterialRules.MaterialRuleContext materialRuleContext) {
-            class CheckerboardPredicate extends MaterialRules.FullLazyAbstractPredicate {
+        public SurfaceRules.Condition apply(SurfaceRules.Context materialRuleContext) {
+            class CheckerboardPredicate extends SurfaceRules.LazyYCondition {
                 final List<List<Integer>> textmap;
                 final List<List<Character>> charmap;
                 final int longest_line;
@@ -124,7 +124,7 @@ public class ModMaterialConditions {
                     longest_line = data.longest_line();
                 }
 
-                public boolean test() {
+                public boolean compute() {
                     int x = ((MaterialRuleContextAccess)(Object)(this.context)).getBlockX() / font_size;
                     int z = ((MaterialRuleContextAccess)(Object)(this.context)).getBlockZ() / font_size;
                     int factor = 8 + line_spacing;
@@ -141,7 +141,7 @@ public class ModMaterialConditions {
         }
     }
 
-    public static final DeferredRegister<MapCodec<? extends MaterialRules.MaterialCondition>> MATERIAL_CONDITIONS = DeferredRegister.create(MOD_ID, RegistryKeys.MATERIAL_CONDITION);
+    public static final DeferredRegister<MapCodec<? extends SurfaceRules.ConditionSource>> MATERIAL_CONDITIONS = DeferredRegister.create(MOD_ID, Registries.MATERIAL_CONDITION);
 
 
     public static void registerConditions() {

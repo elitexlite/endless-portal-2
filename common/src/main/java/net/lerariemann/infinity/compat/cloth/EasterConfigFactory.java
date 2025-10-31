@@ -9,12 +9,10 @@ import net.lerariemann.infinity.InfinityMod;
 import net.lerariemann.infinity.util.InfinityMethods;
 import net.lerariemann.infinity.util.core.CommonIO;
 import net.lerariemann.infinity.util.core.NbtUtils;
-import net.minecraft.nbt.NbtCompound;
-import net.minecraft.nbt.NbtElement;
-import net.minecraft.nbt.NbtString;
-import net.minecraft.nbt.NbtType;
-import net.minecraft.text.Text;
-
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.StringTag;
+import net.minecraft.nbt.Tag;
+import net.minecraft.network.chat.Component;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.stream.Stream;
@@ -23,14 +21,14 @@ import static net.lerariemann.infinity.compat.cloth.ClothConfigFactory.*;
 
 public class EasterConfigFactory {
     public static void build(ConfigBuilder builder, JsonObject infinityJson) {
-        ConfigCategory easterCategory = builder.getOrCreateCategory(Text.translatable("config.infinity.title.easter"));
+        ConfigCategory easterCategory = builder.getOrCreateCategory(Component.translatable("config.infinity.title.easter"));
         JsonArray currentConfig = infinityJson.getAsJsonArray("disabledDimensions");
         JsonArray defaultConfig = readJson(configPath()+("/.infinity-default.json")).getAsJsonObject().getAsJsonArray("disabledDimensions");
         Stream<String> sorted = InfinityMod.provider.easterizer.map.keySet().stream().sorted();
         for (String name : sorted.toList()) {
             var defaultsDisabled = isEasterEggDisabled(defaultConfig, name);
             easterCategory.addEntry(builder.entryBuilder().startBooleanToggle(
-                            Text.of(InfinityMethods.formatAsTitleCase(name)), isEasterEggDisabled(currentConfig, name))
+                            Component.nullToEmpty(InfinityMethods.formatAsTitleCase(name)), isEasterEggDisabled(currentConfig, name))
                     .setSaveConsumer(newValue -> easterSetter(name, newValue))
                     .setTooltip(easterTooltip(defaultsDisabled))
                     .setDefaultValue(defaultsDisabled).build());
@@ -38,22 +36,22 @@ public class EasterConfigFactory {
     }
 
     static void easterSetter(String name, boolean newValue) {
-        NbtCompound rootConfig = readRootConfigNbt();
+        CompoundTag rootConfig = readRootConfigNbt();
         // If a dimension should be enabled...
         if (newValue) {
             // and it is currently disabled (in the list of disabled dimensions)
-            if (NbtUtils.getList(rootConfig, "disabledDimensions", NbtElement.STRING_TYPE).contains(NbtString.of(name))) {
+            if (NbtUtils.getList(rootConfig, "disabledDimensions", Tag.TAG_STRING).contains(StringTag.valueOf(name))) {
                 // remove it from the list of disabled dimensions.
-                NbtUtils.getList(rootConfig,"disabledDimensions", NbtElement.STRING_TYPE).remove(NbtString.of(name));
+                NbtUtils.getList(rootConfig,"disabledDimensions", Tag.TAG_STRING).remove(StringTag.valueOf(name));
 
                 CommonIO.write(rootConfig, configPath(), "infinity.json");
             }
         }
         // If a dimension should be disabled...
         else {
-            if (!rootConfig.getList("disabledDimensions", 8).contains(NbtString.of(name))) {
+            if (!rootConfig.getList("disabledDimensions", 8).contains(StringTag.valueOf(name))) {
                 // remove it from the list of disabled dimensions.
-                rootConfig.getList("disabledDimensions", 8).add(NbtString.of(name));
+                rootConfig.getList("disabledDimensions", 8).add(StringTag.valueOf(name));
 
                 CommonIO.write(rootConfig, configPath(), "infinity.json");
             }
@@ -70,9 +68,9 @@ public class EasterConfigFactory {
         return !result;
     }
 
-    static Optional<Text[]> easterTooltip(boolean enabled) {
+    static Optional<Component[]> easterTooltip(boolean enabled) {
         if (!enabled)
-            return Optional.of(createTooltip("config.infinity.easter.disabled.description").toArray(new Text[0]));
+            return Optional.of(createTooltip("config.infinity.easter.disabled.description").toArray(new Component[0]));
         else return Optional.empty();
     }
 }

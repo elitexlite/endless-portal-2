@@ -1,16 +1,20 @@
 package net.lerariemann.infinity.mixin.options;
 
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.VertexBuffer;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.lerariemann.infinity.access.WorldRendererAccess;
 import net.lerariemann.infinity.options.InfinityOptions;
 import net.lerariemann.infinity.options.SkyRenderer;
 import net.lerariemann.infinity.util.InfinityMethods;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.gl.VertexBuffer;
-import net.minecraft.client.render.*;
-import net.minecraft.client.util.math.MatrixStack;
-import net.minecraft.client.world.ClientWorld;
+import net.minecraft.client.Camera;
+import net.minecraft.client.DeltaTracker;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.client.renderer.GameRenderer;
+import net.minecraft.client.renderer.LevelRenderer;
+import net.minecraft.client.renderer.LightTexture;
 import org.joml.Matrix4f;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
@@ -23,41 +27,41 @@ import org.spongepowered.asm.mixin.injection.ModifyConstant;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Environment(EnvType.CLIENT)
-@Mixin(WorldRenderer.class)
+@Mixin(LevelRenderer.class)
 public abstract class WorldRendererMixin implements WorldRendererAccess {
-    @Shadow private ClientWorld world;
+    @Shadow private ClientLevel level;
     @Final
-    @Shadow private MinecraftClient client;
-    @Shadow private VertexBuffer lightSkyBuffer;
-    @Shadow private VertexBuffer starsBuffer;
+    @Shadow private Minecraft minecraft;
+    @Shadow private VertexBuffer skyBuffer;
+    @Shadow private VertexBuffer starBuffer;
 
-    @Shadow protected abstract void renderStars();
-    @Shadow protected abstract boolean hasBlindnessOrDarkness(Camera camera);
+    @Shadow protected abstract void createStars();
+    @Shadow protected abstract boolean doesMobEffectBlockSky(Camera camera);
 
-    @Shadow public abstract void render(RenderTickCounter tickCounter, boolean renderBlockOutline, Camera camera, GameRenderer gameRenderer, LightmapTextureManager lightmapTextureManager, Matrix4f matrix4f, Matrix4f matrix4f2);
+    @Shadow public abstract void renderLevel(DeltaTracker tickCounter, boolean renderBlockOutline, Camera camera, GameRenderer gameRenderer, LightTexture lightmapTextureManager, Matrix4f matrix4f, Matrix4f matrix4f2);
 
     @Override
     public void infinity$setNeedsStars(boolean b) {
-        renderStars();
+        createStars();
     }
 
-    @Inject(method = "renderSky(Lorg/joml/Matrix4f;Lorg/joml/Matrix4f;FLnet/minecraft/client/render/Camera;ZLjava/lang/Runnable;)V",
+    @Inject(method = "renderSky",
             at=@At("HEAD"), cancellable=true)
     private void injected4(Matrix4f matrix4f, Matrix4f projectionMatrix, float tickDelta, Camera camera, boolean thickFog, Runnable fogCallback, CallbackInfo ci) {
-        if (InfinityMethods.isInfinity(world)) {
+        if (InfinityMethods.isInfinity(level)) {
             infinity$renderEntireSky(matrix4f, projectionMatrix, tickDelta, camera, thickFog, fogCallback);
             ci.cancel();
         }
     }
-    @ModifyConstant(method = "buildStarsBuffer(Lnet/minecraft/client/render/Tessellator;)Lnet/minecraft/client/render/BuiltBuffer;", constant = @Constant(intValue = 1500))
+    @ModifyConstant(method = "drawStars", constant = @Constant(intValue = 1500))
     private int injected(int constant) {
         return infinity$options().getNumStars();
     }
-    @ModifyConstant(method = "buildStarsBuffer(Lnet/minecraft/client/render/Tessellator;)Lnet/minecraft/client/render/BuiltBuffer;", constant = @Constant(floatValue = 0.15f))
+    @ModifyConstant(method = "drawStars", constant = @Constant(floatValue = 0.15f))
     private float injected2(float constant) {
         return infinity$options().getStarSizeBase();
     }
-    @ModifyConstant(method = "buildStarsBuffer(Lnet/minecraft/client/render/Tessellator;)Lnet/minecraft/client/render/BuiltBuffer;", constant = @Constant(floatValue = 0.1f))
+    @ModifyConstant(method = "drawStars", constant = @Constant(floatValue = 0.1f))
     private float injected3(float constant) {
         return infinity$options().getStarSizeModifier();
     }
@@ -65,16 +69,16 @@ public abstract class WorldRendererMixin implements WorldRendererAccess {
     @Unique
     private void infinity$renderEntireSky(Matrix4f matrix4f, Matrix4f projectionMatrix, float tickDelta, Camera camera, boolean thickFog, Runnable fogCallback) {
         fogCallback.run();
-        if (thickFog || hasBlindnessOrDarkness(camera) || SkyRenderer.testCameraCancels(camera)) return;
-        MatrixStack matrices = new MatrixStack();
-        matrices.multiplyPositionMatrix(matrix4f);
-        SkyRenderer renderer = new SkyRenderer(infinity$options(), client, world,
+        if (thickFog || doesMobEffectBlockSky(camera) || SkyRenderer.testCameraCancels(camera)) return;
+        PoseStack matrices = new PoseStack();
+        matrices.mulPose(matrix4f);
+        SkyRenderer renderer = new SkyRenderer(infinity$options(), minecraft, level,
                 matrices, tickDelta, projectionMatrix,
-                lightSkyBuffer, starsBuffer);
+                skyBuffer, starBuffer);
         renderer.render(fogCallback);
     }
     @Unique
     private InfinityOptions infinity$options() {
-        return InfinityOptions.ofClient(client);
+        return InfinityOptions.ofClient(minecraft);
     }
 }

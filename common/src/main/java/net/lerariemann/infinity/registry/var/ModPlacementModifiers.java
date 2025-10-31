@@ -3,20 +3,20 @@ package net.lerariemann.infinity.registry.var;
 import com.mojang.serialization.MapCodec;
 import dev.architectury.registry.registries.DeferredRegister;
 import dev.architectury.registry.registries.RegistrySupplier;
-import net.minecraft.registry.RegistryKeys;
-import net.minecraft.util.dynamic.Codecs;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.random.Random;
-import net.minecraft.world.gen.feature.FeaturePlacementContext;
-import net.minecraft.world.gen.placementmodifier.AbstractConditionalPlacementModifier;
-import net.minecraft.world.gen.placementmodifier.PlacementModifier;
-import net.minecraft.world.gen.placementmodifier.PlacementModifierType;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.util.ExtraCodecs;
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.level.levelgen.placement.PlacementContext;
+import net.minecraft.world.level.levelgen.placement.PlacementFilter;
+import net.minecraft.world.level.levelgen.placement.PlacementModifier;
+import net.minecraft.world.level.levelgen.placement.PlacementModifierType;
 
 import static net.lerariemann.infinity.InfinityMod.MOD_ID;
 
 public class ModPlacementModifiers {
-    public static class CenterProximityPlacementModifier extends AbstractConditionalPlacementModifier {
-        public static final MapCodec<CenterProximityPlacementModifier> MODIFIER_CODEC = (Codecs.POSITIVE_INT.fieldOf("radius")).xmap(
+    public static class CenterProximityPlacementModifier extends PlacementFilter {
+        public static final MapCodec<CenterProximityPlacementModifier> MODIFIER_CODEC = (ExtraCodecs.POSITIVE_INT.fieldOf("radius")).xmap(
                 CenterProximityPlacementModifier::new, a -> a.radius);
         private final int radius;
 
@@ -29,17 +29,17 @@ public class ModPlacementModifiers {
         }
 
         @Override
-        protected boolean shouldPlace(FeaturePlacementContext context, Random random, BlockPos pos) {
+        protected boolean shouldPlace(PlacementContext context, RandomSource random, BlockPos pos) {
             return pos.getX()*pos.getX() + pos.getY()*pos.getY() + pos.getZ()*pos.getZ() < this.radius*this.radius;
         }
 
         @Override
-        public PlacementModifierType<?> getType() {
+        public PlacementModifierType<?> type() {
             return PlacementModifierType.RARITY_FILTER;
         }
     }
 
-    public static final DeferredRegister<PlacementModifierType<?>> PLACEMENT_MODIFIER_TYPES = DeferredRegister.create(MOD_ID, RegistryKeys.PLACEMENT_MODIFIER_TYPE);
+    public static final DeferredRegister<PlacementModifierType<?>> PLACEMENT_MODIFIER_TYPES = DeferredRegister.create(MOD_ID, Registries.PLACEMENT_MODIFIER_TYPE);
     public static final RegistrySupplier<PlacementModifierType<?>> PROXIMITY = register("center_proximity",
             ModPlacementModifiers.CenterProximityPlacementModifier.MODIFIER_CODEC);
 

@@ -11,21 +11,28 @@ import net.lerariemann.infinity.fluids.neoforge.IridescenceLiquidBlockNeoforge;
 import net.lerariemann.infinity.fluids.neoforge.ModFluidsNeoforge;
 import net.lerariemann.infinity.util.InfinityMethods;
 import net.minecraft.block.*;
-import net.minecraft.component.ComponentType;
-import net.minecraft.entity.Entity;
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.fluid.FlowableFluid;
-import net.minecraft.item.Item;
-import net.minecraft.item.ItemGroup;
-import net.minecraft.network.PacketByteBuf;
-import net.minecraft.network.packet.CustomPayload;
-import net.minecraft.registry.RegistryKey;
-import net.minecraft.registry.tag.BlockTags;
-import net.minecraft.registry.tag.ItemTags;
-import net.minecraft.registry.tag.TagKey;
+import net.minecraft.core.component.DataComponentType;
+import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.MinecraftServer;
-import net.minecraft.server.network.ServerPlayerEntity;
-import net.minecraft.server.world.ServerWorld;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.tags.BlockTags;
+import net.minecraft.tags.ItemTags;
+import net.minecraft.tags.TagKey;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.CreativeModeTab;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.FireBlock;
+import net.minecraft.world.level.block.LiquidBlock;
+import net.minecraft.world.level.block.state.BlockBehaviour;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.material.FlowingFluid;
+import net.minecraft.world.level.material.MapColor;
 import net.neoforged.fml.ModLoadingContext;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.common.Tags;
@@ -42,20 +49,20 @@ import java.util.function.Supplier;
 @SuppressWarnings("unused")
 public class PlatformMethodsImpl {
 
-    public static PacketByteBuf createPacketByteBufs() {
-        return new PacketByteBuf(Unpooled.buffer());
+    public static FriendlyByteBuf createPacketByteBufs() {
+        return new FriendlyByteBuf(Unpooled.buffer());
     }
 
-    public static void sendS2CPayload(ServerPlayerEntity entity, CustomPayload payload) {
+    public static void sendS2CPayload(ServerPlayer entity, CustomPacketPayload payload) {
         PacketDistributor.sendToPlayer(entity, payload);
     }
-    public static void sendC2SPayload(CustomPayload payload) {
+    public static void sendC2SPayload(CustomPacketPayload payload) {
         PacketDistributor.sendToServer(payload);
     }
 
-    public static void onWorldLoad(Object mixin, ServerWorld world) {
+    public static void onWorldLoad(Object mixin, ServerLevel world) {
         MinecraftServer server = world.getServer();
-        server.forgeGetWorldMap().put(world.getRegistryKey(),world);
+        server.forgeGetWorldMap().put(world.dimension(),world);
         server.markWorldsDirty();
         NeoForge.EVENT_BUS.post(new LevelEvent.Load(world));
     }
@@ -63,29 +70,29 @@ public class PlatformMethodsImpl {
     /**
      * Replaced by NeoForge APIs. See {@link NeoItems}.
      */
-    public static <T extends Item> void addAfter(RegistrySupplier<T> supplier, RegistryKey<ItemGroup> group, Item item) {
+    public static <T extends Item> void addAfter(RegistrySupplier<T> supplier, ResourceKey<CreativeModeTab> group, Item item) {
     }
 
     public static boolean isInBlack(BlockState state) {
-        return state.isIn(Tags.Blocks.DYED_BLACK);
+        return state.is(Tags.Blocks.DYED_BLACK);
     }
 
     public static boolean isInWhite(BlockState state) {
-        return state.isIn(Tags.Blocks.DYED_WHITE);
+        return state.is(Tags.Blocks.DYED_WHITE);
     }
 
-    public static RegistrySupplier<? extends FlowableFluid> getIridescenceStill() {
+    public static RegistrySupplier<? extends FlowingFluid> getIridescenceStill() {
         return ModFluidsNeoforge.IRIDESCENCE_STILL;
     }
 
-    public static RegistrySupplier<? extends FlowableFluid> getIridescenceFlowing() {
+    public static RegistrySupplier<? extends FlowingFluid> getIridescenceFlowing() {
         return ModFluidsNeoforge.IRIDESCENCE_FLOWING;
     }
 
-    public static RegistrySupplier<FluidBlock> getIridBlockForReg() {
+    public static RegistrySupplier<LiquidBlock> getIridBlockForReg() {
         return ModBlocks.BLOCKS.register("iridescence", () ->
-                new IridescenceLiquidBlockNeoforge(PlatformMethods.getIridescenceStill(), AbstractBlock.Settings.copy(Blocks.WATER)
-                                .mapColor(MapColor.MAGENTA)));
+                new IridescenceLiquidBlockNeoforge(PlatformMethods.getIridescenceStill(), BlockBehaviour.Properties.ofFullCopy(Blocks.WATER)
+                                .mapColor(MapColor.COLOR_MAGENTA)));
     }
 
     public static Path getRootConfigPath() {
@@ -101,25 +108,25 @@ public class PlatformMethodsImpl {
 
     public static void registerFlammableBlock(RegistrySupplier<Block> block, int burn, int spread) {
         FireBlock fireblock = (FireBlock)Blocks.FIRE;
-        fireblock.registerFlammableBlock(block.get(), burn, spread);
+        fireblock.setFlammable(block.get(), burn, spread);
     }
 
     public static boolean acidTest(Entity entity, boolean eyes) {
-        if (entity instanceof PlayerEntity) return false;
+        if (entity instanceof Player) return false;
         if (eyes) return entity.isEyeInFluidType(FluidTypes.IRIDESCENCE_TYPE.value());
         return entity.isInFluidType(FluidTypes.IRIDESCENCE_TYPE.value());
     }
 
     public static double acidHeightTest(Entity entity) {
-        if (entity instanceof PlayerEntity) return -1;
+        if (entity instanceof Player) return -1;
         return entity.getFluidTypeHeight(FluidTypes.IRIDESCENCE_TYPE.value());
     }
 
-    public static Function<Item.Settings, ? extends StarOfLangItem> getStarOfLangConstructor() {
+    public static Function<Item.Properties, ? extends StarOfLangItem> getStarOfLangConstructor() {
         return StarOfLangItemNeoforge::new;
     }
 
-    public static Item.Settings deferredIntComponent(Supplier<ComponentType<Integer>> componentTypeSupplier, int i) {
-        return new Item.Settings().component(componentTypeSupplier, i);
+    public static Item.Properties deferredIntComponent(Supplier<DataComponentType<Integer>> componentTypeSupplier, int i) {
+        return new Item.Properties().component(componentTypeSupplier, i);
     }
 }

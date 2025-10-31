@@ -8,17 +8,21 @@ import me.shedaniel.clothconfig2.api.AbstractConfigListEntry;
 import me.shedaniel.clothconfig2.api.ConfigBuilder;
 import me.shedaniel.clothconfig2.api.ConfigCategory;
 import me.shedaniel.clothconfig2.api.ConfigEntryBuilder;
+import me.shedaniel.clothconfig2.gui.entries.BooleanListEntry;
+import me.shedaniel.clothconfig2.gui.entries.DoubleListEntry;
+import me.shedaniel.clothconfig2.gui.entries.StringListEntry;
+import me.shedaniel.clothconfig2.impl.builders.IntFieldBuilder;
 import me.shedaniel.clothconfig2.impl.builders.SubCategoryBuilder;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.lerariemann.infinity.dimensions.RandomDimensionType;
 import net.lerariemann.infinity.util.core.CommonIO;
 import net.lerariemann.infinity.util.core.NbtUtils;
-import net.minecraft.client.gui.screen.Screen;
-import net.minecraft.client.resource.language.I18n;
-import net.minecraft.nbt.NbtCompound;
-import net.minecraft.nbt.StringNbtReader;
-import net.minecraft.text.Text;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.resources.language.I18n;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.TagParser;
+import net.minecraft.network.chat.Component;
 import org.apache.commons.io.FileUtils;
 
 import java.io.File;
@@ -27,13 +31,14 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.*;
+import java.util.Map.Entry;
 import java.util.function.Consumer;
 
 import static java.nio.file.StandardCopyOption.REPLACE_EXISTING;
 import static net.lerariemann.infinity.InfinityMod.MOD_ID;
 import static net.lerariemann.infinity.InfinityMod.rootConfigPathInJar;
 import static net.lerariemann.infinity.util.InfinityMethods.formatAsTitleCase;
-import static net.minecraft.client.resource.language.I18n.hasTranslation;
+import static net.minecraft.client.resources.language.I18n.exists;
 
 public class ClothConfigFactory {
 
@@ -146,23 +151,23 @@ public class ClothConfigFactory {
     public static Screen create(Screen parent) {
         final var builder = ConfigBuilder.create()
                 .setParentScreen(parent)
-                .setTitle(Text.translatable("config.infinity.title"));
+                .setTitle(Component.translatable("config.infinity.title"));
         JsonObject infinityJson = readRootConfigJson().getAsJsonObject();
         for (var field : infinityJson.entrySet()) {
             if (field.getValue().isJsonPrimitive()) {
-                ConfigCategory category = builder.getOrCreateCategory(Text.translatable("config.infinity.title.general"));
+                ConfigCategory category = builder.getOrCreateCategory(Component.translatable("config.infinity.title.general"));
                 addElement(field, null, builder, null, category);
             }
             else if (field.getValue().isJsonObject()) {
                 for (var field2 : field.getValue().getAsJsonObject().entrySet()) {
                     if (field2.getValue().isJsonPrimitive()) {
-                        ConfigCategory category = builder.getOrCreateCategory(Text.translatable("config.infinity.title." + field.getKey()));
+                        ConfigCategory category = builder.getOrCreateCategory(Component.translatable("config.infinity.title." + field.getKey()));
                         addElement(field2, field, builder, null, category);
 
                     }
                     else {
-                        ConfigCategory category = builder.getOrCreateCategory(Text.translatable("config.infinity.title."+field.getKey()));
-                        SubCategoryBuilder subCategory = builder.entryBuilder().startSubCategory(Text.translatable("config.infinity.title."+field2.getKey()));
+                        ConfigCategory category = builder.getOrCreateCategory(Component.translatable("config.infinity.title."+field.getKey()));
+                        SubCategoryBuilder subCategory = builder.entryBuilder().startSubCategory(Component.translatable("config.infinity.title."+field2.getKey()));
 
                         for (var field3 : field2.getValue().getAsJsonObject().entrySet()) {
                             if (field3.getValue().isJsonPrimitive()) {
@@ -182,19 +187,19 @@ public class ClothConfigFactory {
     /**
      * Create a translatable text name for a config entry.
      */
-    static Text fieldName(Map.Entry<String, JsonElement> field, String category) {
+    static Component fieldName(Map.Entry<String, JsonElement> field, String category) {
         if (category.equals("general")) {
             category = "";
         }
         else category = category + ".";
-        return Text.translatableWithFallback("config."+MOD_ID + "." + category + field.getKey(), formatAsTitleCase(field.getKey()));
+        return Component.translatableWithFallback("config."+MOD_ID + "." + category + field.getKey(), formatAsTitleCase(field.getKey()));
     }
 
     /**
      * Create a translatable text tooltip for a config entry.
      */
     @Environment(EnvType.CLIENT)
-    static Text[] fieldTooltip(Map.Entry<String, JsonElement> field, String category, String nested) {
+    static Component[] fieldTooltip(Map.Entry<String, JsonElement> field, String category, String nested) {
         if (category.equals("general")) {
             category = "";
         }
@@ -203,10 +208,10 @@ public class ClothConfigFactory {
             nested += ".";
         }
         var translationKey = "config.%s.%s%s%s.description".formatted(MOD_ID, category, nested, field.getKey());
-        return createTooltip(translationKey).toArray(new Text[0]);
+        return createTooltip(translationKey).toArray(new Component[0]);
     }
 
-    public static List<Text> createTooltip(String loreKey) {
+    public static List<Component> createTooltip(String loreKey) {
         return createTooltip(loreKey, true);
     }
 
@@ -216,28 +221,28 @@ public class ClothConfigFactory {
      * Cloth Config's tooltip wrapper can sometimes cause a crash.
     */
     @Environment(EnvType.CLIENT)
-    public static List<Text> createTooltip(String loreKey, boolean translate) {
+    public static List<Component> createTooltip(String loreKey, boolean translate) {
         //Setup list to store (potentially multi-line) tooltip.
-        ArrayList<Text> lines = new ArrayList<>();
+        ArrayList<Component> lines = new ArrayList<>();
         int maxLength = 40;
         //Check if the key exists.
         if (!loreKey.isEmpty()) {
             //Translate the lore key.
-            String translatedKey = I18n.translate(loreKey);
+            String translatedKey = I18n.get(loreKey);
             //Check if the translated key exists.
-            if (hasTranslation(loreKey) || (!translate)) {
+            if (exists(loreKey) || (!translate)) {
                 //Check if custom wrapping should be used.
                 //Any tooltip longer than XX characters should be shortened.
                 while (translatedKey.length() >= maxLength) {
                     //Find how much to shorten the tooltip by.
                     int index = getIndex(translatedKey, maxLength);
                     //Add a shortened tooltip.
-                    lines.add(Text.literal(translatedKey.substring(0, index)));
+                    lines.add(Component.literal(translatedKey.substring(0, index)));
                     //Remove the shortened tooltip substring from the tooltip. Repeat.
                     translatedKey = translatedKey.substring(index);
                 }
                 //Add the final tooltip.
-                lines.add(Text.literal(translatedKey));
+                lines.add(Component.literal(translatedKey));
             }
         }
         return lines;
@@ -262,8 +267,8 @@ public class ClothConfigFactory {
      */
     static <T> Consumer<T> mapSetter(Map.Entry<String, JsonElement> field, String prevField, String prevPrevField) {
         return t -> {
-            NbtCompound rootConfig = readRootConfigNbt();
-            NbtCompound configPath = rootConfig;
+            CompoundTag rootConfig = readRootConfigNbt();
+            CompoundTag configPath = rootConfig;
             if (t != field.getValue()) {
                 if (prevField != null) {
                     configPath = NbtUtils.getCompound(rootConfig, prevField);
@@ -297,8 +302,8 @@ public class ClothConfigFactory {
      * Check a config entry's default value.
      */
     static Object getDefaultValue(Map.Entry<String, JsonElement> field, String prevField, String prevPrevField, String type) {
-        NbtCompound rootConfig = readDefaultConfig();
-        NbtCompound configPath = rootConfig;
+        CompoundTag rootConfig = readDefaultConfig();
+        CompoundTag configPath = rootConfig;
         if (prevField != null) {
             configPath = NbtUtils.getCompound(rootConfig, prevField);
         }
@@ -319,7 +324,7 @@ public class ClothConfigFactory {
         return Path.of(Platform.getConfigFolder() + "/infinity");
     }
 
-    public static NbtCompound readRootConfigNbt() {
+    public static CompoundTag readRootConfigNbt() {
         return readNbt(configPath() + "/infinity.json");
     }
 
@@ -327,7 +332,7 @@ public class ClothConfigFactory {
         return readJson(configPath() + "/infinity.json");
     }
 
-    public static NbtCompound readDefaultConfig() {
+    public static CompoundTag readDefaultConfig() {
         Path tempfile = rootConfigPathInJar.resolve("infinity.json");
         try {
             Files.copy(tempfile, Path.of(configPath() + "/.infinity-default.json"), REPLACE_EXISTING);
@@ -340,9 +345,9 @@ public class ClothConfigFactory {
     /**
      * Reads a given file and converts it to a NbtCompound.
      */
-    public static NbtCompound readNbt(String file) {
+    public static CompoundTag readNbt(String file) {
         try {
-            return StringNbtReader.parse(readConfig(file));
+            return TagParser.parseTag(readConfig(file));
         } catch (CommandSyntaxException e) {
             throw new RuntimeException(e);
         }

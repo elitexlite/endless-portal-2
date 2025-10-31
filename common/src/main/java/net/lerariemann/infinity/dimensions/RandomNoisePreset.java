@@ -28,7 +28,7 @@ public class RandomNoisePreset {
         PROVIDER = dim.PROVIDER;
         name = "generated_" +dim.numericId;
         fullname = InfinityMod.MOD_ID + ":" + name;
-        NbtCompound data = new NbtCompound();
+        CompoundTag data = new CompoundTag();
         type_alike = dim.type_alike;
         String typeshort = type_alike.substring(type_alike.lastIndexOf(":") + 1);
         if (dim.isOverworldLike()) {
@@ -57,8 +57,8 @@ public class RandomNoisePreset {
         CommonIO.write(data, dim.getStoragePath() + "/worldgen/noise_settings", name + ".json");
     }
 
-    NbtCompound noise(RandomDimension dim) {
-        NbtCompound noise = new NbtCompound();
+    CompoundTag noise(RandomDimension dim) {
+        CompoundTag noise = new CompoundTag();
         noise.putInt("height", dim.height);
         noise.putInt("min_y", dim.min_y);
         boolean rifts = PROVIDER.roll(dim.random, "rift_world_chance");
@@ -73,7 +73,7 @@ public class RandomNoisePreset {
         return noise;
     }
 
-    NbtCompound getRouter(String router) {
+    CompoundTag getRouter(String router) {
         String path = InfinityMod.utilPath + "/noise_router/" + router + ".json";
         int min = parent.min_y;
         int max = parent.height + parent.min_y;
@@ -122,7 +122,7 @@ public class RandomNoisePreset {
         return CommonIO.read(path);
     }
 
-    NbtCompound buildSurfaceRule() {
+    CompoundTag buildSurfaceRule() {
         parent.deepslate = parent.randomiseblocks ? PROVIDER.randomElement(parent.random, ConfigType.FULL_BLOCKS_WG) :
                 NbtUtils.nameToElement("minecraft:deepslate");
         int i = 0;
@@ -130,8 +130,8 @@ public class RandomNoisePreset {
             case "caves", "nether", "tangled" -> i=1;
             case "floating_islands", "end" -> i=2;
         }
-        NbtCompound res = startingRule("sequence");
-        NbtList sequence = new NbtList();
+        CompoundTag res = startingRule("sequence");
+        ListTag sequence = new ListTag();
         if (i!=2) sequence.add(CommonIO.read(InfinityMod.utilPath + "/surface_rule/bedrock_floor.json"));
         if (i==1) sequence.add(CommonIO.read(InfinityMod.utilPath + "/surface_rule/bedrock_roof.json"));
         sequence.add(getBiomes(i==0));
@@ -140,47 +140,47 @@ public class RandomNoisePreset {
         return res;
     }
 
-    void addDeepslate(NbtList base) {
+    void addDeepslate(ListTag base) {
         base.add(CommonIO.readAndAddCompound(InfinityMod.utilPath + "/surface_rule/deepslate.json", parent.deepslate));
         parent.additional_blocks.add(parent.deepslate);
     }
 
-    public static NbtCompound startingRule(String str) {
-        NbtCompound res = new NbtCompound();
+    public static CompoundTag startingRule(String str) {
+        CompoundTag res = new CompoundTag();
         res.putString("type", "minecraft:" + str);
         return res;
     }
 
-    NbtCompound getBiomes(boolean usePreliminarySurface) {
+    CompoundTag getBiomes(boolean usePreliminarySurface) {
         if (usePreliminarySurface) {
-            NbtCompound res = startingRule("condition");
+            CompoundTag res = startingRule("condition");
             res.put("if_true", startingRule("above_preliminary_surface"));
             res.put("then_run", getBiomes(false));
             return res;
         }
-        NbtCompound res = startingRule("sequence");
-        NbtList sequence = biomeSequence();
+        CompoundTag res = startingRule("sequence");
+        ListTag sequence = biomeSequence();
         res.put("sequence", sequence);
         return res;
     }
 
-    NbtCompound randomBlock(ConfigType s) {
+    CompoundTag randomBlock(ConfigType s) {
         return PROVIDER.randomElement(parent.random, s);
     }
 
-    NbtList biomeSequence() {
-        NbtList sequence = new NbtList();
+    ListTag biomeSequence() {
+        ListTag sequence = new ListTag();
         try (Stream<Path> files = walk(InfinityMod.configPath.resolve("modular"))) {
             files.forEach(p -> {
                 if (p.toString().contains("surface_rule") && p.toFile().isFile()) {
-                    NbtCompound compound = CommonIO.readSurfaceRule(p.toFile(), parent.sea_level);
-                    NbtList biomes = NbtUtils.getList(compound, "biomes", NbtElement.STRING_TYPE);
-                    NbtList biomestoadd = new NbtList();
-                    for (NbtElement b : biomes) {
-                        if (parent.vanilla_biomes.contains(b.asString())) biomestoadd.add(b);
+                    CompoundTag compound = CommonIO.readSurfaceRule(p.toFile(), parent.sea_level);
+                    ListTag biomes = NbtUtils.getList(compound, "biomes", Tag.TAG_STRING);
+                    ListTag biomestoadd = new ListTag();
+                    for (Tag b : biomes) {
+                        if (parent.vanilla_biomes.contains(b.getAsString())) biomestoadd.add(b);
                     }
                     if (!biomestoadd.isEmpty()) {
-                        NbtCompound rule = NbtUtils.getCompound(compound, "rule");
+                        CompoundTag rule = NbtUtils.getCompound(compound, "rule");
                         sequence.add(ruleWrap(biomestoadd, rule));
                     }
                 }
@@ -192,32 +192,32 @@ public class RandomNoisePreset {
             String biome = "infinity:biome_" + id;
             String root = InfinityMod.utilPath + "/surface_rule/custom/";
             boolean useRandomBlock = parent.randomiseblocks && PROVIDER.roll(parent.random, "randomise_biome_blocks");
-            NbtCompound top_block = useRandomBlock ?
+            CompoundTag top_block = useRandomBlock ?
                     randomBlock(RandomProvider.rule("forceSolidSurface") ? ConfigType.FULL_BLOCKS_WG : ConfigType.TOP_BLOCKS) :
                     NbtUtils.nameToElement(parent.getDefaultBlock("minecraft:grass_block"));
             parent.top_blocks.put(biome, top_block);
-            NbtCompound block_underwater = useRandomBlock ? randomBlock(ConfigType.FULL_BLOCKS_WG) :
+            CompoundTag block_underwater = useRandomBlock ? randomBlock(ConfigType.FULL_BLOCKS_WG) :
                     NbtUtils.nameToElement(parent.getDefaultBlock("minecraft:dirt"));
             parent.underwater.put(biome, block_underwater);
-            NbtCompound beach = useRandomBlock ? randomBlock(ConfigType.FULL_BLOCKS_WG) : top_block;
-            NbtCompound rule1 = CommonIO.readAndFormat(root + "ceiling.json",
+            CompoundTag beach = useRandomBlock ? randomBlock(ConfigType.FULL_BLOCKS_WG) : top_block;
+            CompoundTag rule1 = CommonIO.readAndFormat(root + "ceiling.json",
                     CommonIO.compoundToString(parent.deepslate, 5), CommonIO.compoundToString(parent.default_block, 4));
-            NbtCompound rule2 = CommonIO.readAndFormat(root + "grass.json",
+            CompoundTag rule2 = CommonIO.readAndFormat(root + "grass.json",
                     parent.sea_level - 1, parent.sea_level, CommonIO.compoundToString(beach, 10),
                     CommonIO.compoundToString(top_block, 8), CommonIO.compoundToString(block_underwater, 5));
-            NbtCompound rule3 = CommonIO.readAndFormat(root + "dirt.json",
+            CompoundTag rule3 = CommonIO.readAndFormat(root + "dirt.json",
                     CommonIO.compoundToString(block_underwater, 7));
-            NbtCompound rule4 = CommonIO.readAndFormat(root + "final.json",
+            CompoundTag rule4 = CommonIO.readAndFormat(root + "final.json",
                     CommonIO.compoundToString(parent.deepslate, 5), CommonIO.compoundToString(parent.default_block, 4));
-            NbtCompound rule = startingRule("sequence");
-            NbtList sq = new NbtList();
+            CompoundTag rule = startingRule("sequence");
+            ListTag sq = new ListTag();
             sq.add(rule1);
             sq.add(rule2);
             sq.add(rule3);
             sq.add(rule4);
             rule.put("sequence", sq);
-            NbtList biomestoadd = new NbtList();
-            biomestoadd.add(NbtString.of(biome));
+            ListTag biomestoadd = new ListTag();
+            biomestoadd.add(StringTag.valueOf(biome));
             sequence.add(ruleWrap(biomestoadd, rule));
         }
         sequence.add(NbtUtils.getCompound(CommonIO.readAndFormat(
@@ -238,9 +238,9 @@ public class RandomNoisePreset {
         };
     }
 
-    NbtCompound ruleWrap(NbtList biomes, NbtCompound rule) {
-        NbtCompound res = startingRule("condition");
-        NbtCompound if_true = startingRule("biome");
+    CompoundTag ruleWrap(ListTag biomes, CompoundTag rule) {
+        CompoundTag res = startingRule("condition");
+        CompoundTag if_true = startingRule("biome");
         if_true.put("biome_is", biomes);
         res.put("if_true", if_true);
         res.put("then_run", rule);

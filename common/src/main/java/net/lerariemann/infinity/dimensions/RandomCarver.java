@@ -3,10 +3,9 @@ package net.lerariemann.infinity.dimensions;
 import net.lerariemann.infinity.InfinityMod;
 import net.lerariemann.infinity.util.core.CommonIO;
 import net.lerariemann.infinity.util.core.NbtUtils;
-import net.minecraft.nbt.NbtCompound;
-import net.minecraft.nbt.NbtList;
-import net.minecraft.nbt.NbtString;
-
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.StringTag;
 import java.util.Random;
 
 public class RandomCarver {
@@ -21,11 +20,11 @@ public class RandomCarver {
         name = s + "_" + b.id;
         fullname = InfinityMod.MOD_ID + ":" + name;
         random = b.random;
-        NbtCompound res = new NbtCompound();
+        CompoundTag res = new CompoundTag();
         res.putString("type", "minecraft:" + s);
-        NbtCompound config = new NbtCompound();
+        CompoundTag config = new CompoundTag();
         config.putFloat("probability", (float)Math.min(1.0, random.nextExponential()*(cave ? 0.1 : 0.02)));
-        NbtCompound lava_level = new NbtCompound();
+        CompoundTag lava_level = new CompoundTag();
         lava_level.putInt("above_bottom", 0);
         config.put("lava_level", lava_level);
         config.put("y", y());
@@ -39,7 +38,7 @@ public class RandomCarver {
         else {
             putScale(config, "yScale", 3.0f);
             config.put("vertical_rotation", NbtUtils.randomFloatProvider(random, -1.0f, 1.0f));
-            NbtCompound shape = new NbtCompound();
+            CompoundTag shape = new CompoundTag();
             putScale(shape, "distance_factor", 2.0f);
             putScale(shape, "thickness", 3.0f);
             putScale(shape, "horizontal_radius_factor", 2.0f);
@@ -52,21 +51,21 @@ public class RandomCarver {
         CommonIO.write(res, parent.parent.getStoragePath() + "/worldgen/configured_carver", name + ".json");
     }
 
-    void putScale(NbtCompound config, String key, float bound) {
+    void putScale(CompoundTag config, String key, float bound) {
         config.put(key, NbtUtils.randomFloatProvider(random, 1/bound, bound));
     }
 
-    NbtCompound y() {
+    CompoundTag y() {
         int min_y = parent.parent.min_y;
         return NbtUtils.randomHeightProvider(random, min_y, min_y + parent.parent.height, true, false);
     }
 
-    NbtList replaceable() {
-        NbtList res = new NbtList();
+    ListTag replaceable() {
+        ListTag res = new ListTag();
         res.add(parent.parent.default_block.get("Name"));
-        for (NbtCompound a : parent.parent.additional_blocks) res.add(a.get("Name"));
+        for (CompoundTag a : parent.parent.additional_blocks) res.add(a.get("Name"));
         res.add(parent.parent.default_fluid.get("Name"));
-        res.add(NbtString.of(NbtUtils.getString(parent.parent.underwater.get(parent.fullname), "Name")));
+        res.add(StringTag.valueOf(NbtUtils.getString(parent.parent.underwater.get(parent.fullname), "Name")));
         return res;
     }
 }

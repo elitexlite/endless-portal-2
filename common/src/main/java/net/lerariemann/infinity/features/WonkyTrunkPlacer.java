@@ -4,30 +4,29 @@ import com.google.common.collect.ImmutableList;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import net.lerariemann.infinity.registry.core.ModFeatures;
-import net.minecraft.block.BlockState;
-import net.minecraft.state.property.Properties;
-import net.minecraft.util.dynamic.Codecs;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.Direction;
-import net.minecraft.util.math.random.Random;
-import net.minecraft.world.TestableWorld;
-import net.minecraft.world.gen.feature.TreeFeatureConfig;
-import net.minecraft.world.gen.foliage.FoliagePlacer;
-import net.minecraft.world.gen.trunk.TrunkPlacer;
-import net.minecraft.world.gen.trunk.TrunkPlacerType;
-
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.util.ExtraCodecs;
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.level.LevelSimulatedReader;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.level.levelgen.feature.configurations.TreeConfiguration;
+import net.minecraft.world.level.levelgen.feature.foliageplacers.FoliagePlacer;
+import net.minecraft.world.level.levelgen.feature.trunkplacers.TrunkPlacer;
+import net.minecraft.world.level.levelgen.feature.trunkplacers.TrunkPlacerType;
 import java.util.List;
 import java.util.function.BiConsumer;
 import java.util.function.Function;
 
 public class WonkyTrunkPlacer extends TrunkPlacer {
     public static final MapCodec<WonkyTrunkPlacer> CODEC = RecordCodecBuilder.mapCodec(
-            instance -> fillTrunkPlacerFields(instance)
+            instance -> trunkPlacerParts(instance)
                     .and(
                             instance.group(
-                                    Codecs.POSITIVE_FLOAT.optionalFieldOf("weight_up", 1f).forGetter(a -> a.weightUp),
-                                    Codecs.POSITIVE_FLOAT.optionalFieldOf("weight_down", 0.1f).forGetter(a -> a.weightDown),
-                                    Codecs.POSITIVE_FLOAT.optionalFieldOf("weight_side", 0.5f).forGetter(a -> a.weightSide)
+                                    ExtraCodecs.POSITIVE_FLOAT.optionalFieldOf("weight_up", 1f).forGetter(a -> a.weightUp),
+                                    ExtraCodecs.POSITIVE_FLOAT.optionalFieldOf("weight_down", 0.1f).forGetter(a -> a.weightDown),
+                                    ExtraCodecs.POSITIVE_FLOAT.optionalFieldOf("weight_side", 0.5f).forGetter(a -> a.weightSide)
                             )
                     )
                     .apply(instance, WonkyTrunkPlacer::new));
@@ -45,15 +44,15 @@ public class WonkyTrunkPlacer extends TrunkPlacer {
     }
 
     @Override
-    protected TrunkPlacerType<?> getType() {
+    protected TrunkPlacerType<?> type() {
         return ModFeatures.WONKY_TRUNK.get();
     }
 
     @Override
-    public List<FoliagePlacer.TreeNode> generate(TestableWorld world, BiConsumer<BlockPos, BlockState> replacer, Random random, int height, BlockPos startPos, TreeFeatureConfig config) {
-        setToDirt(world, replacer, random, startPos.down(), config);
+    public List<FoliagePlacer.FoliageAttachment> placeTrunk(LevelSimulatedReader world, BiConsumer<BlockPos, BlockState> replacer, RandomSource random, int height, BlockPos startPos, TreeConfiguration config) {
+        setDirtAt(world, replacer, random, startPos.below(), config);
         BlockPos curr = startPos;
-        this.getAndSetState(world, replacer, random, startPos, config);
+        this.placeLog(world, replacer, random, startPos, config);
         for (int i = 0; i < height; i++) {
             double d = random.nextDouble() * (weightUp + weightDown + weightSide);
             Direction dir;
@@ -67,33 +66,33 @@ public class WonkyTrunkPlacer extends TrunkPlacer {
                     default -> Direction.SOUTH;
                 };
             }
-            if (!this.canReplace(world, curr.offset(dir))) dir = Direction.UP;
-            curr = curr.offset(dir);
+            if (!this.validTreePos(world, curr.relative(dir))) dir = Direction.UP;
+            curr = curr.relative(dir);
             currentDir = dir;
-            this.getAndSetState(world, replacer, random, curr, config);
+            this.placeLog(world, replacer, random, curr, config);
         }
-        return ImmutableList.of(new FoliagePlacer.TreeNode(curr, 0, false));
+        return ImmutableList.of(new FoliagePlacer.FoliageAttachment(curr, 0, false));
     }
 
     @Override
 
 
-    protected boolean getAndSetState(
-            TestableWorld world,
+    protected boolean placeLog(
+            LevelSimulatedReader world,
             BiConsumer<BlockPos, BlockState> replacer,
-            Random random,
+            RandomSource random,
             BlockPos pos,
-            TreeFeatureConfig config,
+            TreeConfiguration config,
             Function<BlockState, BlockState> function
     ) {
-        if (this.canReplace(world, pos)) {
-            BlockState bs = function.apply(config.trunkProvider.get(random, pos));
+        if (this.validTreePos(world, pos)) {
+            BlockState bs = function.apply(config.trunkProvider.getState(random, pos));
             Direction.Axis axis = currentDir.getAxis();
-            if (bs.contains(Properties.AXIS)) bs = bs.with(Properties.AXIS, axis);
-            if (bs.contains(Properties.HORIZONTAL_AXIS) && axis.isHorizontal()) bs = bs.with(Properties.HORIZONTAL_AXIS, axis);
-            if (bs.contains(Properties.FACING)) bs = bs.with(Properties.FACING, currentDir);
-            if (bs.contains(Properties.HORIZONTAL_FACING) && axis.isHorizontal()) bs = bs.with(Properties.HORIZONTAL_FACING, currentDir);
-            if (bs.contains(Properties.HOPPER_FACING) && currentDir != Direction.UP) bs = bs.with(Properties.HOPPER_FACING, currentDir);
+            if (bs.hasProperty(BlockStateProperties.AXIS)) bs = bs.setValue(BlockStateProperties.AXIS, axis);
+            if (bs.hasProperty(BlockStateProperties.HORIZONTAL_AXIS) && axis.isHorizontal()) bs = bs.setValue(BlockStateProperties.HORIZONTAL_AXIS, axis);
+            if (bs.hasProperty(BlockStateProperties.FACING)) bs = bs.setValue(BlockStateProperties.FACING, currentDir);
+            if (bs.hasProperty(BlockStateProperties.HORIZONTAL_FACING) && axis.isHorizontal()) bs = bs.setValue(BlockStateProperties.HORIZONTAL_FACING, currentDir);
+            if (bs.hasProperty(BlockStateProperties.FACING_HOPPER) && currentDir != Direction.UP) bs = bs.setValue(BlockStateProperties.FACING_HOPPER, currentDir);
             replacer.accept(pos, bs);
             return true;
         } else {

@@ -1,31 +1,31 @@
 package net.lerariemann.infinity.features;
 
 import com.mojang.serialization.Codec;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.MathHelper;
-import net.minecraft.util.math.random.Random;
-import net.minecraft.world.StructureWorldAccess;
-import net.minecraft.world.gen.feature.Feature;
-import net.minecraft.world.gen.feature.SingleStateFeatureConfig;
-import net.minecraft.world.gen.feature.util.FeatureContext;
+import net.minecraft.core.BlockPos;
+import net.minecraft.util.Mth;
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.level.WorldGenLevel;
+import net.minecraft.world.level.levelgen.feature.Feature;
+import net.minecraft.world.level.levelgen.feature.FeaturePlaceContext;
+import net.minecraft.world.level.levelgen.feature.configurations.BlockStateConfiguration;
 
-public class RandomEndIslandFeature extends Feature<SingleStateFeatureConfig> {
-    public RandomEndIslandFeature(Codec<SingleStateFeatureConfig> codec) {
+public class RandomEndIslandFeature extends Feature<BlockStateConfiguration> {
+    public RandomEndIslandFeature(Codec<BlockStateConfiguration> codec) {
         super(codec);
     }
 
     @Override
-    public boolean generate(FeatureContext<SingleStateFeatureConfig> context) {
-        StructureWorldAccess structureWorldAccess = context.getWorld();
-        Random random = context.getRandom();
-        BlockPos blockPos = context.getOrigin();
+    public boolean place(FeaturePlaceContext<BlockStateConfiguration> context) {
+        WorldGenLevel structureWorldAccess = context.level();
+        RandomSource random = context.random();
+        BlockPos blockPos = context.origin();
         float f = (float)random.nextInt(3) + 4.0f;
         int i = 0;
         while (f > 0.5f) {
-            for (int j = MathHelper.floor(-f); j <= MathHelper.ceil(f); ++j) {
-                for (int k = MathHelper.floor(-f); k <= MathHelper.ceil(f); ++k) {
+            for (int j = Mth.floor(-f); j <= Mth.ceil(f); ++j) {
+                for (int k = Mth.floor(-f); k <= Mth.ceil(f); ++k) {
                     if (!((float)(j * j + k * k) <= (f + 1.0f) * (f + 1.0f))) continue;
-                    this.setBlockState(structureWorldAccess, blockPos.add(j, i, k), context.getConfig().state);
+                    this.setBlock(structureWorldAccess, blockPos.offset(j, i, k), context.config().state);
                 }
             }
             f -= (float)random.nextInt(2) + 0.5f;

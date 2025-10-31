@@ -4,51 +4,53 @@ import net.lerariemann.infinity.item.F4Item;
 import net.lerariemann.infinity.registry.core.ModComponentTypes;
 import net.lerariemann.infinity.registry.core.ModItemFunctions;
 import net.lerariemann.infinity.registry.core.ModItems;
-import net.minecraft.component.ComponentMap;
-import net.minecraft.item.ItemStack;
-import net.minecraft.item.Items;
-import net.minecraft.recipe.RecipeSerializer;
-import net.minecraft.recipe.SpecialCraftingRecipe;
-import net.minecraft.recipe.book.CraftingRecipeCategory;
-import net.minecraft.recipe.input.CraftingRecipeInput;
-import net.minecraft.registry.RegistryWrapper;
-import net.minecraft.util.collection.DefaultedList;
-import net.minecraft.world.World;
+import net.minecraft.core.HolderLookup;
+import net.minecraft.core.NonNullList;
+import net.minecraft.core.component.DataComponentMap;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.crafting.CraftingBookCategory;
+import net.minecraft.world.item.crafting.CraftingInput;
+import net.minecraft.world.item.crafting.CustomRecipe;
+import net.minecraft.world.item.crafting.RecipeSerializer;
+import net.minecraft.world.level.Level;
 
-public class F4RechargingRecipe extends SpecialCraftingRecipe {
-    public F4RechargingRecipe(CraftingRecipeCategory craftingRecipeCategory) {
+public class F4RechargingRecipe extends CustomRecipe {
+    public F4RechargingRecipe(CraftingBookCategory craftingRecipeCategory) {
         super(craftingRecipeCategory);
     }
 
-    public boolean matches(CraftingRecipeInput craftingRecipeInput, World world) {
+    @Override
+    public boolean matches(CraftingInput craftingRecipeInput, Level world) {
         boolean foundF4 = false;
-        for (int k = 0; k < craftingRecipeInput.getSize(); k++) {
-            ItemStack itemStack = craftingRecipeInput.getStackInSlot(k);
-            if (itemStack.isOf(ModItems.F4.get())) {
+        for (int k = 0; k < craftingRecipeInput.size(); k++) {
+            ItemStack itemStack = craftingRecipeInput.getItem(k);
+            if (itemStack.is(ModItems.F4.get())) {
                 if (foundF4) return false;
                 foundF4 = true;
             }
-            else if (!itemStack.isOf(Items.OBSIDIAN)) return false;
+            else if (!itemStack.is(Items.OBSIDIAN)) return false;
         }
         return foundF4;
     }
 
-    public ItemStack craft(CraftingRecipeInput craftingRecipeInput, RegistryWrapper.WrapperLookup wrapperLookup) {
+    @Override
+    public ItemStack assemble(CraftingInput craftingRecipeInput, HolderLookup.Provider wrapperLookup) {
         ItemStack f4 = null;
         int i = 0;
-        for (int k = 0; k < craftingRecipeInput.getSize(); k++) {
-            ItemStack itemStack = craftingRecipeInput.getStackInSlot(k);
-            if (itemStack.isOf(ModItems.F4.get())) f4 = itemStack;
+        for (int k = 0; k < craftingRecipeInput.size(); k++) {
+            ItemStack itemStack = craftingRecipeInput.getItem(k);
+            if (itemStack.is(ModItems.F4.get())) f4 = itemStack;
             else if (!itemStack.isEmpty()) i++;
         }
         assert f4 != null;
         int charge = F4Item.getCharge(f4);
         if (i == 0) {
-            if (charge > 0) return Items.OBSIDIAN.getDefaultStack().copyWithCount(Math.min(charge, 64)); //"removing obsidian" recipe
+            if (charge > 0) return Items.OBSIDIAN.getDefaultInstance().copyWithCount(Math.min(charge, 64)); //"removing obsidian" recipe
         }
         ItemStack result = f4.copyWithCount(1);
-        result.applyComponentsFrom(ComponentMap.builder() //"adding obsidian" recipe
-                .add(ModComponentTypes.CHARGE.get(), charge + i)
+        result.applyComponents(DataComponentMap.builder() //"adding obsidian" recipe
+                .set(ModComponentTypes.CHARGE.get(), charge + i)
                 .build());
         if (charge + i == 0) { //"clearing data" recipe
             result.remove(ModComponentTypes.DESTINATION.get());
@@ -58,13 +60,13 @@ public class F4RechargingRecipe extends SpecialCraftingRecipe {
     }
 
     @Override
-    public DefaultedList<ItemStack> getRemainder(CraftingRecipeInput craftingRecipeInput) {
-        DefaultedList<ItemStack> defaultedList = DefaultedList.ofSize(craftingRecipeInput.getSize(), ItemStack.EMPTY);
+    public NonNullList<ItemStack> getRemainingItems(CraftingInput craftingRecipeInput) {
+        NonNullList<ItemStack> defaultedList = NonNullList.withSize(craftingRecipeInput.size(), ItemStack.EMPTY);
         ItemStack f4 = null;
         int f4pos = 0;
         for (int i = 0; i < defaultedList.size(); i++) {
-            ItemStack itemStack = craftingRecipeInput.getStackInSlot(i);
-            if (itemStack.isOf(ModItems.F4.get())) {
+            ItemStack itemStack = craftingRecipeInput.getItem(i);
+            if (itemStack.is(ModItems.F4.get())) {
                 f4 = itemStack;
                 f4pos = i;
             }
@@ -75,15 +77,15 @@ public class F4RechargingRecipe extends SpecialCraftingRecipe {
         if (charge == 0) return defaultedList; //"clearing data" recipe
         charge = Math.max(charge - 64, 0);
         ItemStack result = f4.copyWithCount(1);
-        result.applyComponentsFrom(ComponentMap.builder()
-                .add(ModComponentTypes.CHARGE.get(), charge)
+        result.applyComponents(DataComponentMap.builder()
+                .set(ModComponentTypes.CHARGE.get(), charge)
                 .build());
         defaultedList.set(f4pos, result);//"adding obsidian" recipe
         return defaultedList;
     }
 
     @Override
-    public boolean fits(int width, int height) {
+    public boolean canCraftInDimensions(int width, int height) {
         return width*height >= 2;
     }
 

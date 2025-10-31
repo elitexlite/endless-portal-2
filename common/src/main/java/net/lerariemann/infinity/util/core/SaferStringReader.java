@@ -2,22 +2,22 @@ package net.lerariemann.infinity.util.core;
 
 import com.mojang.brigadier.StringReader;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
-import net.minecraft.nbt.NbtCompound;
-import net.minecraft.nbt.StringNbtReader;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.TagParser;
 
 public class SaferStringReader extends StringReader {
     public SaferStringReader(String string) {
         super(string);
     }
 
-    public static NbtCompound parse(String string) throws CommandSyntaxException {
+    public static CompoundTag parse(String string) throws CommandSyntaxException {
         SaferStringReader readerInner = new SaferStringReader(string);
-        StringNbtReader reader = new StringNbtReader(readerInner);
+        TagParser reader = new TagParser(readerInner);
 
-        NbtCompound nbtCompound = reader.parseCompound();
+        CompoundTag nbtCompound = reader.readStruct();
         readerInner.skipWhitespace();
         if (readerInner.canRead()) {
-            throw StringNbtReader.TRAILING.createWithContext(readerInner);
+            throw TagParser.ERROR_TRAILING_DATA.createWithContext(readerInner);
         } else {
             return nbtCompound;
         }

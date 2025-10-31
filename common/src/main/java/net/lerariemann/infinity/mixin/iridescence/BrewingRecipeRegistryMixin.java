@@ -1,13 +1,13 @@
 package net.lerariemann.infinity.mixin.iridescence;
 
 import net.lerariemann.infinity.registry.core.ModItems;
-import net.minecraft.component.DataComponentTypes;
-import net.minecraft.component.type.PotionContentsComponent;
-import net.minecraft.item.ItemStack;
-import net.minecraft.potion.Potion;
-import net.minecraft.recipe.BrewingRecipeRegistry;
-import net.minecraft.registry.entry.RegistryEntry;
-import net.minecraft.util.Identifier;
+import net.minecraft.core.Holder;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.alchemy.Potion;
+import net.minecraft.world.item.alchemy.PotionBrewing;
+import net.minecraft.world.item.alchemy.PotionContents;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
@@ -15,27 +15,27 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 import java.util.Optional;
 
-@Mixin(BrewingRecipeRegistry.class)
+@Mixin(PotionBrewing.class)
 public class BrewingRecipeRegistryMixin {
-    @Inject(method = "isValidIngredient", at = @At("RETURN"), cancellable = true)
-    void inj(ItemStack stack, CallbackInfoReturnable<Boolean> cir) {
-        cir.setReturnValue(cir.getReturnValue() || stack.isOf(ModItems.CHROMATIC_MATTER.get()));
+    @Inject(method = "isIngredient", at = @At("RETURN"), cancellable = true)
+    void chromaticMatterIsIngredient(ItemStack stack, CallbackInfoReturnable<Boolean> cir) {
+        cir.setReturnValue(cir.getReturnValue() || stack.is(ModItems.CHROMATIC_MATTER.get()));
     }
 
-    @Inject(method="hasPotionRecipe", at = @At("RETURN"), cancellable = true)
-    void inj(ItemStack input, ItemStack ingredient, CallbackInfoReturnable<Boolean> cir) {
-        if (ingredient.isOf(ModItems.CHROMATIC_MATTER.get())) {
-            Optional<RegistryEntry<Potion>> optional = input.getOrDefault(DataComponentTypes.POTION_CONTENTS, PotionContentsComponent.DEFAULT).potion();
-            if (optional.isPresent() && optional.get().matchesId(Identifier.ofVanilla("awkward"))) cir.setReturnValue(true);
+    @Inject(method="hasMix", at = @At("RETURN"), cancellable = true)
+    void addChromaticPotionRecipe(ItemStack input, ItemStack ingredient, CallbackInfoReturnable<Boolean> cir) {
+        if (ingredient.is(ModItems.CHROMATIC_MATTER.get())) {
+            Optional<Holder<Potion>> optional = input.getOrDefault(DataComponents.POTION_CONTENTS, PotionContents.EMPTY).potion();
+            if (optional.isPresent() && optional.get().is(ResourceLocation.withDefaultNamespace("awkward"))) cir.setReturnValue(true);
         }
     }
 
-    @Inject(method = "craft", at = @At("HEAD"), cancellable = true)
-    void inj2(ItemStack ingredient, ItemStack input, CallbackInfoReturnable<ItemStack> cir) {
-        if (!input.isEmpty() && ingredient.isOf(ModItems.CHROMATIC_MATTER.get())) {
-            Optional<RegistryEntry<Potion>> optional = input.getOrDefault(DataComponentTypes.POTION_CONTENTS, PotionContentsComponent.DEFAULT).potion();
-            if (optional.isPresent() && optional.get().matchesId(Identifier.ofVanilla("awkward")))
-                cir.setReturnValue(ModItems.CHROMATIC_POTION.get().getDefaultStack());
+    @Inject(method = "mix", at = @At("HEAD"), cancellable = true)
+    void mixChromaticPotion(ItemStack ingredient, ItemStack input, CallbackInfoReturnable<ItemStack> cir) {
+        if (!input.isEmpty() && ingredient.is(ModItems.CHROMATIC_MATTER.get())) {
+            Optional<Holder<Potion>> optional = input.getOrDefault(DataComponents.POTION_CONTENTS, PotionContents.EMPTY).potion();
+            if (optional.isPresent() && optional.get().is(ResourceLocation.withDefaultNamespace("awkward")))
+                cir.setReturnValue(ModItems.CHROMATIC_POTION.get().getDefaultInstance());
         }
     }
 }

@@ -1,10 +1,11 @@
 package net.lerariemann.infinity.registry.var;
 
-import net.minecraft.block.Block;
-import net.minecraft.item.Item;
-import net.minecraft.registry.tag.TagKey;
-
 import static net.lerariemann.infinity.util.PlatformMethods.createItemTag;
+
+import net.minecraft.tags.TagKey;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.level.block.Block;
+
 import static net.lerariemann.infinity.util.PlatformMethods.createBlockTag;
 
 public class ModTags {

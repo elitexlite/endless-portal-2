@@ -5,10 +5,9 @@ import net.lerariemann.infinity.dimensions.features.Placement;
 import net.lerariemann.infinity.dimensions.features.RandomisedFeature;
 import net.lerariemann.infinity.util.core.ConfigType;
 import net.lerariemann.infinity.util.core.NbtUtils;
-import net.minecraft.nbt.NbtCompound;
-import net.minecraft.nbt.NbtList;
-import net.minecraft.nbt.NbtString;
-
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.StringTag;
 import java.util.Arrays;
 
 import static net.lerariemann.infinity.dimensions.features.Placement.matchingBlocks;
@@ -24,9 +23,9 @@ public class RandomTree extends RandomisedFeature {
         savePlacement();
     }
 
-    public NbtList placement() {
+    public ListTag placement() {
         Placement res = new Placement();
-        NbtCompound predicate = matchingBlocks(NbtUtils.getString(parent.surface_block, "Name"));
+        CompoundTag predicate = matchingBlocks(NbtUtils.getString(parent.surface_block, "Name"));
         predicate.put("offset", offsetToNbt(Arrays.asList(0, -1, 0)));
         res.addCountEveryLayer(1);
         res.addWaterDepthFilter((int) Math.floor(random.nextExponential()*4));
@@ -34,8 +33,8 @@ public class RandomTree extends RandomisedFeature {
         return res.data;
     }
 
-    public NbtCompound feature() {
-        NbtCompound config = new NbtCompound();
+    public CompoundTag feature() {
+        CompoundTag config = new CompoundTag();
         addRandomBlockProvider(config, "dirt_provider", ConfigType.FULL_BLOCKS);
         addRandomBlockProvider(config, "trunk_provider", ConfigType.FULL_BLOCKS_WG);
         addRandomBlockProvider(config, "foliage_provider", ConfigType.FULL_BLOCKS_WG);
@@ -49,18 +48,18 @@ public class RandomTree extends RandomisedFeature {
         return feature(config);
     }
 
-    NbtCompound rootPlacer() {
-        NbtCompound res = new NbtCompound();
+    CompoundTag rootPlacer() {
+        CompoundTag res = new CompoundTag();
         res.putString("type", "mangrove_root_placer");
         addRandomBlockProvider(res, "root_provider", ConfigType.FULL_BLOCKS);
         res.put("trunk_offset_y", NbtUtils.randomIntProvider(random, 10, true));
         if (random.nextBoolean()) {
-            NbtCompound above = new NbtCompound();
+            CompoundTag above = new CompoundTag();
             addRandomBlockProvider(above, "above_root_provider", ConfigType.BLOCKS_FEATURES);
             above.putFloat("above_root_placement_chance", random.nextFloat());
             res.put("above_root_placement", above);
         }
-        NbtCompound mangrove = new NbtCompound();
+        CompoundTag mangrove = new CompoundTag();
         mangrove.putInt("max_root_width", 1 + random.nextInt(ishuge ? 12 : 4));
         mangrove.putInt("max_root_length", 1 + random.nextInt(ishuge ? 64 : 8));
         mangrove.putFloat("random_skew_chance", random.nextFloat());
@@ -71,8 +70,8 @@ public class RandomTree extends RandomisedFeature {
         return res;
     }
 
-    NbtCompound trunkPlacer() {
-        NbtCompound res = new NbtCompound();
+    CompoundTag trunkPlacer() {
+        CompoundTag res = new CompoundTag();
         res.putInt("base_height", random.nextInt(ishuge ? 32 : 8));
         res.putInt("height_rand_a", random.nextInt(ishuge ? 24 : 4));
         res.putInt("height_rand_b", random.nextInt(ishuge ? 24 : 4));
@@ -92,7 +91,7 @@ public class RandomTree extends RandomisedFeature {
             case "cherry_trunk_placer" -> {
                 addRandomIntProvider(res, "branch_count", 1, 3);
                 addRandomIntProvider(res, "branch_horizontal_length", 2, 16);
-                NbtCompound branch_start_offset_from_top = new NbtCompound();
+                CompoundTag branch_start_offset_from_top = new CompoundTag();
                 int a = random.nextInt(-16, 0);
                 int b = random.nextInt(-16, 0);
                 if (a==b) {
@@ -115,8 +114,8 @@ public class RandomTree extends RandomisedFeature {
         return res;
     }
 
-    NbtCompound foliagePlacer() {
-        NbtCompound res = new NbtCompound();
+    CompoundTag foliagePlacer() {
+        CompoundTag res = new CompoundTag();
         addRandomIntProvider(res, "radius", 1, ishuge ? 15 : 5);
         addRandomIntProvider(res, "offset", 1, ishuge ? 10 : 3);
         String type = PROVIDER.randomName(random, ConfigType.FOLIAGE_PLACERS);
@@ -141,8 +140,8 @@ public class RandomTree extends RandomisedFeature {
         return res;
     }
 
-    NbtCompound minimum_size() {
-        NbtCompound res = new NbtCompound();
+    CompoundTag minimum_size() {
+        CompoundTag res = new CompoundTag();
         if (random.nextBoolean()) res.putFloat("min_clipped_height", Math.min(80.0f, (float) random.nextExponential()*3));
         boolean i = random.nextBoolean();
         if (i) {
@@ -159,11 +158,11 @@ public class RandomTree extends RandomisedFeature {
         return res;
     }
 
-    NbtList decorators() {
-        NbtList res = new NbtList();
+    ListTag decorators() {
+        ListTag res = new ListTag();
         int num = (int) Math.floor(random.nextExponential());
         for (int i = 0; i < num; i+=1) {
-            NbtCompound dec = new NbtCompound();
+            CompoundTag dec = new CompoundTag();
             String type = PROVIDER.randomName(random, ConfigType.TREE_DECORATORS);
             dec.putString("type", type);
             switch(type) {
@@ -175,17 +174,17 @@ public class RandomTree extends RandomisedFeature {
                     dec.putInt("exclusion_radius_y", Math.min((int) Math.floor(random.nextExponential()*2), 16));
                     dec.putInt("required_empty_blocks", 1 + Math.min((int) Math.floor(random.nextExponential()*2), 15));
                     addRandomBlockProvider(dec, "block_provider", ConfigType.BLOCKS_FEATURES);
-                    NbtList directions = new NbtList();
+                    ListTag directions = new ListTag();
                     String[] dirs = {"up", "down", "north", "south", "west", "east"};
                     int j = 0;
                     for (String k: dirs) {
                         if (random.nextBoolean()) {
                             j+=1;
-                            directions.add(NbtString.of(k));
+                            directions.add(StringTag.valueOf(k));
                         }
                     }
                     if (j==0) {
-                        directions.add(NbtString.of(dirs[random.nextInt(6)]));
+                        directions.add(StringTag.valueOf(dirs[random.nextInt(6)]));
                     }
                     dec.put("directions", directions);
                 }

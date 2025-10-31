@@ -5,32 +5,32 @@ import net.lerariemann.infinity.registry.core.ModBlockEntities;
 import net.lerariemann.infinity.registry.core.ModComponentTypes;
 import net.lerariemann.infinity.registry.core.ModItems;
 import net.lerariemann.infinity.util.core.NbtUtils;
-import net.minecraft.block.BlockState;
-import net.minecraft.block.entity.BlockEntity;
-import net.minecraft.component.ComponentMap;
-import net.minecraft.item.ItemStack;
-import net.minecraft.nbt.NbtCompound;
-import net.minecraft.network.packet.s2c.play.BlockEntityUpdateS2CPacket;
-import net.minecraft.registry.RegistryWrapper;
-import net.minecraft.registry.entry.RegistryEntry;
-import net.minecraft.screen.PropertyDelegate;
-import net.minecraft.server.world.ServerWorld;
-import net.minecraft.util.Identifier;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.world.World;
-import net.minecraft.world.biome.Biome;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Holder;
+import net.minecraft.core.HolderLookup;
+import net.minecraft.core.component.DataComponentMap;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.inventory.ContainerData;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.biome.Biome;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.state.BlockState;
 import org.jetbrains.annotations.Nullable;
 
 public class BiomeBottleBlockEntity extends TintableBlockEntity {
-    private final PropertyDelegate propertyDelegate;
-    private Identifier biome;
+    private final ContainerData propertyDelegate;
+    private ResourceLocation biome;
     private int color;
     public int charge;
     private int from_charge;
 
     public BiomeBottleBlockEntity(BlockPos pos, BlockState state) {
         super(ModBlockEntities.BIOME_BOTTLE.get(), pos, state);
-        this.propertyDelegate = new PropertyDelegate() {
+        this.propertyDelegate = new ContainerData() {
             public int get(int index) {
                 if (index == 0) {
                     return BiomeBottleBlockEntity.this.color;
@@ -44,47 +44,47 @@ public class BiomeBottleBlockEntity extends TintableBlockEntity {
                 }
 
             }
-            public int size() {
+            public int getCount() {
                 return 1;
             }
         };
         this.empty();
     }
 
-    public void setBiome(RegistryEntry<Biome> biome) {
-        if (biome.getKey().isPresent()) setBiome(biome.value().getSkyColor(), biome.getKey().get().getValue());
+    public void setBiome(Holder<Biome> biome) {
+        if (biome.unwrapKey().isPresent()) setBiome(biome.value().getSkyColor(), biome.unwrapKey().get().location());
     }
 
-    public void setBiome(int c, Identifier i) {
+    public void setBiome(int c, ResourceLocation i) {
         this.color = c;
         this.biome = i;
     }
 
-    public void writeNbt(NbtCompound tag, RegistryWrapper.WrapperLookup registryLookup) {
-        super.writeNbt(tag, registryLookup);
+    public void saveAdditional(CompoundTag tag, HolderLookup.Provider registryLookup) {
+        super.saveAdditional(tag, registryLookup);
         tag.putString("Biome", biome.toString());
         tag.putInt("Color", color);
         tag.putInt("Charge", charge);
         if (from_charge > 0) tag.putInt("from_charge", from_charge);
     }
 
-    public void readNbt(NbtCompound tag, RegistryWrapper.WrapperLookup registryLookup) {
-        super.readNbt(tag, registryLookup);
+    public void loadAdditional(CompoundTag tag, HolderLookup.Provider registryLookup) {
+        super.loadAdditional(tag, registryLookup);
         this.charge = NbtUtils.getInt(tag, "Charge");
-        this.biome = Identifier.of(NbtUtils.getString(tag, "Biome"));
+        this.biome = ResourceLocation.parse(NbtUtils.getString(tag, "Biome"));
         this.color = NbtUtils.getInt(tag, "Color");
         this.from_charge = NbtUtils.getInt(tag, "from_charge", 0);
     }
 
     @Override
-    protected void addComponents(ComponentMap.Builder componentMapBuilder) {
-        super.addComponents(componentMapBuilder);
+    protected void collectImplicitComponents(DataComponentMap.Builder componentMapBuilder) {
+        super.collectImplicitComponents(componentMapBuilder);
         BiomeBottleBlock.addComponents(componentMapBuilder, biome, color, charge);
     }
 
     @Override
-    protected void readComponents(BlockEntity.ComponentsAccess components) {
-        super.readComponents(components);
+    protected void applyImplicitComponents(BlockEntity.DataComponentInput components) {
+        super.applyImplicitComponents(components);
         this.biome = components.getOrDefault(ModComponentTypes.BIOME_CONTENTS.get(), BiomeBottleBlock.defaultBiome());
         this.color = components.getOrDefault(ModComponentTypes.COLOR.get(), 0xFFFFFF);
         this.charge = components.getOrDefault(ModComponentTypes.CHARGE.get(), 0);
@@ -92,13 +92,13 @@ public class BiomeBottleBlockEntity extends TintableBlockEntity {
 
     @Nullable
     @Override
-    public BlockEntityUpdateS2CPacket toUpdatePacket() {
-        return BlockEntityUpdateS2CPacket.create(this);
+    public ClientboundBlockEntityDataPacket getUpdatePacket() {
+        return ClientboundBlockEntityDataPacket.create(this);
     }
 
     @Override
-    public NbtCompound toInitialChunkDataNbt(RegistryWrapper.WrapperLookup registryLookup) {
-        return createNbt(registryLookup);
+    public CompoundTag getUpdateTag(HolderLookup.Provider registryLookup) {
+        return saveWithoutMetadata(registryLookup);
     }
 
     public int getTint() {
@@ -106,8 +106,8 @@ public class BiomeBottleBlockEntity extends TintableBlockEntity {
     }
 
     public ItemStack asStack() {
-        ItemStack itemStack = ModItems.BIOME_BOTTLE_ITEM.get().getDefaultStack();
-        itemStack.applyComponentsFrom(this.createComponentMap());
+        ItemStack itemStack = ModItems.BIOME_BOTTLE_ITEM.get().getDefaultInstance();
+        itemStack.applyComponents(this.collectComponents());
         return itemStack;
     }
 
@@ -126,9 +126,9 @@ public class BiomeBottleBlockEntity extends TintableBlockEntity {
         from_charge = 0;
     }
 
-    public static void serverTick(World world, BlockPos pos, BlockState state, BiomeBottleBlockEntity be) {
-        if (be.isTicking() && world instanceof ServerWorld w) {
-            if (w.getTime() % 20 == 0) {
+    public static void serverTick(Level world, BlockPos pos, BlockState state, BiomeBottleBlockEntity be) {
+        if (be.isTicking() && world instanceof ServerLevel w) {
+            if (w.getGameTime() % 20 == 0) {
                 int level = be.charge/100;
                 if (level <= 0) {
                     be.empty();
@@ -140,9 +140,9 @@ public class BiomeBottleBlockEntity extends TintableBlockEntity {
                     int charge_new = be.charge - diff;
                     BiomeBottleBlock.spreadRing(w, pos, be.biome, be.from_charge - be.charge, be.from_charge - charge_new);
                     be.charge = charge_new;
-                    world.setBlockState(pos, state.with(BiomeBottleBlock.LEVEL, Math.clamp(level - 1, 0, 10)));
+                    world.setBlockAndUpdate(pos, state.setValue(BiomeBottleBlock.LEVEL, Math.clamp(level - 1, 0, 10)));
                     BiomeBottleBlock.playSploosh(w, pos);
-                    be.markDirty();
+                    be.setChanged();
                 }
             }
         }

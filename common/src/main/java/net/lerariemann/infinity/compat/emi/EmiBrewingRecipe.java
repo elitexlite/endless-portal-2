@@ -6,22 +6,22 @@ import dev.emi.emi.api.recipe.VanillaEmiRecipeCategories;
 import dev.emi.emi.api.stack.EmiIngredient;
 import dev.emi.emi.api.stack.EmiStack;
 import dev.emi.emi.api.widget.WidgetHolder;
-import net.minecraft.client.gui.tooltip.TooltipComponent;
-import net.minecraft.item.Items;
-import net.minecraft.text.Text;
-import net.minecraft.util.Identifier;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
+import net.minecraft.client.gui.screens.inventory.tooltip.ClientTooltipComponent;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.item.Items;
 
 public class EmiBrewingRecipe implements EmiRecipe {
-    private static final Identifier BACKGROUND = Identifier.of("minecraft", "textures/gui/container/brewing_stand.png");
+    private static final ResourceLocation BACKGROUND = ResourceLocation.fromNamespaceAndPath("minecraft", "textures/gui/container/brewing_stand.png");
     private static final EmiStack BLAZE_POWDER = EmiStack.of(Items.BLAZE_POWDER);
     private final EmiIngredient input, ingredient;
     private final EmiStack output, input3, output3;
-    private final Identifier id;
+    private final ResourceLocation id;
 
-    public EmiBrewingRecipe(EmiStack input, EmiIngredient ingredient, EmiStack output, Identifier id) {
+    public EmiBrewingRecipe(EmiStack input, EmiIngredient ingredient, EmiStack output, ResourceLocation id) {
         this.input = input;
         this.ingredient = ingredient;
         this.output = output;
@@ -36,7 +36,7 @@ public class EmiBrewingRecipe implements EmiRecipe {
     }
 
     @Override
-    public @Nullable Identifier getId() {
+    public @Nullable ResourceLocation getId() {
         return id;
     }
 
@@ -64,7 +64,7 @@ public class EmiBrewingRecipe implements EmiRecipe {
     public void addWidgets(WidgetHolder widgets) {
         widgets.addTexture(BACKGROUND, 0, 0, 103, 61, 16, 14);
         widgets.addAnimatedTexture(BACKGROUND, 81, 2, 9, 28, 176, 0, 1000 * 20, false, false, false)
-                .tooltip((mx, my) -> List.of(TooltipComponent.of(Text.translatable("emi.cooking.time", 20).asOrderedText())));
+                .tooltip((mx, my) -> List.of(ClientTooltipComponent.create(Component.translatable("emi.cooking.time", 20).getVisualOrderText())));
         widgets.addAnimatedTexture(BACKGROUND, 47, 0, 12, 29, 185, 0, 700, false, true, false);
         widgets.addTexture(BACKGROUND, 44, 30, 18, 4, 176, 29);
         widgets.addSlot(BLAZE_POWDER, 0, 2).drawBack(false);

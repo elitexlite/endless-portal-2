@@ -7,22 +7,21 @@ import dev.architectury.event.events.common.CommandRegistrationEvent;
 import dev.architectury.platform.Platform;
 import net.lerariemann.infinity.util.InfinityMethods;
 import net.lerariemann.infinity.util.teleport.WarpLogic;
-import net.minecraft.command.argument.DimensionArgumentType;
-import net.minecraft.server.command.CommandManager;
-import net.minecraft.text.Text;
-import net.minecraft.util.Identifier;
-
+import net.minecraft.commands.Commands;
+import net.minecraft.commands.arguments.DimensionArgument;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
 import java.util.Random;
 
-import static net.minecraft.server.command.CommandManager.argument;
-import static net.minecraft.server.command.CommandManager.literal;
+import static net.minecraft.commands.Commands.argument;
+import static net.minecraft.commands.Commands.literal;
 
 public class ModCommands {
     public static final DynamicCommandExceptionType MALFORM_IDENTIFIER_EXCEPTION = new DynamicCommandExceptionType(
-            id -> Text.stringifiedTranslatable("error.infinity.warp.malformed_identifier", id)
+            id -> Component.translatableEscape("error.infinity.warp.malformed_identifier", id)
     );
     public static final DynamicCommandExceptionType TIMEBOMBED_EXCEPTION = new DynamicCommandExceptionType(
-            id -> Text.stringifiedTranslatable("error.infinity.warp.timebombed", id)
+            id -> Component.translatableEscape("error.infinity.warp.timebombed", id)
     );
 
     public static void registerCommands() {
@@ -33,25 +32,25 @@ public class ModCommands {
             warp = "warp";
         }
         CommandRegistrationEvent.EVENT.register((dispatcher, registryAccess, environment) -> dispatcher.register(literal(warp)
-                .requires(source -> source.hasPermissionLevel(2))
+                .requires(source -> source.hasPermission(2))
                 .then(
-                        CommandManager.literal("random").executes((context -> {
+                        Commands.literal("random").executes((context -> {
                             final long text = InfinityMethods.getRandomSeed(new Random());
                             WarpLogic.requestWarpById(context, text);
                             return 1;
                         }))
                 )
                 .then(
-                        CommandManager.literal("existing").then(
-                                argument("existing", DimensionArgumentType.dimension()).executes(context -> {
-                                    final Identifier identifier = context.getArgument("existing", Identifier.class);
+                        Commands.literal("existing").then(
+                                argument("existing", DimensionArgument.dimension()).executes(context -> {
+                                    final ResourceLocation identifier = context.getArgument("existing", ResourceLocation.class);
                                     WarpLogic.requestWarpToExisting(context, identifier);
                                     return 1;
                                 })
                         )
                 )
                 .then(
-                        CommandManager.literal("id").then(
+                        Commands.literal("id").then(
                                 argument("id", IntegerArgumentType.integer())
                                         .executes(context -> {
                                             final int value = IntegerArgumentType.getInteger(context, "id");
@@ -70,7 +69,7 @@ public class ModCommands {
                 )
         ));
         CommandRegistrationEvent.EVENT.register((dispatcher, registryAccess, environment) -> dispatcher.register(literal("respawn")
-                .requires(source -> source.hasPermissionLevel(2)).executes(context -> {
+                .requires(source -> source.hasPermission(2)).executes(context -> {
                     WarpLogic.respawnAlive(context.getSource().getPlayer());
                     return 1;
                 })));

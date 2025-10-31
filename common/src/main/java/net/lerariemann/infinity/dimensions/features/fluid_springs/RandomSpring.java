@@ -5,8 +5,8 @@ import net.lerariemann.infinity.dimensions.features.Placement;
 import net.lerariemann.infinity.dimensions.features.RandomisedFeature;
 import net.lerariemann.infinity.util.core.ConfigType;
 import net.lerariemann.infinity.util.core.NbtUtils;
-import net.minecraft.nbt.NbtCompound;
-import net.minecraft.nbt.NbtList;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
 
 import static net.lerariemann.infinity.dimensions.features.Placement.heightRange;
 
@@ -17,8 +17,8 @@ public class RandomSpring extends RandomisedFeature {
         savePlacement();
     }
 
-    public NbtCompound feature() {
-        NbtCompound config = new NbtCompound();
+    public CompoundTag feature() {
+        CompoundTag config = new CompoundTag();
         boolean whack = random.nextDouble() < 0.1;
         if (whack) {
             config.putInt("hole_count", random.nextInt(7));
@@ -35,7 +35,7 @@ public class RandomSpring extends RandomisedFeature {
         return feature(config);
     }
 
-    public NbtList placement() {
+    public ListTag placement() {
         Placement res = new Placement();
         int center = random.nextInt(daddy.min_y, daddy.min_y + daddy.height);
         int sigma = random.nextInt(daddy.height);
