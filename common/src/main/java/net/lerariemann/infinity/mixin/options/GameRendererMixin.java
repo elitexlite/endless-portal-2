@@ -4,10 +4,9 @@ import net.lerariemann.infinity.access.GameRendererAccess;
 import net.lerariemann.infinity.iridescence.Iridescence;
 import net.lerariemann.infinity.options.InfinityOptions;
 import net.lerariemann.infinity.util.loading.ShaderLoader;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.render.GameRenderer;
-import net.minecraft.resource.ResourceManager;
-import net.minecraft.util.Identifier;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.GameRenderer;
+import net.minecraft.resources.ResourceLocation;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
@@ -19,28 +18,28 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 public abstract class GameRendererMixin implements GameRendererAccess {
 
     @Shadow
-    protected abstract void setPostProcessor(Identifier id);
+    protected abstract void setPostProcessor(ResourceLocation id);
 
     @Override
-    public void infinity$loadPP(Identifier id) {
-        if (MinecraftClient.getInstance().getResourceManager().getResource(id).isPresent()) {
+    public void infinity$loadPP(ResourceLocation id) {
+        if (Minecraft.getInstance().getResourceManager().getResource(id).isPresent()) {
             setPostProcessor(id);
         }
         else {
-            MinecraftClient.getInstance().options.refreshResourcePacks(MinecraftClient.getInstance().getResourcePackManager());
+            Minecraft.getInstance().options.updateResourcePacks(Minecraft.getInstance().getResourcePackRepository());
         }
     }
 
     @Inject(method = "onCameraEntitySet", at = @At("TAIL"), cancellable = true)
     private void preserveShaderThirdPerson(CallbackInfo ci) {
-        MinecraftClient client = MinecraftClient.getInstance();
+        Minecraft client = Minecraft.getInstance();
         if (Iridescence.shouldApplyShader(client.player))
             ShaderLoader.reloadShaders(client, true, true);
         InfinityOptions options = InfinityOptions.ofClient();
         if (options.getShader().isEmpty()) {
             ci.cancel();
         } else {
-            ShaderLoader.reloadShaders(MinecraftClient.getInstance(), true, false);
+            ShaderLoader.reloadShaders(Minecraft.getInstance(), true, false);
         }
     }
 }

@@ -4,29 +4,29 @@ import net.lerariemann.infinity.InfinityMod;
 import net.lerariemann.infinity.block.entity.InfinityPortalBlockEntity;
 import net.lerariemann.infinity.registry.var.ModPoi;
 import net.lerariemann.infinity.util.InfinityMethods;
-import net.minecraft.block.BlockState;
-import net.minecraft.block.NetherPortalBlock;
-import net.minecraft.entity.Entity;
-import net.minecraft.registry.RegistryKey;
-import net.minecraft.registry.RegistryKeys;
+import net.minecraft.BlockUtil;
+import net.minecraft.ChatFormatting;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.MutableComponent;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
-import net.minecraft.server.network.ServerPlayerEntity;
-import net.minecraft.server.world.ServerWorld;
-import net.minecraft.state.property.Properties;
-import net.minecraft.text.MutableText;
-import net.minecraft.text.Text;
-import net.minecraft.util.Formatting;
-import net.minecraft.util.Identifier;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.Direction;
-import net.minecraft.world.BlockLocating;
-import net.minecraft.world.TeleportTarget;
-import net.minecraft.world.World;
-import net.minecraft.world.border.WorldBorder;
-import net.minecraft.world.dimension.DimensionType;
-import net.minecraft.world.poi.PointOfInterest;
-import net.minecraft.world.poi.PointOfInterestStorage;
-import net.minecraft.world.poi.PointOfInterestTypes;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.ai.village.poi.PoiManager;
+import net.minecraft.world.entity.ai.village.poi.PoiRecord;
+import net.minecraft.world.entity.ai.village.poi.PoiTypes;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.NetherPortalBlock;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.level.border.WorldBorder;
+import net.minecraft.world.level.dimension.DimensionType;
+import net.minecraft.world.level.portal.TeleportTransition;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.Comparator;
@@ -34,21 +34,21 @@ import java.util.Optional;
 
 public class InfinityPortal {
     InfinityPortalBlockEntity ipbe;
-    ServerWorld worldFrom;
+    ServerLevel worldFrom;
     BlockPos posFrom;
-    BlockLocating.Rectangle portalFrom;
-    @Nullable ServerWorld worldTo;
+    BlockUtil.FoundRectangle portalFrom;
+    @Nullable ServerLevel worldTo;
     @Nullable BlockPos posTo;
-    @Nullable BlockLocating.Rectangle portalTo;
+    @Nullable BlockUtil.FoundRectangle portalTo;
     boolean unableToCreatePortalFlag = false;
     boolean noSyncFlag = false;
 
-    public InfinityPortal(InfinityPortalBlockEntity ipbe, ServerWorld worldFrom, BlockPos startingPos) {
+    public InfinityPortal(InfinityPortalBlockEntity ipbe, ServerLevel worldFrom, BlockPos startingPos) {
         this.ipbe = ipbe;
         this.worldFrom = worldFrom;
         portalFrom = getRect(worldFrom, startingPos);
         posFrom = lowerCenterPos(portalFrom, worldFrom);
-        worldTo = worldFrom.getServer().getWorld(RegistryKey.of(RegistryKeys.WORLD, ipbe.getDimension()));
+        worldTo = worldFrom.getServer().getLevel(ResourceKey.create(Registries.DIMENSION, ipbe.getDimension()));
         tryUpdateOpenStatus(ipbe, worldFrom, startingPos, worldTo);
 
         if (portalShouldWork()) {
@@ -62,22 +62,22 @@ public class InfinityPortal {
     }
 
     /** A portal should be marked as "open" if and only if it has a non-null destination dimension. These functions are here to ensure it */
-    public static void tryUpdateOpenStatus(InfinityPortalBlockEntity ipbe, ServerWorld worldFrom, BlockPos posFrom,
+    public static void tryUpdateOpenStatus(InfinityPortalBlockEntity ipbe, ServerLevel worldFrom, BlockPos posFrom,
                                            MinecraftServer server) {
-        ServerWorld worldTo = server.getWorld(RegistryKey.of(RegistryKeys.WORLD, ipbe.getDimension()));
+        ServerLevel worldTo = server.getLevel(ResourceKey.create(Registries.DIMENSION, ipbe.getDimension()));
         tryUpdateOpenStatus(ipbe, worldFrom, posFrom, worldTo);
     }
-    public static void tryUpdateOpenStatus(InfinityPortalBlockEntity ipbe, ServerWorld worldFrom, BlockPos posFrom,
-                                           ServerWorld worldTo) {
+    public static void tryUpdateOpenStatus(InfinityPortalBlockEntity ipbe, ServerLevel worldFrom, BlockPos posFrom,
+                                           ServerLevel worldTo) {
         if (!ipbe.isOpen() ^ worldTo == null) {
             PortalCreator.modifyPortalRecursive(worldFrom, posFrom, e -> e.setOpen(!ipbe.isOpen()));
         }
     }
 
     /** Finding a rectangle of portal blocks provided a position of one of them. */
-    public static BlockLocating.Rectangle getRect(World world, BlockPos pos) {
+    public static BlockUtil.FoundRectangle getRect(Level world, BlockPos pos) {
         BlockState blockStateFrom = world.getBlockState(pos);
-        return BlockLocating.getLargestRectangle(
+        return BlockUtil.getLargestRectangleAround(
                 pos, getAxisOrDefault(blockStateFrom),
                 21, Direction.Axis.Y, 21,
                 posx -> world.getBlockState(posx) == blockStateFrom
@@ -85,23 +85,23 @@ public class InfinityPortal {
     }
 
     /** Getting the central block of a portal rectangle; setting posTo to this ensures CreateCompat works correctly. */
-    static BlockPos lowerCenterPos(BlockLocating.Rectangle rect, World world) {
-        return lowerCenterPos(rect, world.getBlockState(rect.lowerLeft).get(Properties.HORIZONTAL_AXIS));
+    static BlockPos lowerCenterPos(BlockUtil.FoundRectangle rect, Level world) {
+        return lowerCenterPos(rect, world.getBlockState(rect.minCorner).getValue(BlockStateProperties.HORIZONTAL_AXIS));
     }
-    static BlockPos lowerCenterPos(BlockLocating.Rectangle rect, Direction.Axis axis) {
+    static BlockPos lowerCenterPos(BlockUtil.FoundRectangle rect, Direction.Axis axis) {
         boolean bl = axis.equals(Direction.Axis.X);
-        int i = rect.width / 2;
-        return rect.lowerLeft.add(bl ? i : 0, 0, bl ? 0 : i);
+        int i = rect.axis1Size / 2;
+        return rect.minCorner.offset(bl ? i : 0, 0, bl ? 0 : i);
     }
 
     /** Finding where to teleport stuff. The constructor ensures all scanning is already done by this point */
-    public TeleportTarget getTeleportTarget(Entity entity) {
+    public TeleportTransition getTeleportTarget(Entity entity) {
         if (portalShouldWork() && portalTo != null && worldTo != null) {
-            return NetherPortalBlock.getExitPortalTarget(entity, posTo, portalTo, worldTo,
-                    TeleportTarget.SEND_TRAVEL_THROUGH_PORTAL_PACKET.then(entityx -> entityx.addPortalChunkTicketAt(posTo)));
+            return NetherPortalBlock.getDimensionTransitionFromExit(entity, posTo, portalTo, worldTo,
+                    TeleportTransition.PLAY_PORTAL_SOUND.then(entityx -> entityx.placePortalTicket(posTo)));
         }
         //below this point is error handling. note that not all such errors are bugs
-        if (entity instanceof ServerPlayerEntity player) {
+        if (entity instanceof ServerPlayer player) {
             sendErrors(player);
         }
         return emptyTarget(entity);
@@ -110,52 +110,52 @@ public class InfinityPortal {
     public boolean portalShouldWork() {
         return (InfinityMethods.dimExists(worldTo) //dimension exists and is not timebombed
                 && ipbe.isOpen() //the portal is not closed
-                && !worldTo.getRegistryKey().equals(worldFrom.getRegistryKey())); //the portal does not lead back to its own dimension
+                && !worldTo.dimension().equals(worldFrom.dimension())); //the portal does not lead back to its own dimension
     }
 
     /** If teleportation failed for any reason, this sends the reason to the player. */
-    public void sendErrors(ServerPlayerEntity player) {
+    public void sendErrors(ServerPlayer player) {
         if (worldTo != null) {
-            if (worldTo.getRegistryKey().equals(worldFrom.getRegistryKey()))
-                player.sendMessage(Text.translatable("error.infinity.portal.matching_ends"));
+            if (worldTo.dimension().equals(worldFrom.dimension()))
+                player.sendSystemMessage(Component.translatable("error.infinity.portal.matching_ends"));
             else if (InfinityMethods.isTimebombed(worldTo))
-                player.sendMessage(Text.translatable("error.infinity.portal.deleted"));
+                player.sendSystemMessage(Component.translatable("error.infinity.portal.deleted"));
             else if (unableToCreatePortalFlag)
-                player.sendMessage(Text.translatable("error.infinity.portal.cannot_create"));
+                player.sendSystemMessage(Component.translatable("error.infinity.portal.cannot_create"));
             else InfinityMethods.sendUnexpectedError(player, "portal");
         }
         else if (!ipbe.isOpen())
-            InfinityMod.provider.getPortalKeyAsItem().ifPresent(item -> player.sendMessage(
-                    Text.translatable("error.infinity.portal.closed",
-                            ((MutableText)item.getName()).formatted(Formatting.AQUA))));
-        else player.sendMessage(Text.translatable("error.infinity.portal.null"));
+            InfinityMod.provider.getPortalKeyAsItem().ifPresent(item -> player.sendSystemMessage(
+                    Component.translatable("error.infinity.portal.closed",
+                            ((MutableComponent)item.getName()).withStyle(ChatFormatting.AQUA))));
+        else player.sendSystemMessage(Component.translatable("error.infinity.portal.null"));
     }
 
     public static Direction.Axis getAxisOrDefault(BlockState state) {
-        if (state.getProperties().contains(Properties.HORIZONTAL_AXIS))
-            return state.get(Properties.HORIZONTAL_AXIS);
+        if (state.getProperties().contains(BlockStateProperties.HORIZONTAL_AXIS))
+            return state.getValue(BlockStateProperties.HORIZONTAL_AXIS);
         return Direction.Axis.X;
     }
 
     /** If teleportation failed for any reason, this ensures the entity does not teleport anywhere. */
-    public static TeleportTarget emptyTarget(Entity entity) {
-        return new TeleportTarget((ServerWorld)entity.getWorld(), entity.getPos(),
-                entity.getVelocity(), entity.getYaw(), entity.getPitch(),
-                TeleportTarget.NO_OP);
+    public static TeleportTransition emptyTarget(Entity entity) {
+        return new TeleportTransition((ServerLevel)entity.level(), entity.position(),
+                entity.getDeltaMovement(), entity.getYRot(), entity.getXRot(),
+                TeleportTransition.DO_NOTHING);
     }
 
     /** Filter for infinity portals of the correct destination. */
-    public static boolean isValidDestination(ServerWorld worldFrom, ServerWorld worldTo, BlockPos posTo) {
+    public static boolean isValidDestination(ServerLevel worldFrom, ServerLevel worldTo, BlockPos posTo) {
         if (posTo == null || !InfinityMethods.dimExists(worldTo)) return false;
         return (worldTo.getBlockEntity(posTo) instanceof InfinityPortalBlockEntity ipbeTo
-                && ipbeTo.getDimension().toString().equals(worldFrom.getRegistryKey().getValue().toString()));
+                && ipbeTo.getDimension().toString().equals(worldFrom.dimension().location().toString()));
     }
 
     /** Filling in the blanks asserting the portal is correctly synced */
     private void scanExistingTarget() {
         assert worldTo != null && posTo != null;
         BlockState blockState = worldTo.getBlockState(posTo);
-        portalTo = BlockLocating.getLargestRectangle(
+        portalTo = BlockUtil.getLargestRectangleAround(
                 posTo, getAxisOrDefault(blockState),
                 21, Direction.Axis.Y, 21,
                 posx -> worldTo.getBlockState(posx) == blockState
@@ -175,8 +175,8 @@ public class InfinityPortal {
     private void findOrCreateExitPortal() {
         assert worldTo != null;
         WorldBorder wb = worldTo.getWorldBorder();
-        double d = DimensionType.getCoordinateScaleFactor(worldFrom.getDimension(), worldTo.getDimension());
-        BlockPos originOfTesting = BlockPos.ofFloored(wb.clamp(posFrom.getX() * d, posFrom.getY(), posFrom.getZ() * d));
+        double d = DimensionType.getTeleportationScale(worldFrom.dimensionType(), worldTo.dimensionType());
+        BlockPos originOfTesting = BlockPos.containing(wb.clampVec3ToBound(posFrom.getX() * d, posFrom.getY(), posFrom.getZ() * d));
 
         Optional<BlockPos> optional = findNewExitPortalPosition(wb, originOfTesting);
 
@@ -193,39 +193,39 @@ public class InfinityPortal {
     private Optional<BlockPos> findNewExitPortalPosition(WorldBorder wbTo, BlockPos originOfTesting) {
         assert worldTo != null;
         int radiusOfTesting = 128;
-        PointOfInterestStorage poiStorage = worldTo.getPointOfInterestStorage();
-        poiStorage.preloadChunks(worldTo, originOfTesting, radiusOfTesting);
+        PoiManager poiStorage = worldTo.getPoiManager();
+        poiStorage.ensureLoadedAndValid(worldTo, originOfTesting, radiusOfTesting);
 
         //First scan for valid infinity portals
         Optional<BlockPos> portal = poiStorage.getInSquare(poiType ->
-                                poiType.matchesKey(ModPoi.NEITHER_PORTAL_KEY),
-                        originOfTesting, radiusOfTesting, PointOfInterestStorage.OccupationStatus.ANY)
-                .map(PointOfInterest::getPos)
-                .filter(wbTo::contains)
+                                poiType.is(ModPoi.NEITHER_PORTAL_KEY),
+                        originOfTesting, radiusOfTesting, PoiManager.Occupancy.ANY)
+                .map(PoiRecord::getPos)
+                .filter(wbTo::isWithinBounds)
                 .filter(pos -> isValidDestination(worldFrom, worldTo, pos))
-                .min(Comparator.comparingDouble(posTo -> posTo.getSquaredDistance(originOfTesting)));
+                .min(Comparator.comparingDouble(posTo -> posTo.distSqr(originOfTesting)));
         if (portal.isPresent()) return portal;
 
         //If one wasn't found, find a nether portal instead and ensure it will not be overwritten
         portal = poiStorage.getInSquare(poiType ->
-                                poiType.matchesKey(PointOfInterestTypes.NETHER_PORTAL),
-                        originOfTesting, radiusOfTesting, PointOfInterestStorage.OccupationStatus.ANY)
-                .map(PointOfInterest::getPos)
-                .filter(wbTo::contains)
-                .min(Comparator.comparingDouble(posTo -> posTo.getSquaredDistance(originOfTesting)));
+                                poiType.is(PoiTypes.NETHER_PORTAL),
+                        originOfTesting, radiusOfTesting, PoiManager.Occupancy.ANY)
+                .map(PoiRecord::getPos)
+                .filter(wbTo::isWithinBounds)
+                .min(Comparator.comparingDouble(posTo -> posTo.distSqr(originOfTesting)));
         noSyncFlag = portal.isPresent(); //if a nether portal indeed was found we do not wish to overwrite it
 
         return portal;
     }
 
     /** Establishing a mutual connection between two portals */
-    public static void trySyncPortals(ServerWorld worldFrom, BlockPos posFrom,
-                                      ServerWorld worldTo, BlockPos posTo) {
+    public static void trySyncPortals(ServerLevel worldFrom, BlockPos posFrom,
+                                      ServerLevel worldTo, BlockPos posTo) {
         if (worldTo == null || posTo == null
                 || !(worldTo.getBlockState(posTo).getBlock() instanceof NetherPortalBlock)) return;
 
         PortalCreator.PortalModifierUnion otherSideModifier = new PortalCreator.PortalModifierUnion();
-        Identifier idFrom = worldFrom.getRegistryKey().getValue();
+        ResourceLocation idFrom = worldFrom.dimension().location();
 
         if (worldTo.getBlockEntity(posTo) instanceof InfinityPortalBlockEntity ipbeTo) {
             if (!ipbeTo.getDimension().toString().equals(idFrom.toString())) return;

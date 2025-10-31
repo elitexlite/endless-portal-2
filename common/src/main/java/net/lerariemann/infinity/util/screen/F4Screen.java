@@ -3,40 +3,39 @@ package net.lerariemann.infinity.util.screen;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.lerariemann.infinity.util.InfinityMethods;
-import net.minecraft.client.gl.RenderPipelines;
-import net.minecraft.client.gui.DrawContext;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screen.ingame.*;
-import net.minecraft.client.gui.widget.TextFieldWidget;
-import net.minecraft.client.render.RenderLayer;
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.entity.player.PlayerInventory;
-import net.minecraft.item.ItemStack;
-import net.minecraft.screen.ScreenHandler;
-import net.minecraft.screen.ScreenHandlerListener;
-import net.minecraft.text.Text;
-
+import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
+import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.inventory.ContainerListener;
+import net.minecraft.world.item.ItemStack;
 import java.util.concurrent.atomic.AtomicInteger;
 
 @Environment(EnvType.CLIENT)
-public class F4Screen extends HandledScreen<F4ScreenHandler> {
-    TextFieldWidget widthValue;
-    TextFieldWidget heightValue;
+public class F4Screen extends AbstractContainerScreen<F4ScreenHandler> {
+    EditBox widthValue;
+    EditBox heightValue;
 
-    public static F4Screen of(PlayerEntity player) {
+    public static F4Screen of(Player player) {
         F4ScreenHandler.Factory factory = new F4ScreenHandler.Factory(player);
         F4ScreenHandler handler = (F4ScreenHandler)factory.createMenu(0, player.getInventory(), player);
         return new F4Screen(handler, player.getInventory(), factory.getDisplayName());
     }
 
-    public F4Screen(F4ScreenHandler screenHandler, PlayerInventory playerInventory, Text text) {
+    public F4Screen(F4ScreenHandler screenHandler, Inventory playerInventory, Component text) {
         super(screenHandler, playerInventory, text);
-        handler.addListener(new ScreenHandlerListener() {
-                    public void onSlotUpdate(ScreenHandler handlerx, int slotId, ItemStack stack) {
+        menu.addSlotListener(new ContainerListener() {
+                    public void slotChanged(AbstractContainerMenu handlerx, int slotId, ItemStack stack) {
                     }
 
-                    public void onPropertyUpdate(ScreenHandler handlerx, int property, int value) {
-                        if (property == 0) handler.width.set(value);
-                        else handler.height.set(value);
+                    public void dataChanged(AbstractContainerMenu handlerx, int property, int value) {
+                        if (property == 0) menu.width.set(value);
+                        else menu.height.set(value);
                     }
                 });
     }
@@ -44,44 +43,44 @@ public class F4Screen extends HandledScreen<F4ScreenHandler> {
     @Override
     protected void init() {
         super.init();
-        widthValue = new TextFieldWidget(this.textRenderer, x + 82, y + 30, 12, 8, Text.literal("width"));
-        heightValue = new TextFieldWidget(this.textRenderer, x + 82, y + 57, 12, 8, Text.literal("height"));
-        setupValue(widthValue, handler.width);
-        setupValue(heightValue, handler.height);
+        widthValue = new EditBox(this.font, leftPos + 82, topPos + 30, 12, 8, Component.literal("width"));
+        heightValue = new EditBox(this.font, leftPos + 82, topPos + 57, 12, 8, Component.literal("height"));
+        setupValue(widthValue, menu.width);
+        setupValue(heightValue, menu.height);
     }
 
-    public void setupValue(TextFieldWidget value, AtomicInteger valueReference) {
-        value.setEditableColor(-1);
-        value.setUneditableColor(-1);
-        value.setDrawsBackground(false);
+    public void setupValue(EditBox value, AtomicInteger valueReference) {
+        value.setTextColor(-1);
+        value.setTextColorUneditable(-1);
+        value.setBordered(false);
         value.setMaxLength(2);
-        value.setText(String.valueOf(valueReference.get()));
-        value.setTextPredicate(string -> (string.isEmpty() ||
+        value.setValue(String.valueOf(valueReference.get()));
+        value.setFilter(string -> (string.isEmpty() ||
                 (string.matches("[0-9]*")
                         && Integer.parseInt(string) > 0
                         && Integer.parseInt(string) < 22)));
-        value.setX(x + (valueReference.get() < 10 ? 85 : 82));
-        value.setChangedListener(string -> {
+        value.setX(leftPos + (valueReference.get() < 10 ? 85 : 82));
+        value.setResponder(string -> {
             int v = string.isEmpty() ? 3 : Integer.parseInt(string);
             valueReference.set(v);
-            value.setX(x + ((string.length() < 2) ? 85 : 82));
+            value.setX(leftPos + ((string.length() < 2) ? 85 : 82));
         });
-        addSelectableChild(value);
+        addWidget(value);
     }
 
     @Override
-    public void render(DrawContext context, int mouseX, int mouseY, float delta) {
+    public void render(GuiGraphics context, int mouseX, int mouseY, float delta) {
         super.render(context, mouseX, mouseY, delta);
-        context.drawText(this.textRenderer, Text.literal("Portal width"), x + 59, y + 18, 4210752, false);
-        context.drawText(this.textRenderer, Text.literal("Portal height"), x + 56, y + 45, 4210752, false);
+        context.drawString(this.font, Component.literal("Portal width"), leftPos + 59, topPos + 18, 4210752, false);
+        context.drawString(this.font, Component.literal("Portal height"), leftPos + 56, topPos + 45, 4210752, false);
         this.widthValue.render(context, mouseX, mouseY, delta);
         this.heightValue.render(context, mouseX, mouseY, delta);
-        this.drawMouseoverTooltip(context, mouseX, mouseY);
+        this.renderTooltip(context, mouseX, mouseY);
     }
 
     @Override
-    protected void drawBackground(DrawContext context, float delta, int mouseX, int mouseY) {
-        context.drawGuiTexture(RenderPipelines.GUI_TEXTURED, InfinityMethods.getId("textures/gui/f4.png"),
-                x, y, this.backgroundWidth, this.backgroundHeight);
+    protected void renderBg(GuiGraphics context, float delta, int mouseX, int mouseY) {
+        context.blitSprite(RenderPipelines.GUI_TEXTURED, InfinityMethods.getId("textures/gui/f4.png"),
+                leftPos, topPos, this.imageWidth, this.imageHeight);
     }
 }

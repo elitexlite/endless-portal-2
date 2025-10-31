@@ -8,49 +8,48 @@ import net.lerariemann.infinity.registry.core.ModItems;
 import net.lerariemann.infinity.util.InfinityMethods;
 import net.lerariemann.infinity.util.core.ConfigType;
 import net.lerariemann.infinity.util.core.NbtUtils;
-import net.minecraft.component.ComponentMap;
-import net.minecraft.component.DataComponentTypes;
-import net.minecraft.component.type.CustomModelDataComponent;
-import net.minecraft.component.type.JukeboxPlayableComponent;
-import net.minecraft.entity.EntityData;
-import net.minecraft.entity.EntityType;
-import net.minecraft.entity.SpawnReason;
-import net.minecraft.entity.damage.DamageSource;
-import net.minecraft.entity.data.DataTracker;
-import net.minecraft.entity.data.TrackedData;
-import net.minecraft.entity.data.TrackedDataHandlerRegistry;
-import net.minecraft.entity.mob.CreeperEntity;
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.item.ItemStack;
-import net.minecraft.item.ItemUsage;
-import net.minecraft.nbt.NbtCompound;
-import net.minecraft.registry.RegistryKey;
-import net.minecraft.registry.RegistryKeys;
-import net.minecraft.registry.entry.LazyRegistryEntryReference;
-import net.minecraft.registry.tag.EntityTypeTags;
+import net.minecraft.core.component.DataComponentMap;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.syncher.EntityDataAccessor;
+import net.minecraft.network.syncher.EntityDataSerializers;
+import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
-import net.minecraft.server.world.ServerWorld;
-import net.minecraft.sound.SoundEvents;
-import net.minecraft.storage.ReadView;
-import net.minecraft.storage.WriteView;
-import net.minecraft.util.ActionResult;
-import net.minecraft.util.Hand;
-import net.minecraft.util.Identifier;
-import net.minecraft.util.math.ColorHelper;
-import net.minecraft.world.LocalDifficulty;
-import net.minecraft.world.ServerWorldAccess;
-import net.minecraft.world.World;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.tags.EntityTypeTags;
+import net.minecraft.world.DifficultyInstance;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.entity.EntitySpawnReason;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.SpawnGroupData;
+import net.minecraft.world.entity.monster.Creeper;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.EitherHolder;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.ItemUtils;
+import net.minecraft.world.item.JukeboxPlayable;
+import net.minecraft.world.item.component.CustomModelData;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.ServerLevelAccessor;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import org.jetbrains.annotations.Nullable;
-
+import I;
 import java.awt.*;
 import java.util.List;
 
-public class ChaosCreeper extends CreeperEntity implements TintableEntity {
-    public static TrackedData<Integer> color = DataTracker.registerData(ChaosCreeper.class, TrackedDataHandlerRegistry.INTEGER);
-    public static TrackedData<Float> range = DataTracker.registerData(ChaosCreeper.class, TrackedDataHandlerRegistry.FLOAT);
-    public static TrackedData<String> biome = DataTracker.registerData(ChaosCreeper.class, TrackedDataHandlerRegistry.STRING);
+public class ChaosCreeper extends Creeper implements TintableEntity {
+    public static EntityDataAccessor<Integer> color = SynchedEntityData.defineId(ChaosCreeper.class, EntityDataSerializers.INT);
+    public static EntityDataAccessor<Float> range = SynchedEntityData.defineId(ChaosCreeper.class, EntityDataSerializers.FLOAT);
+    public static EntityDataAccessor<String> biome = SynchedEntityData.defineId(ChaosCreeper.class, EntityDataSerializers.STRING);
 
-    public ChaosCreeper(EntityType<? extends CreeperEntity> entityType, World world) {
+    public ChaosCreeper(EntityType<? extends Creeper> entityType, Level world) {
         super(entityType, world);
     }
 
@@ -60,62 +59,62 @@ public class ChaosCreeper extends CreeperEntity implements TintableEntity {
 
     @Override
     @Nullable
-    public EntityData initialize(ServerWorldAccess world, LocalDifficulty difficulty, SpawnReason spawnReason, @Nullable EntityData entityData) {
-        NbtCompound biome = InfinityMod.provider.randomElement(world.getRandom(), ConfigType.BIOMES);
+    public SpawnGroupData finalizeSpawn(ServerLevelAccessor world, DifficultyInstance difficulty, EntitySpawnReason spawnReason, @Nullable SpawnGroupData entityData) {
+        CompoundTag biome = InfinityMod.provider.randomElement(world.getRandom(), ConfigType.BIOMES);
         this.setColor(NbtUtils.getInt(biome, "Color", 7842607));
         this.setRandomCharge();
         this.setBiome(NbtUtils.getString(biome, "Name"));
-        return super.initialize(world, difficulty, spawnReason, entityData);
+        return super.finalizeSpawn(world, difficulty, spawnReason, entityData);
     }
 
     @Override
-    protected void initDataTracker(DataTracker.Builder builder) {
-        super.initDataTracker(builder);
-        builder.add(color, 7842607);
-        builder.add(range, 16.0f);
-        builder.add(biome, "minecraft:plains");
+    protected void defineSynchedData(SynchedEntityData.Builder builder) {
+        super.defineSynchedData(builder);
+        builder.define(color, 7842607);
+        builder.define(range, 16.0f);
+        builder.define(biome, "minecraft:plains");
     }
 
     public void setBiome(String s) {
-        this.dataTracker.set(biome, s);
+        this.entityData.set(biome, s);
     }
     public String getBiome() {
-        return this.dataTracker.get(biome);
+        return this.entityData.get(biome);
     }
 
     public void setColor(int c) {
-        this.dataTracker.set(color, c);
+        this.entityData.set(color, c);
     }
 
     @Override
     public int getColorNamed() {
-        return hasCustomName() ? TintableEntity.getColorNamed(getName().getString(), age, getId()) : -1;
+        return hasCustomName() ? TintableEntity.getColorNamed(getName().getString(), tickCount, getId()) : -1;
     }
 
     @Override
     public int getColor() {
-        return this.dataTracker.get(color);
+        return this.entityData.get(color);
     }
 
     public void setRange(float s) {
-        this.dataTracker.set(range, s);
+        this.entityData.set(range, s);
     }
 
     public float getRange() {
-        return this.dataTracker.get(range);
+        return this.entityData.get(range);
     }
 
     @Override
-    public void writeCustomData(WriteView nbt) {
-        super.writeCustomData(nbt);
+    public void addAdditionalSaveData(ValueOutput nbt) {
+        super.addAdditionalSaveData(nbt);
         nbt.putFloat("range", this.getRange());
         nbt.putInt("color", this.getColor());
         nbt.putString("biome", this.getBiome());
     }
 
     @Override
-    public void readCustomData(ReadView nbt) {
-        super.readCustomData(nbt);
+    public void readAdditionalSaveData(ValueInput nbt) {
+        super.readAdditionalSaveData(nbt);
         this.setRange(NbtUtils.getFloat(nbt, "range"));
         this.setColor(NbtUtils.getInt(nbt, "color"));
         this.setBiome(NbtUtils.getString(nbt, "biome"));
@@ -126,12 +125,12 @@ public class ChaosCreeper extends CreeperEntity implements TintableEntity {
         this.dead = true;
         MinecraftServer s = this.getServer();
         if (s != null) {
-            ServerWorld serverWorld = s.getWorld(this.getWorld().getRegistryKey());
+            ServerLevel serverWorld = s.getLevel(this.level().dimension());
             if (serverWorld != null) {
-                BiomeBottleBlock.spreadCircle(serverWorld, getBlockPos(), Identifier.of(getBiome()), getCharge());
+                BiomeBottleBlock.spreadCircle(serverWorld, blockPosition(), ResourceLocation.parse(getBiome()), getCharge());
             }
         }
-        this.getWorld().createExplosion(this, this.getX(), this.getY(), this.getZ(), f, World.ExplosionSourceType.NONE);
+        this.level().explode(this, this.getX(), this.getY(), this.getZ(), f, Level.ExplosionInteraction.NONE);
         this.discard();
     }
 
@@ -140,37 +139,37 @@ public class ChaosCreeper extends CreeperEntity implements TintableEntity {
     }
 
     @Override
-    public ActionResult interactMob(PlayerEntity player, Hand hand) {
-        ItemStack itemStack = player.getStackInHand(hand);
-        if (itemStack.isOf(ModItems.BIOME_BOTTLE_ITEM.get()) && BiomeBottleBlock.isEmpty(itemStack)) {
+    public InteractionResult mobInteract(Player player, InteractionHand hand) {
+        ItemStack itemStack = player.getItemInHand(hand);
+        if (itemStack.is(ModItems.BIOME_BOTTLE_ITEM.get()) && BiomeBottleBlock.isEmpty(itemStack)) {
             ItemStack itemStack2 = new ItemStack(itemStack.getItem());
-            this.playSound(SoundEvents.ITEM_BOTTLE_FILL, 1.0f, 1.0f);
-            CreeperEntity newCreeper;
-            if (!this.getWorld().isClient() && (newCreeper = EntityType.CREEPER.create(this.getWorld(), SpawnReason.CONVERSION)) != null) {
-                itemStack2.applyComponentsFrom(BiomeBottleBlock.addComponents(ComponentMap.builder(),
-                                Identifier.of(getBiome()), getColor(), getCharge()).build());
-                ItemStack itemStack3 = ItemUsage.exchangeStack(itemStack, player, itemStack2, false);
-                player.setStackInHand(hand, itemStack3);
+            this.playSound(SoundEvents.BOTTLE_FILL, 1.0f, 1.0f);
+            Creeper newCreeper;
+            if (!this.level().isClientSide() && (newCreeper = EntityType.CREEPER.create(this.level(), EntitySpawnReason.CONVERSION)) != null) {
+                itemStack2.applyComponents(BiomeBottleBlock.addComponents(DataComponentMap.builder(),
+                                ResourceLocation.parse(getBiome()), getColor(), getCharge()).build());
+                ItemStack itemStack3 = ItemUtils.createFilledResult(itemStack, player, itemStack2, false);
+                player.setItemInHand(hand, itemStack3);
                 this.discard();
                 ModEntities.copy(this, newCreeper);
-                this.getWorld().spawnEntity(newCreeper);
-                return ActionResult.SUCCESS;
+                this.level().addFreshEntity(newCreeper);
+                return InteractionResult.SUCCESS;
             }
         }
-        return super.interactMob(player, hand);
+        return super.mobInteract(player, hand);
     }
 
     @Override
-    protected void dropEquipment(ServerWorld world, DamageSource source, boolean causedByPlayer) {
-        if (source.getAttacker() != null && source.getAttacker().getType().isIn(EntityTypeTags.SKELETONS)) {
-            ItemStack stack = ModItems.DISC.get().getDefaultStack();
-            Identifier song = Identifier.of(InfinityMod.provider.randomName(world.random, ConfigType.JUKEBOXES));
+    protected void dropCustomDeathLoot(ServerLevel world, DamageSource source, boolean causedByPlayer) {
+        if (source.getEntity() != null && source.getEntity().getType().is(EntityTypeTags.SKELETONS)) {
+            ItemStack stack = ModItems.DISC.get().getDefaultInstance();
+            ResourceLocation song = ResourceLocation.parse(InfinityMod.provider.randomName(world.random, ConfigType.JUKEBOXES));
             var color = (int)InfinityMethods.getNumericFromId(song);
-            stack.applyComponentsFrom(ComponentMap.builder()
-                    .add(DataComponentTypes.JUKEBOX_PLAYABLE, new JukeboxPlayableComponent(new LazyRegistryEntryReference<>(
-                            RegistryKey.of(RegistryKeys.JUKEBOX_SONG, song))))
-                    .add(ModComponentTypes.COLOR.get(), color).add(DataComponentTypes.CUSTOM_MODEL_DATA, new CustomModelDataComponent(List.of(), List.of(), List.of(), List.of(color, InfinityMethods.invertColor(color)))).build());
-            this.dropStack(world, stack);
+            stack.applyComponents(DataComponentMap.builder()
+                    .set(DataComponents.JUKEBOX_PLAYABLE, new JukeboxPlayable(new EitherHolder<>(
+                            ResourceKey.create(Registries.JUKEBOX_SONG, song))))
+                    .set(ModComponentTypes.COLOR.get(), color).set(DataComponents.CUSTOM_MODEL_DATA, new CustomModelData(List.of(), List.of(), List.of(), List.of(color, InfinityMethods.invertColor(color)))).build());
+            this.spawnAtLocation(world, stack);
         }
     }
 }

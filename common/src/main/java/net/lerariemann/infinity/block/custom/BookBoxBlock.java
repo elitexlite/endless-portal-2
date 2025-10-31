@@ -1,26 +1,25 @@
 package net.lerariemann.infinity.block.custom;
 
-import net.minecraft.block.AbstractBlock;
-import net.minecraft.block.Block;
-import net.minecraft.block.BlockState;
-import net.minecraft.component.DataComponentTypes;
-import net.minecraft.component.type.WrittenBookContentComponent;
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.item.ItemStack;
-import net.minecraft.item.Items;
-import net.minecraft.text.RawFilteredPair;
-import net.minecraft.text.Text;
-import net.minecraft.util.ActionResult;
-import net.minecraft.util.hit.BlockHitResult;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.world.World;
-
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Random;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.network.Filterable;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.component.WrittenBookContent;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.state.BlockBehaviour;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.BlockHitResult;
 
 public class BookBoxBlock extends Block {
-    public BookBoxBlock(AbstractBlock.Settings settings) {
+    public BookBoxBlock(BlockBehaviour.Properties settings) {
         super(settings);
     }
 
@@ -39,15 +38,15 @@ public class BookBoxBlock extends Block {
     }
 
     @Override
-    public ActionResult onUse(BlockState state, World world, BlockPos pos, PlayerEntity player, BlockHitResult hit) {
-        if (!world.isClient) {
-            ItemStack itemStack1 = Items.WRITTEN_BOOK.getDefaultStack();
-            List<RawFilteredPair<Text>> pages = new ArrayList<>();
-            pages.add(RawFilteredPair.of(Text.of(text(pos))));
-            WrittenBookContentComponent component = new WrittenBookContentComponent(RawFilteredPair.of(title(pos)), "§kLeraRiemann", 3, pages, false);
-            itemStack1.set(DataComponentTypes.WRITTEN_BOOK_CONTENT, component);
-            player.getInventory().insertStack(itemStack1);
+    public InteractionResult useWithoutItem(BlockState state, Level world, BlockPos pos, Player player, BlockHitResult hit) {
+        if (!world.isClientSide) {
+            ItemStack itemStack1 = Items.WRITTEN_BOOK.getDefaultInstance();
+            List<Filterable<Component>> pages = new ArrayList<>();
+            pages.add(Filterable.passThrough(Component.nullToEmpty(text(pos))));
+            WrittenBookContent component = new WrittenBookContent(Filterable.passThrough(title(pos)), "§kLeraRiemann", 3, pages, false);
+            itemStack1.set(DataComponents.WRITTEN_BOOK_CONTENT, component);
+            player.getInventory().add(itemStack1);
         }
-        return ActionResult.SUCCESS;
+        return InteractionResult.SUCCESS;
     }
 }

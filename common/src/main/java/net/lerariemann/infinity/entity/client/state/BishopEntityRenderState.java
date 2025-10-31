@@ -1,6 +1,6 @@
 package net.lerariemann.infinity.entity.client.state;
 
-import net.minecraft.client.render.entity.state.BipedEntityRenderState;
+import net.minecraft.client.renderer.entity.state.HumanoidRenderState;
 
-public class BishopEntityRenderState extends BipedEntityRenderState {
+public class BishopEntityRenderState extends HumanoidRenderState {
 }

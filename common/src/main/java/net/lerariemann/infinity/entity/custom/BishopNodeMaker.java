@@ -1,46 +1,46 @@
 package net.lerariemann.infinity.entity.custom;
 
-import net.minecraft.entity.ai.pathing.LandPathNodeMaker;
-import net.minecraft.entity.ai.pathing.PathNode;
-import net.minecraft.entity.ai.pathing.PathNodeType;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.Direction;
-import net.minecraft.util.math.MathHelper;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.util.Mth;
+import net.minecraft.world.level.pathfinder.Node;
+import net.minecraft.world.level.pathfinder.PathType;
+import net.minecraft.world.level.pathfinder.WalkNodeEvaluator;
 import org.jetbrains.annotations.Nullable;
 
-public class BishopNodeMaker extends LandPathNodeMaker {
+public class BishopNodeMaker extends WalkNodeEvaluator {
     @Override
-    public int getSuccessors(PathNode[] successors, PathNode node) {
+    public int getNeighbors(Node[] successors, Node node) {
         int i = 0;
         int j = 0;
-        PathNodeType pathNodeType = this.getNodeType(node.x, node.y + 1, node.z);
-        PathNodeType pathNodeType2 = this.getNodeType(node.x, node.y, node.z);
-        if (this.entity.getPathfindingPenalty(pathNodeType) >= 0.0F && pathNodeType2 != PathNodeType.STICKY_HONEY) {
-            j = MathHelper.floor(Math.max(1.0F, this.entity.getStepHeight()));
+        PathType pathNodeType = this.getCachedPathType(node.x, node.y + 1, node.z);
+        PathType pathNodeType2 = this.getCachedPathType(node.x, node.y, node.z);
+        if (this.mob.getPathfindingMalus(pathNodeType) >= 0.0F && pathNodeType2 != PathType.STICKY_HONEY) {
+            j = Mth.floor(Math.max(1.0F, this.mob.maxUpStep()));
         }
 
-        double d = this.getFeetY(new BlockPos(node.x, node.y, node.z));
+        double d = this.getFloorLevel(new BlockPos(node.x, node.y, node.z));
 
-        PathNode[] succ = new PathNode[Direction.Type.HORIZONTAL.getFacingCount()];
-        for (Direction direction : Direction.Type.HORIZONTAL) {
-            PathNode pathNode = this.getPathNode(node.x + direction.getOffsetX(), node.y, node.z + direction.getOffsetZ(), j, d, direction, pathNodeType2);
-            succ[direction.getHorizontalQuarterTurns()] = pathNode;
+        Node[] succ = new Node[Direction.Plane.HORIZONTAL.length()];
+        for (Direction direction : Direction.Plane.HORIZONTAL) {
+            Node pathNode = this.findAcceptedNode(node.x + direction.getStepX(), node.y, node.z + direction.getStepZ(), j, d, direction, pathNodeType2);
+            succ[direction.get2DDataValue()] = pathNode;
         }
-        for (Direction directionx : Direction.Type.HORIZONTAL) {
-            Direction direction2 = directionx.rotateYClockwise();
-            if (this.isValidDiagonalSuccessor(node,
-                    succ[directionx.getHorizontalQuarterTurns()],
-                    succ[direction2.getHorizontalQuarterTurns()])) {
-                PathNode pathNode2 = this.getPathNode(
-                        node.x + directionx.getOffsetX() + direction2.getOffsetX(),
+        for (Direction directionx : Direction.Plane.HORIZONTAL) {
+            Direction direction2 = directionx.getClockWise();
+            if (this.isDiagonalValid(node,
+                    succ[directionx.get2DDataValue()],
+                    succ[direction2.get2DDataValue()])) {
+                Node pathNode2 = this.findAcceptedNode(
+                        node.x + directionx.getStepX() + direction2.getStepX(),
                         node.y,
-                        node.z + directionx.getOffsetZ() + direction2.getOffsetZ(),
+                        node.z + directionx.getStepZ() + direction2.getStepZ(),
                         j,
                         d,
                         directionx,
                         pathNodeType2
                 );
-                if (this.isValidDiagonalSuccessor(pathNode2)) {
+                if (this.isDiagonalValid(pathNode2)) {
                     successors[i++] = pathNode2;
                 }
             }
@@ -50,12 +50,12 @@ public class BishopNodeMaker extends LandPathNodeMaker {
     }
 
     @Override
-    protected boolean isValidDiagonalSuccessor(PathNode xNode, @Nullable PathNode zNode, @Nullable PathNode xDiagNode) {
+    protected boolean isDiagonalValid(Node xNode, @Nullable Node zNode, @Nullable Node xDiagNode) {
         if (xDiagNode == null || zNode == null || (xDiagNode.y > xNode.y && zNode.y > xNode.y)) {
             return false;
-        } else if (zNode.type != PathNodeType.WALKABLE_DOOR && xDiagNode.type != PathNodeType.WALKABLE_DOOR) {
-            boolean bl = xDiagNode.type == PathNodeType.FENCE && zNode.type == PathNodeType.FENCE && (double)this.entity.getWidth() < 0.5;
-            return (xDiagNode.y < xNode.y || xDiagNode.penalty >= 0.0F || bl) && (zNode.y < xNode.y || zNode.penalty >= 0.0F || bl);
+        } else if (zNode.type != PathType.WALKABLE_DOOR && xDiagNode.type != PathType.WALKABLE_DOOR) {
+            boolean bl = xDiagNode.type == PathType.FENCE && zNode.type == PathType.FENCE && (double)this.mob.getBbWidth() < 0.5;
+            return (xDiagNode.y < xNode.y || xDiagNode.costMalus >= 0.0F || bl) && (zNode.y < xNode.y || zNode.costMalus >= 0.0F || bl);
         } else {
             return false;
         }

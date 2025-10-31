@@ -4,16 +4,20 @@ import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import net.lerariemann.infinity.registry.core.ModItemFunctions;
 import net.lerariemann.infinity.registry.core.ModItems;
-import net.minecraft.item.ItemStack;
-import net.minecraft.network.RegistryByteBuf;
-import net.minecraft.network.codec.PacketCodec;
+import net.minecraft.core.HolderLookup;
+import net.minecraft.core.NonNullList;
+import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.recipe.*;
-import net.minecraft.recipe.book.CraftingRecipeCategory;
-import net.minecraft.recipe.input.CraftingRecipeInput;
-import net.minecraft.registry.RegistryWrapper;
-import net.minecraft.util.collection.DefaultedList;
-import net.minecraft.world.World;
-
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.crafting.CraftingBookCategory;
+import net.minecraft.world.item.crafting.CraftingInput;
+import net.minecraft.world.item.crafting.CraftingRecipe;
+import net.minecraft.world.item.crafting.Ingredient;
+import net.minecraft.world.item.crafting.PlacementInfo;
+import net.minecraft.world.item.crafting.RecipeSerializer;
+import net.minecraft.world.item.crafting.RecipeType;
+import net.minecraft.world.level.Level;
 import java.util.function.BiFunction;
 
 public class ChromaticColoringRecipe implements CraftingRecipe {
@@ -25,16 +29,16 @@ public class ChromaticColoringRecipe implements CraftingRecipe {
         this.output = output;
     }
     @Override
-    public CraftingRecipeCategory getCategory() {
-        return CraftingRecipeCategory.MISC;
+    public CraftingBookCategory category() {
+        return CraftingBookCategory.MISC;
     }
 
     @Override
-    public boolean matches(CraftingRecipeInput input, World world) {
+    public boolean matches(CraftingInput input, Level world) {
         boolean foundChroma = false;
         for (int k = 0; k < input.size(); k++) {
-            ItemStack itemStack = input.getStackInSlot(k);
-            if (itemStack.isOf(ModItems.CHROMATIC_MATTER.get())) {
+            ItemStack itemStack = input.getItem(k);
+            if (itemStack.is(ModItems.CHROMATIC_MATTER.get())) {
                 if (foundChroma) return false;
                 foundChroma = true;
             }
@@ -54,17 +58,17 @@ public class ChromaticColoringRecipe implements CraftingRecipe {
 //    }
 
     @Override
-    public IngredientPlacement getIngredientPlacement() {
-        return IngredientPlacement.NONE;
+    public PlacementInfo placementInfo() {
+        return PlacementInfo.NOT_PLACEABLE;
     }
 
     @Override
-    public ItemStack craft(CraftingRecipeInput input, RegistryWrapper.WrapperLookup lookup) {
+    public ItemStack craft(CraftingInput input, HolderLookup.Provider lookup) {
         ItemStack chroma = ItemStack.EMPTY;
         int i = 0;
         for (int k = 0; k < input.size(); k++) {
-            ItemStack itemStack = input.getStackInSlot(k);
-            if (itemStack.isOf(ModItems.CHROMATIC_MATTER.get())) chroma = itemStack;
+            ItemStack itemStack = input.getItem(k);
+            if (itemStack.is(ModItems.CHROMATIC_MATTER.get())) chroma = itemStack;
             else if (!itemStack.isEmpty()) {
                 i++;
             }
@@ -72,23 +76,23 @@ public class ChromaticColoringRecipe implements CraftingRecipe {
         assert !chroma.isEmpty();
         if (i > 0) {
             ItemStack result = output.copyWithCount(i);
-            result.applyComponentsFrom(chroma.getComponents());
+            result.applyComponents(chroma.getComponents());
             return result;
         }
-        else return chroma.getItem().getDefaultStack();
+        else return chroma.getItem().getDefaultInstance();
     }
 
     @Override
-    public DefaultedList<ItemStack> getRecipeRemainders(CraftingRecipeInput craftingRecipeInput) {
-        DefaultedList<ItemStack> defaultedList = DefaultedList.ofSize(craftingRecipeInput.size(), ItemStack.EMPTY);
+    public NonNullList<ItemStack> getRemainingItems(CraftingInput craftingRecipeInput) {
+        NonNullList<ItemStack> defaultedList = NonNullList.withSize(craftingRecipeInput.size(), ItemStack.EMPTY);
         int j = 0;
         for (int i = 0; i < defaultedList.size(); i++) {
-            ItemStack itemStack = craftingRecipeInput.getStackInSlot(i);
-            if (itemStack.isOf(ModItems.CHROMATIC_MATTER.get()))
+            ItemStack itemStack = craftingRecipeInput.getItem(i);
+            if (itemStack.is(ModItems.CHROMATIC_MATTER.get()))
                 defaultedList.set(i, itemStack.copyWithCount(1));
             else if (!itemStack.isEmpty()) j++;
         }
-        return j > 0 ? defaultedList : DefaultedList.ofSize(craftingRecipeInput.size(), ItemStack.EMPTY);
+        return j > 0 ? defaultedList : NonNullList.withSize(craftingRecipeInput.size(), ItemStack.EMPTY);
     }
 
 //    @Override
@@ -117,24 +121,24 @@ public class ChromaticColoringRecipe implements CraftingRecipe {
         public MapCodec<ChromaticColoringRecipe> codec() {
             return RecordCodecBuilder.mapCodec(instance -> instance.group(
                             Ingredient.CODEC.fieldOf("input").forGetter(recipe -> recipe.input),
-                            ItemStack.VALIDATED_CODEC.fieldOf("output").forGetter(recipe -> recipe.output))
+                            ItemStack.STRICT_CODEC.fieldOf("output").forGetter(recipe -> recipe.output))
                     .apply(instance, func));
         }
 
         @Override
-        public PacketCodec<RegistryByteBuf, ChromaticColoringRecipe> packetCodec() {
-            return PacketCodec.ofStatic(this::write, this::read);
+        public StreamCodec<RegistryFriendlyByteBuf, ChromaticColoringRecipe> streamCodec() {
+            return StreamCodec.of(this::write, this::read);
         }
 
-        private ChromaticColoringRecipe read(RegistryByteBuf buf) {
-            Ingredient input = Ingredient.PACKET_CODEC.decode(buf);
-            ItemStack output = ItemStack.PACKET_CODEC.decode(buf);
+        private ChromaticColoringRecipe read(RegistryFriendlyByteBuf buf) {
+            Ingredient input = Ingredient.CONTENTS_STREAM_CODEC.decode(buf);
+            ItemStack output = ItemStack.STREAM_CODEC.decode(buf);
             return func.apply(input, output);
         }
 
-        private void write(RegistryByteBuf buf, ChromaticColoringRecipe recipe) {
-            Ingredient.PACKET_CODEC.encode(buf, recipe.input);
-            ItemStack.PACKET_CODEC.encode(buf, recipe.output);
+        private void write(RegistryFriendlyByteBuf buf, ChromaticColoringRecipe recipe) {
+            Ingredient.CONTENTS_STREAM_CODEC.encode(buf, recipe.input);
+            ItemStack.STREAM_CODEC.encode(buf, recipe.output);
         }
     }
 }

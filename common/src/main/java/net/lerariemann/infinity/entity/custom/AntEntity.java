@@ -3,31 +3,39 @@ package net.lerariemann.infinity.entity.custom;
 import net.lerariemann.infinity.block.custom.AntBlock;
 import net.lerariemann.infinity.util.core.NbtUtils;
 import net.lerariemann.infinity.util.var.BishopBattle;
-import net.minecraft.block.Block;
-import net.minecraft.block.BlockState;
-import net.minecraft.block.ShapeContext;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.entity.*;
 import net.minecraft.entity.ai.goal.*;
-import net.minecraft.entity.attribute.DefaultAttributeContainer;
-import net.minecraft.entity.attribute.EntityAttributes;
-import net.minecraft.entity.damage.DamageSource;
-import net.minecraft.entity.mob.HostileEntity;
-import net.minecraft.entity.mob.MobEntity;
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.fluid.FluidState;
-import net.minecraft.nbt.NbtCompound;
-import net.minecraft.registry.tag.FluidTags;
-import net.minecraft.sound.SoundEvent;
-import net.minecraft.sound.SoundEvents;
-import net.minecraft.storage.ReadView;
-import net.minecraft.storage.WriteView;
-import net.minecraft.util.ActionResult;
-import net.minecraft.util.Hand;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.Direction;
-import net.minecraft.util.math.Vec3d;
-import net.minecraft.util.shape.VoxelShape;
-import net.minecraft.world.World;
+import net.minecraft.sounds.SoundEvent;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.tags.FluidTags;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.ai.goal.FloatGoal;
+import net.minecraft.world.entity.ai.goal.Goal;
+import net.minecraft.world.entity.ai.goal.LookAtPlayerGoal;
+import net.minecraft.world.entity.ai.goal.RandomLookAroundGoal;
+import net.minecraft.world.entity.ai.goal.WaterAvoidingRandomStrollGoal;
+import net.minecraft.world.entity.ai.goal.target.NearestAttackableTargetGoal;
+import net.minecraft.world.entity.monster.Monster;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.material.FluidState;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
+import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.phys.shapes.CollisionContext;
+import net.minecraft.world.phys.shapes.VoxelShape;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.Optional;
@@ -38,7 +46,7 @@ public class AntEntity extends AbstractChessFigure {
     private Direction direction;
     private boolean dropsLoot;
 
-    public AntEntity(EntityType<? extends AbstractChessFigure> entityType, World world) {
+    public AntEntity(EntityType<? extends AbstractChessFigure> entityType, Level world) {
         super(entityType, world);
         direction = Direction.EAST;
         dropsLoot = true;
@@ -63,36 +71,36 @@ public class AntEntity extends AbstractChessFigure {
     }
     @Override
     protected SoundEvent getHurtSound(DamageSource source) {
-        return SoundEvents.ENTITY_SILVERFISH_HURT;
+        return SoundEvents.SILVERFISH_HURT;
     }
     @Override
     protected SoundEvent getDeathSound() {
-        return SoundEvents.ENTITY_SILVERFISH_DEATH;
+        return SoundEvents.SILVERFISH_DEATH;
     }
 
     @Override
-    protected void initGoals() {
-        targetSelector.add(2, new AntBattleGoal<>(this, PlayerEntity.class, true));
-        goalSelector.add(3, new AntBlockRecolorGoal(this));
-        super.initGoals();
+    protected void registerGoals() {
+        targetSelector.addGoal(2, new AntBattleGoal<>(this, Player.class, true));
+        goalSelector.addGoal(3, new AntBlockRecolorGoal(this));
+        super.registerGoals();
     }
     @Override
     protected void initRegularGoals() {
-        goalSelector.add(0, new SwimGoal(this));
-        goalSelector.add(5, new WanderConditionalGoal(this, 1.0));
-        goalSelector.add(6, new LookAtEntityConditionalGoal(this, PlayerEntity.class, 6.0F));
-        goalSelector.add(7, new LookAroundConditionalGoal(this));
+        goalSelector.addGoal(0, new FloatGoal(this));
+        goalSelector.addGoal(5, new WanderConditionalGoal(this, 1.0));
+        goalSelector.addGoal(6, new LookAtEntityConditionalGoal(this, Player.class, 6.0F));
+        goalSelector.addGoal(7, new LookAroundConditionalGoal(this));
     }
 
-    public static DefaultAttributeContainer.Builder createAttributes() {
-        return HostileEntity.createHostileAttributes()
-                .add(EntityAttributes.MOVEMENT_SPEED, 0.1f)
-                .add(EntityAttributes.MAX_HEALTH, 6);
+    public static AttributeSupplier.Builder createAttributes() {
+        return Monster.createMonsterAttributes()
+                .add(Attributes.MOVEMENT_SPEED, 0.1f)
+                .add(Attributes.MAX_HEALTH, 6);
     }
 
     @Override
-    public void readCustomData(ReadView nbt) {
-        super.readCustomData(nbt);
+    public void readAdditionalSaveData(ValueInput nbt) {
+        super.readAdditionalSaveData(nbt);
         this.dropsLoot = NbtUtils.getBoolean(nbt, "dropsLoot", true);
         this.direction = switch(NbtUtils.getString(nbt, "direction")) {
             case "N" -> Direction.NORTH;
@@ -106,8 +114,8 @@ public class AntEntity extends AbstractChessFigure {
     }
 
     @Override
-    public void writeData(WriteView nbt) {
-        super.writeCustomData(nbt);
+    public void saveWithoutId(ValueOutput nbt) {
+        super.addAdditionalSaveData(nbt);
         nbt.putBoolean("dropsLoot", dropsLoot);
         nbt.putString("direction", switch(this.direction) {
                     case Direction.NORTH -> "N";
@@ -116,14 +124,14 @@ public class AntEntity extends AbstractChessFigure {
                     default -> "E";
                 });
         if (lastChangedPos != null) {
-            nbt.put("last_changed_pos", BlockPos.CODEC, lastChangedPos);
+            nbt.store("last_changed_pos", BlockPos.CODEC, lastChangedPos);
         }
     }
 
     @Override
     public boolean shouldPursueRegularGoals() {
-        World w = getWorld();
-        Optional<BlockPos> bp = supportingBlockPos;
+        Level w = level();
+        Optional<BlockPos> bp = mainSupportingBlockPos;
         return (bp.isEmpty()
                 || isInBattle()
                 || !AntBlock.isSafeToRecolor(w, bp.get()))
@@ -135,86 +143,86 @@ public class AntEntity extends AbstractChessFigure {
         return !isInBattle();
     }
     @Override
-    public boolean canWalkOnFluid(FluidState state) {
-        return state.isIn(FluidTags.WATER);
+    public boolean canStandOnFluid(FluidState state) {
+        return state.is(FluidTags.WATER);
     }
 
     public static VoxelShape getWaterCollisionShape(int level) {
-        return Block.createCuboidShape(0.0, 0.0, 0.0, 16.0, level, 16.0);
+        return Block.box(0.0, 0.0, 0.0, 16.0, level, 16.0);
     }
 
     @Override
-    public void tickMovement() {
-        super.tickMovement();
-        if (!this.firstUpdate && this.fluidHeight.getDouble(FluidTags.WATER) > 0.0) {
-            ShapeContext shapeContext = ShapeContext.of(this);
+    public void aiStep() {
+        super.aiStep();
+        if (!this.firstTick && this.fluidHeight.getDouble(FluidTags.WATER) > 0.0) {
+            CollisionContext shapeContext = CollisionContext.of(this);
             if (shapeContext.isAbove(getWaterCollisionShape(15),
-                    this.getBlockPos(), true)
-                    && !this.getWorld().getFluidState(this.getBlockPos().up()).isIn(FluidTags.WATER)) {
+                    this.blockPosition(), true)
+                    && !this.level().getFluidState(this.blockPosition().above()).is(FluidTags.WATER)) {
                 this.setOnGround(true);
             } else {
-                this.setVelocity(this.getVelocity().multiply(0.5).add(0.0, 0.05, 0.0));
+                this.setDeltaMovement(this.getDeltaMovement().scale(0.5).add(0.0, 0.05, 0.0));
             }
         }
     }
 
     @Override
-    public ActionResult interactMob(PlayerEntity player, Hand hand) {
-        if (!this.hasPassengers()
-                && this.getAttributeValue(EntityAttributes.SCALE) > 2
-                && player.getStackInHand(hand).isEmpty()) {
+    public InteractionResult mobInteract(Player player, InteractionHand hand) {
+        if (!this.isVehicle()
+                && this.getAttributeValue(Attributes.SCALE) > 2
+                && player.getItemInHand(hand).isEmpty()) {
             this.putPlayerOnBack(player);
-            return ActionResult.SUCCESS;
+            return InteractionResult.SUCCESS;
         }
-        return super.interactMob(player, hand);
+        return super.mobInteract(player, hand);
     }
-    protected void putPlayerOnBack(PlayerEntity player) {
-        if (!this.getWorld().isClient) {
-            player.setYaw(this.getYaw());
-            player.setPitch(this.getPitch());
+    protected void putPlayerOnBack(Player player) {
+        if (!this.level().isClientSide) {
+            player.setYRot(this.getYRot());
+            player.setXRot(this.getXRot());
             player.startRiding(this);
         }
     }
     @Override
-    protected Vec3d getControlledMovementInput(PlayerEntity controllingPlayer, Vec3d movementInput) {
-        float f = controllingPlayer.forwardSpeed;
-        return new Vec3d(controllingPlayer.sidewaysSpeed * 0.5f, 0, f < 0 ? f*0.25f : f);
+    protected Vec3 getRiddenInput(Player controllingPlayer, Vec3 movementInput) {
+        float f = controllingPlayer.zza;
+        return new Vec3(controllingPlayer.xxa * 0.5f, 0, f < 0 ? f*0.25f : f);
     }
     @Override
-    protected float getSaddledSpeed(PlayerEntity controllingPlayer) {
-        return (float)this.getAttributeValue(EntityAttributes.MOVEMENT_SPEED) * 0.8f;
+    protected float getRiddenSpeed(Player controllingPlayer) {
+        return (float)this.getAttributeValue(Attributes.MOVEMENT_SPEED) * 0.8f;
     }
     @Nullable
     @Override
     public LivingEntity getControllingPassenger() {
-        if (this.getFirstPassenger() instanceof PlayerEntity player) {
+        if (this.getFirstPassenger() instanceof Player player) {
             return player;
         }
         return super.getControllingPassenger();
     }
     @Override
-    protected void updatePassengerPosition(Entity passenger, Entity.PositionUpdater positionUpdater) {
-        super.updatePassengerPosition(passenger, positionUpdater);
+    protected void positionRider(Entity passenger, Entity.MoveFunction positionUpdater) {
+        super.positionRider(passenger, positionUpdater);
         if (passenger instanceof LivingEntity) {
-            ((LivingEntity)passenger).bodyYaw = this.bodyYaw;
+            ((LivingEntity)passenger).yBodyRot = this.yBodyRot;
         }
     }
     @Override
-    protected void tickControlled(PlayerEntity controllingPlayer, Vec3d movementInput) {
-        super.tickControlled(controllingPlayer, movementInput);
-        this.setRotation(controllingPlayer.getYaw(),controllingPlayer.getPitch() * 0.5F);
-        this.lastYaw = this.bodyYaw = this.headYaw = this.getYaw();
+    protected void tickRidden(Player controllingPlayer, Vec3 movementInput) {
+        super.tickRidden(controllingPlayer, movementInput);
+        this.setRot(controllingPlayer.getYRot(),controllingPlayer.getXRot() * 0.5F);
+        this.yRotO = this.yBodyRot = this.yHeadRot = this.getYRot();
     }
 
-    public static class AntBattleGoal<T extends LivingEntity> extends ActiveTargetGoal<T> {
-        public AntBattleGoal(MobEntity mob, Class<T> targetClass, boolean checkVisibility) {
+    public static class AntBattleGoal<T extends LivingEntity> extends NearestAttackableTargetGoal<T> {
+        public AntBattleGoal(Mob mob, Class<T> targetClass, boolean checkVisibility) {
             super(mob, targetClass, checkVisibility);
         }
 
         @Override
-        public boolean canStart() {
+        public boolean canUse() {
             if (mob instanceof AbstractChessFigure e && !e.isInBattle()) return false;
-            return super.canStart();
+            return super.canUse();
         }
     }
 
@@ -228,45 +236,45 @@ public class AntEntity extends AbstractChessFigure {
         }
 
         @Override
-        public boolean canStart() {
+        public boolean canUse() {
             if (mob.shouldPursueRegularGoals()) return false;
-            Optional<BlockPos> bp = mob.supportingBlockPos;
+            Optional<BlockPos> bp = mob.mainSupportingBlockPos;
             if (bp.isEmpty() || bp.get().equals(mob.lastChangedPos)) return false;
             mob.lastChangedPos = bp.get();
 
-            BlockState down = mob.getWorld().getBlockState(bp.get());
+            BlockState down = mob.level().getBlockState(bp.get());
             AntBlock.Clockwiseness cw = AntBlock.getCW(down.getBlock());
             if (cw == null) return false;
 
             Direction direction = mob.direction;
             Direction direction2 = cw.equals(AntBlock.Clockwiseness.CW)
-                    ? direction.rotateYClockwise()
-                    : direction.rotateYCounterclockwise();
+                    ? direction.getClockWise()
+                    : direction.getCounterClockWise();
 
             Block newBlock = AntBlock.recolor(down.getBlock(), cw.equals(AntBlock.Clockwiseness.CCW));
             if (newBlock == null) return false;
 
-            targetPos = mob.getBlockPos().offset(direction2);
-            mob.getWorld().setBlockState(bp.get(), newBlock.getStateWithProperties(down), 19);
+            targetPos = mob.blockPosition().relative(direction2);
+            mob.level().setBlock(bp.get(), newBlock.withPropertiesOf(down), 19);
             mob.direction = direction2;
             return true;
         }
 
         @Override
-        public boolean shouldContinue() {
+        public boolean canContinueToUse() {
             return false;
         }
 
         @Override
         public void start() {
             if (targetPos == null) return;
-            Vec3d v = targetPos.toBottomCenterPos();
-            mob.teleport(v.x, v.y, v.z, false);
-            mob.setYaw(mob.direction.getPositiveHorizontalDegrees());
+            Vec3 v = targetPos.getBottomCenter();
+            mob.randomTeleport(v.x, v.y, v.z, false);
+            mob.setYRot(mob.direction.toYRot());
         }
     }
 
-    public static class WanderConditionalGoal extends WanderAroundFarGoal {
+    public static class WanderConditionalGoal extends WaterAvoidingRandomStrollGoal {
         private final AntEntity mob1;
         public WanderConditionalGoal(AntEntity pathAwareEntity, double d) {
             super(pathAwareEntity, d);
@@ -274,12 +282,12 @@ public class AntEntity extends AbstractChessFigure {
         }
 
         @Override
-        public boolean canStart() {
-            return super.canStart() && mob1.shouldPursueRegularGoals();
+        public boolean canUse() {
+            return super.canUse() && mob1.shouldPursueRegularGoals();
         }
     }
 
-    public static class LookAroundConditionalGoal extends LookAroundGoal {
+    public static class LookAroundConditionalGoal extends RandomLookAroundGoal {
         private final AntEntity mob1;
         public LookAroundConditionalGoal(AntEntity mob) {
             super(mob);
@@ -287,12 +295,12 @@ public class AntEntity extends AbstractChessFigure {
         }
 
         @Override
-        public boolean canStart() {
-            return super.canStart() && mob1.shouldPursueRegularGoals();
+        public boolean canUse() {
+            return super.canUse() && mob1.shouldPursueRegularGoals();
         }
     }
 
-    public static class LookAtEntityConditionalGoal extends LookAtEntityGoal {
+    public static class LookAtEntityConditionalGoal extends LookAtPlayerGoal {
         private final AntEntity mob1;
 
         public LookAtEntityConditionalGoal(AntEntity mob, Class<? extends LivingEntity> targetType, float range) {
@@ -301,8 +309,8 @@ public class AntEntity extends AbstractChessFigure {
         }
 
         @Override
-        public boolean canStart() {
-            return super.canStart() && mob1.shouldPursueRegularGoals();
+        public boolean canUse() {
+            return super.canUse() && mob1.shouldPursueRegularGoals();
         }
     }
 }

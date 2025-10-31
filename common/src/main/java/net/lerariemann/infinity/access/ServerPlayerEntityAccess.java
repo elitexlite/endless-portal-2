@@ -1,7 +1,7 @@
 package net.lerariemann.infinity.access;
 
-import net.minecraft.util.Identifier;
+import net.minecraft.resources.ResourceLocation;
 
 public interface ServerPlayerEntityAccess {
-    void infinity$setWarpTimer(long ticks, Identifier dim);
+    void infinity$setWarpTimer(long ticks, ResourceLocation dim);
 }

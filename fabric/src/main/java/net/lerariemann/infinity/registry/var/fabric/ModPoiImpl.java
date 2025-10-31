@@ -8,6 +8,6 @@ import net.lerariemann.infinity.util.InfinityMethods;
 @SuppressWarnings("unused")
 public class ModPoiImpl {
     public static void registerPoiFabric() {
-        PointOfInterestHelper.register(InfinityMethods.getId("neither_portal"), 0, 1, ImmutableSet.copyOf(ModBlocks.PORTAL.get().getStateManager().getStates()));
+        PointOfInterestHelper.register(InfinityMethods.getId("neither_portal"), 0, 1, ImmutableSet.copyOf(ModBlocks.PORTAL.get().getStateDefinition().getPossibleStates()));
     }
 }

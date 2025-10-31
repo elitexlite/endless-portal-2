@@ -4,8 +4,8 @@ import net.lerariemann.infinity.dimensions.RandomFeaturesList;
 import net.lerariemann.infinity.dimensions.features.Placement;
 import net.lerariemann.infinity.dimensions.features.RandomisedFeature;
 import net.lerariemann.infinity.util.core.ConfigType;
-import net.minecraft.nbt.NbtCompound;
-import net.minecraft.nbt.NbtList;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
 
 public class RandomIceberg extends RandomisedFeature {
     public RandomIceberg(RandomFeaturesList parent) {
@@ -13,7 +13,7 @@ public class RandomIceberg extends RandomisedFeature {
         savePlacement();
     }
 
-    public NbtList placement() {
+    public ListTag placement() {
         Placement res = new Placement();
         res.addRarityFilter(1 + random.nextInt(16));
         res.addInSquare();
@@ -21,8 +21,8 @@ public class RandomIceberg extends RandomisedFeature {
         return res.data;
     }
 
-    public NbtCompound feature() {
-        NbtCompound config = new NbtCompound();
+    public CompoundTag feature() {
+        CompoundTag config = new CompoundTag();
         addRandomBlock(config, "state", ConfigType.FULL_BLOCKS_WG);
         return feature(config);
     }

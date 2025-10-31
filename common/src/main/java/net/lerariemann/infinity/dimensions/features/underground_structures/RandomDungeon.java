@@ -4,8 +4,8 @@ import net.lerariemann.infinity.dimensions.RandomFeaturesList;
 import net.lerariemann.infinity.dimensions.features.Placement;
 import net.lerariemann.infinity.dimensions.features.RandomisedFeature;
 import net.lerariemann.infinity.util.core.ConfigType;
-import net.minecraft.nbt.NbtCompound;
-import net.minecraft.nbt.NbtList;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
 
 public class RandomDungeon extends RandomisedFeature {
     public RandomDungeon(RandomFeaturesList parent) {
@@ -14,12 +14,12 @@ public class RandomDungeon extends RandomisedFeature {
         savePlacement();
     }
 
-    public NbtList placement() {
+    public ListTag placement() {
         return Placement.uniform(10 + random.nextInt(200));
     }
 
-    public NbtCompound feature() {
-        NbtCompound config = new NbtCompound();
+    public CompoundTag feature() {
+        CompoundTag config = new CompoundTag();
         addRandomBlock(config, "main_state", ConfigType.FULL_BLOCKS);
         addRandomBlock(config, "decor_state", ConfigType.FULL_BLOCKS_WG);
         config.putString("mob", PROVIDER.randomName(random, ConfigType.MOBS));

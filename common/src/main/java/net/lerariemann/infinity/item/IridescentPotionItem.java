@@ -3,75 +3,74 @@ package net.lerariemann.infinity.item;
 import net.lerariemann.infinity.iridescence.Iridescence;
 import net.lerariemann.infinity.registry.core.ModComponentTypes;
 import net.lerariemann.infinity.registry.core.ModStatusEffects;
-import net.minecraft.advancement.criterion.Criteria;
-import net.minecraft.component.type.PotionContentsComponent;
-import net.minecraft.component.type.TooltipDisplayComponent;
-import net.minecraft.entity.LivingEntity;
-import net.minecraft.entity.effect.StatusEffectInstance;
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.item.Item;
-import net.minecraft.item.ItemStack;
-import net.minecraft.item.ItemUsage;
-import net.minecraft.item.Items;
-import net.minecraft.item.consume.UseAction;
-import net.minecraft.item.tooltip.TooltipType;
-import net.minecraft.server.network.ServerPlayerEntity;
-import net.minecraft.stat.Stats;
-import net.minecraft.text.Text;
-import net.minecraft.util.ActionResult;
-import net.minecraft.util.Hand;
-import net.minecraft.world.World;
-import net.minecraft.world.event.GameEvent;
-
+import net.minecraft.advancements.CriteriaTriggers;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.stats.Stats;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.ItemUseAnimation;
+import net.minecraft.world.item.ItemUtils;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.TooltipFlag;
+import net.minecraft.world.item.alchemy.PotionContents;
+import net.minecraft.world.item.component.TooltipDisplay;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.gameevent.GameEvent;
 import java.util.List;
 import java.util.function.Consumer;
 
 public class IridescentPotionItem extends Item {
-    public IridescentPotionItem(Settings settings) {
+    public IridescentPotionItem(Properties settings) {
         super(settings);
     }
 
     @Override
-    public ItemStack finishUsing(ItemStack stack, World world, LivingEntity user) {
+    public ItemStack finishUsingItem(ItemStack stack, Level world, LivingEntity user) {
         int level = stack.getOrDefault(ModComponentTypes.CHARGE.get(), 0);
-        if (!world.isClient) Iridescence.tryBeginJourney(user, level, true);
-        if (user instanceof PlayerEntity player) {
-            if (user instanceof ServerPlayerEntity spe) {
-                Criteria.CONSUME_ITEM.trigger(spe, stack);
+        if (!world.isClientSide) Iridescence.tryBeginJourney(user, level, true);
+        if (user instanceof Player player) {
+            if (user instanceof ServerPlayer spe) {
+                CriteriaTriggers.CONSUME_ITEM.trigger(spe, stack);
             }
-            player.incrementStat(Stats.USED.getOrCreateStat(this));
-            stack.decrementUnlessCreative(1, player);
+            player.awardStat(Stats.ITEM_USED.get(this));
+            stack.consume(1, player);
 
-            if (!player.isInCreativeMode())
-                player.getInventory().insertStack(new ItemStack(Items.GLASS_BOTTLE));
+            if (!player.hasInfiniteMaterials())
+                player.getInventory().add(new ItemStack(Items.GLASS_BOTTLE));
         }
         else if (stack.isEmpty()) {
             return new ItemStack(Items.GLASS_BOTTLE);
         }
-        user.emitGameEvent(GameEvent.DRINK);
+        user.gameEvent(GameEvent.DRINK);
         return stack;
     }
 
     @Override
-    public int getMaxUseTime(ItemStack stack, LivingEntity user) {
+    public int getUseDuration(ItemStack stack, LivingEntity user) {
         return 32;
     }
 
     @Override
-    public UseAction getUseAction(ItemStack stack) {
-        return UseAction.DRINK;
+    public ItemUseAnimation getUseAnimation(ItemStack stack) {
+        return ItemUseAnimation.DRINK;
     }
 
     @Override
-    public ActionResult use(World world, PlayerEntity user, Hand hand) {
-        return ItemUsage.consumeHeldItem(world, user, hand);
+    public InteractionResult use(Level world, Player user, InteractionHand hand) {
+        return ItemUtils.startUsingInstantly(world, user, hand);
     }
 
     @Override
-    public void appendTooltip(ItemStack stack, TooltipContext context, TooltipDisplayComponent displayComponent, Consumer<Text> tooltip, TooltipType type) {
+    public void appendHoverText(ItemStack stack, TooltipContext context, TooltipDisplay displayComponent, Consumer<Component> tooltip, TooltipFlag type) {
         int level = stack.getOrDefault(ModComponentTypes.CHARGE.get(), 0);
-        List<StatusEffectInstance> effects = List.of(new StatusEffectInstance(ModStatusEffects.IRIDESCENT_EFFECT,
+        List<MobEffectInstance> effects = List.of(new MobEffectInstance(ModStatusEffects.IRIDESCENT_EFFECT,
                 Iridescence.getFullEffectLength(level), level));
-        PotionContentsComponent.buildTooltip(effects, tooltip::accept, 1.0F, context.getUpdateTickRate());
+        PotionContents.addPotionTooltip(effects, tooltip::accept, 1.0F, context.tickRate());
     }
 }

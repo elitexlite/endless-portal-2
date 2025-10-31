@@ -3,8 +3,8 @@ package net.lerariemann.infinity.mixin.options;
 import dev.architectury.platform.Platform;
 import net.lerariemann.infinity.compat.PonderCompat;
 import net.lerariemann.infinity.options.InfinityOptions;
-import net.minecraft.entity.Entity;
-import net.minecraft.world.World;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.level.Level;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
@@ -14,7 +14,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 @Mixin(Entity.class)
 public class EntityMixin {
     @Shadow
-    private World world;
+    private Level world;
 
     @Inject(method = "getFinalGravity", at = @At("RETURN"), cancellable = true)
     private void injected(CallbackInfoReturnable<Double> cir) {

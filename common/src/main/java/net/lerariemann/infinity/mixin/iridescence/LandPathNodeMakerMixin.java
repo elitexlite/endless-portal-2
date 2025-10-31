@@ -4,28 +4,28 @@ import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import com.llamalad7.mixinextras.sugar.Local;
 import net.lerariemann.infinity.entity.custom.AbstractChessFigure;
 import net.lerariemann.infinity.iridescence.Iridescence;
-import net.minecraft.block.BlockState;
-import net.minecraft.entity.ai.pathing.LandPathNodeMaker;
-import net.minecraft.entity.ai.pathing.PathContext;
-import net.minecraft.entity.ai.pathing.PathNodeMaker;
-import net.minecraft.entity.ai.pathing.PathNodeType;
-import net.minecraft.entity.mob.MobEntity;
-import net.minecraft.registry.tag.FluidTags;
-import net.minecraft.util.math.BlockPos;
+import net.minecraft.core.BlockPos;
+import net.minecraft.tags.FluidTags;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.pathfinder.NodeEvaluator;
+import net.minecraft.world.level.pathfinder.PathType;
+import net.minecraft.world.level.pathfinder.PathfindingContext;
+import net.minecraft.world.level.pathfinder.WalkNodeEvaluator;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
-@Mixin(LandPathNodeMaker.class)
-public abstract class LandPathNodeMakerMixin extends PathNodeMaker {
+@Mixin(WalkNodeEvaluator.class)
+public abstract class LandPathNodeMakerMixin extends NodeEvaluator {
     /* Chess-type mobs avoid iridescence */
     @Inject(method = "getNodeType(Lnet/minecraft/entity/ai/pathing/PathContext;IIILnet/minecraft/entity/mob/MobEntity;)Lnet/minecraft/entity/ai/pathing/PathNodeType;",
             at = @At("HEAD"), cancellable = true)
-    private void inj(PathContext context, int x, int y, int z, MobEntity mob, CallbackInfoReturnable<PathNodeType> cir) {
-        if (mob != null && entity != null && Iridescence.isIridescence(entity.getWorld(), new BlockPos(x, y, z))) {
-            if (entity instanceof AbstractChessFigure figure && figure.isBlackOrWhite())
-                cir.setReturnValue(PathNodeType.BLOCKED);
+    private void inj(PathfindingContext context, int x, int y, int z, Mob mob, CallbackInfoReturnable<PathType> cir) {
+        if (mob != null && mob != null && Iridescence.isIridescence(mob.level(), new BlockPos(x, y, z))) {
+            if (mob instanceof AbstractChessFigure figure && figure.isBlackOrWhite())
+                cir.setReturnValue(PathType.BLOCKED);
         }
     }
 
@@ -33,6 +33,6 @@ public abstract class LandPathNodeMakerMixin extends PathNodeMaker {
     @ModifyExpressionValue(method= "getStart()Lnet/minecraft/entity/ai/pathing/PathNode;",
             at = @At(value = "INVOKE", target = "Lnet/minecraft/block/BlockState;isOf(Lnet/minecraft/block/Block;)Z"))
     boolean inj(boolean original, @Local BlockState blockState) {
-        return original || blockState.getFluidState().isIn(FluidTags.WATER);
+        return original || blockState.getFluidState().is(FluidTags.WATER);
     }
 }

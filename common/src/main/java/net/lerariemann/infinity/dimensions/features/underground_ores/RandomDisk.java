@@ -5,9 +5,9 @@ import net.lerariemann.infinity.dimensions.features.Placement;
 import net.lerariemann.infinity.dimensions.features.RandomisedFeature;
 import net.lerariemann.infinity.util.core.ConfigType;
 import net.lerariemann.infinity.util.core.NbtUtils;
-import net.minecraft.nbt.NbtCompound;
-import net.minecraft.nbt.NbtList;
-import net.minecraft.nbt.NbtString;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.StringTag;
 
 import static net.lerariemann.infinity.dimensions.features.Placement.matchingFluids;
 
@@ -20,7 +20,7 @@ public class RandomDisk extends RandomisedFeature {
         savePlacement();
     }
 
-    public NbtList placement() {
+    public ListTag placement() {
         Placement res = new Placement();
         res.addInSquare();
         res.addHeightmap("OCEAN_FLOOR_WG");
@@ -30,24 +30,24 @@ public class RandomDisk extends RandomisedFeature {
         return res.data;
     }
 
-    public NbtCompound feature() {
-        NbtCompound config = new NbtCompound();
-        NbtCompound blockProvider = PROVIDER.randomBlockProvider(random, ConfigType.FULL_BLOCKS_WG);
+    public CompoundTag feature() {
+        CompoundTag config = new CompoundTag();
+        CompoundTag blockProvider = PROVIDER.randomBlockProvider(random, ConfigType.FULL_BLOCKS_WG);
         config.putInt("half_height", random.nextInt(5));
         addRandomIntProvider(config, "radius", 0, 9);
-        NbtCompound targets = new NbtCompound();
+        CompoundTag targets = new CompoundTag();
         boolean awt = PROVIDER.roll(random, "ores_spawn_everywhere");
         targets.putString("type", awt ? "true" : "matching_blocks");
         if (!awt) {
-            NbtList blocks = new NbtList();
-            blocks.add(NbtString.of(target));
-            blocks.add(NbtString.of(NbtUtils.getString(NbtUtils.getCompound(blockProvider, "state"), "Name")));
+            ListTag blocks = new ListTag();
+            blocks.add(StringTag.valueOf(target));
+            blocks.add(StringTag.valueOf(NbtUtils.getString(NbtUtils.getCompound(blockProvider, "state"), "Name")));
             targets.put("blocks", blocks);
         }
         config.put("target", targets);
-        NbtCompound state_provider = new NbtCompound();
+        CompoundTag state_provider = new CompoundTag();
         state_provider.put("fallback", blockProvider);
-        state_provider.put("rules", new NbtList());
+        state_provider.put("rules", new ListTag());
         config.put("state_provider", state_provider);
         return feature(config);
     }

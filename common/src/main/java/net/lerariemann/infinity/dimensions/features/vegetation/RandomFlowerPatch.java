@@ -4,8 +4,8 @@ import net.lerariemann.infinity.dimensions.RandomFeaturesList;
 import net.lerariemann.infinity.dimensions.features.Placement;
 import net.lerariemann.infinity.dimensions.features.RandomisedFeature;
 import net.lerariemann.infinity.util.core.ConfigType;
-import net.minecraft.nbt.NbtCompound;
-import net.minecraft.nbt.NbtList;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
 
 import static net.lerariemann.infinity.dimensions.features.Placement.matchingBlocks;
 import static net.lerariemann.infinity.dimensions.features.Placement.singleRule;
@@ -17,7 +17,7 @@ public class RandomFlowerPatch extends RandomisedFeature {
         savePlacement();
     }
 
-    public NbtList placement() {
+    public ListTag placement() {
         Placement res = new Placement();
         int a = random.nextInt(1, 9);
         if (a>1) res.addCount(a);
@@ -28,27 +28,27 @@ public class RandomFlowerPatch extends RandomisedFeature {
         return res.data;
     }
 
-    public NbtCompound feature() {
-        NbtCompound config = new NbtCompound();
+    public CompoundTag feature() {
+        CompoundTag config = new CompoundTag();
         config.putInt("tries", 1 + random.nextInt( 100));
         config.putInt("xz_spread", random.nextInt(2, 13));
         config.putInt("y_spread", random.nextInt(1, 6));
 
-        NbtList flowerlist = new NbtList();
+        ListTag flowerlist = new ListTag();
         int i = 1;
         while (i > 0) {
-            NbtCompound entry = new NbtCompound();
+            CompoundTag entry = new CompoundTag();
             addRandomBlock(entry, "data", ConfigType.FLOWERS);
             entry.putInt("weight", 1 + random.nextInt(20));
             flowerlist.add(entry);
             i = random.nextDouble() > 0.5 ? 1 : 0;
         }
-        NbtList placement_inner = new NbtList();
+        ListTag placement_inner = new ListTag();
         placement_inner.add(singleRule("block_predicate_filter", "predicate", matchingBlocks("minecraft:air")));
-        NbtCompound config_inner = new NbtCompound();
+        CompoundTag config_inner = new CompoundTag();
         config_inner.put("to_place", singleRule("weighted_state_provider", "entries", flowerlist));
-        NbtCompound feature_inner = singleRule("simple_block", "config", config_inner);
-        NbtCompound feature_outer = new NbtCompound();
+        CompoundTag feature_inner = singleRule("simple_block", "config", config_inner);
+        CompoundTag feature_outer = new CompoundTag();
         feature_outer.put("feature", feature_inner);
         feature_outer.put("placement", placement_inner);
         config.put("feature", feature_outer);

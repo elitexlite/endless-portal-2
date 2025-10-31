@@ -17,31 +17,36 @@ import net.lerariemann.infinity.util.core.NbtUtils;
 import net.lerariemann.infinity.util.loading.ShaderLoader;
 import net.lerariemann.infinity.util.teleport.WarpLogic;
 import net.lerariemann.infinity.util.var.ColorLogic;
-import net.minecraft.block.Block;
-import net.minecraft.entity.Entity;
-import net.minecraft.entity.EntityType;
-import net.minecraft.entity.LivingEntity;
-import net.minecraft.entity.SpawnReason;
-import net.minecraft.entity.effect.StatusEffectInstance;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Holder;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.entity.mob.*;
-import net.minecraft.entity.passive.FishEntity;
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.fluid.FluidState;
-import net.minecraft.item.ItemStack;
-import net.minecraft.nbt.NbtCompound;
-import net.minecraft.registry.Registries;
-import net.minecraft.registry.RegistryKey;
-import net.minecraft.registry.RegistryKeys;
-import net.minecraft.registry.entry.RegistryEntry;
-import net.minecraft.server.network.ServerPlayerEntity;
-import net.minecraft.server.world.ServerWorld;
-import net.minecraft.sound.SoundEvents;
-import net.minecraft.util.DyeColor;
-import net.minecraft.util.Identifier;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.Box;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.*;
-import net.minecraft.world.biome.Biome;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntitySpawnReason;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.animal.AbstractFish;
+import net.minecraft.world.entity.monster.Slime;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.DyeColor;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.BlockGetter;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.LevelAccessor;
+import net.minecraft.world.level.biome.Biome;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.material.FluidState;
+import net.minecraft.world.phys.AABB;
 import org.jetbrains.annotations.Nullable;
 
 import java.nio.file.Files;
@@ -53,28 +58,28 @@ import java.util.Random;
 import java.util.Set;
 
 public interface Iridescence {
-    Identifier TEXTURE = InfinityMethods.getId("block/iridescence");
-    Identifier FLOWING_TEXTURE = InfinityMethods.getId("block/iridescence");
-    Identifier OVERLAY_TEXTURE = InfinityMethods.getId("block/iridescence_overlay");
+    ResourceLocation TEXTURE = InfinityMethods.getId("block/iridescence");
+    ResourceLocation FLOWING_TEXTURE = InfinityMethods.getId("block/iridescence");
+    ResourceLocation OVERLAY_TEXTURE = InfinityMethods.getId("block/iridescence_overlay");
 
-    static boolean isInfinite(World world) {
-        return switch (world.getRegistryKey().getValue().toString()) {
+    static boolean isInfinite(Level world) {
+        return switch (world.dimension().location().toString()) {
             case "infinity:chaos", "infinity:colors" -> true;
             default -> false;
         };
     }
     static boolean isIridescence(FluidState st) {
-        return st.isOf(PlatformMethods.getIridescenceStill().get()) || st.isOf(PlatformMethods.getIridescenceFlowing().get());
+        return st.is(PlatformMethods.getIridescenceStill().get()) || st.is(PlatformMethods.getIridescenceFlowing().get());
     }
-    static boolean isIridescence(BlockView world, BlockPos pos) {
+    static boolean isIridescence(BlockGetter world, BlockPos pos) {
         return Iridescence.isIridescence(world.getFluidState(pos));
     }
     static boolean isIridescentItem(ItemStack stack) {
-        return stack.isIn(ModTags.IRIDESCENT_ITEMS);
+        return stack.is(ModTags.IRIDESCENT_ITEMS);
     }
 
     static boolean isUnderEffect(LivingEntity entity) {
-        return entity.hasStatusEffect(ModStatusEffects.IRIDESCENT_EFFECT);
+        return entity.hasEffect(ModStatusEffects.IRIDESCENT_EFFECT);
     }
 
     static int getPosBasedColor(BlockPos pos) {
@@ -101,19 +106,19 @@ public interface Iridescence {
             DyeColor.MAGENTA,
             DyeColor.PINK);
 
-    static Block getRandomColorBlock(WorldAccess world, String str) {
-        return Registries.BLOCK.get(Identifier.of(dyeColors.get(world.getRandom().nextInt(dyeColors.size())).name() + "_" + str));
+    static Block getRandomColorBlock(LevelAccessor world, String str) {
+        return BuiltInRegistries.BLOCK.getValue(ResourceLocation.parse(dyeColors.get(world.getRandom().nextInt(dyeColors.size())).name() + "_" + str));
     }
     static Block getRandomColorBlock(double d, String str) {
-        return Registries.BLOCK.get(Identifier.of(dyeColors.get((int)(d* dyeColors.size())).name() + "_" + str));
+        return BuiltInRegistries.BLOCK.getValue(ResourceLocation.parse(dyeColors.get((int)(d* dyeColors.size())).name() + "_" + str));
     }
 
     static int getAmplifierOnApply(LivingEntity entity, int original, boolean willingly) {
-        StatusEffectInstance effect = entity.getStatusEffect(ModStatusEffects.IRIDESCENT_EFFECT);
+        MobEffectInstance effect = entity.getEffect(ModStatusEffects.IRIDESCENT_EFFECT);
         if (effect != null) {
             return effect.getAmplifier() < original ? original : -1;
         }
-        StatusEffectInstance cooldown = entity.getStatusEffect(ModStatusEffects.IRIDESCENT_COOLDOWN);
+        MobEffectInstance cooldown = entity.getEffect(ModStatusEffects.IRIDESCENT_COOLDOWN);
         if (cooldown == null) return original;
         else if (cooldown.getAmplifier() < 1) {
             if (original > 0) return original / 2;
@@ -167,7 +172,7 @@ public interface Iridescence {
     }
 
     static Phase getPhase(LivingEntity entity) {
-        StatusEffectInstance effect = entity.getStatusEffect(ModStatusEffects.IRIDESCENT_EFFECT);
+        MobEffectInstance effect = entity.getEffect(ModStatusEffects.IRIDESCENT_EFFECT);
         if (effect == null) return Phase.INITIAL;
         return getPhase(effect.getDuration(), effect.getAmplifier());
     }
@@ -188,16 +193,16 @@ public interface Iridescence {
         return (time_passed == 0);
     }
 
-    static void loadShader(ServerPlayerEntity player) {
-        ModPayloads.sendShaderPayload(player, player.getWorld(), true);
+    static void loadShader(ServerPlayer player) {
+        ModPayloads.sendShaderPayload(player, player.level(), true);
     }
-    static void unloadShader(ServerPlayerEntity player) {
-        ModPayloads.sendShaderPayload(player, player.getWorld(), false);
+    static void unloadShader(ServerPlayer player) {
+        ModPayloads.sendShaderPayload(player, player.level(), false);
     }
 
-    static boolean shouldApplyShader(@Nullable PlayerEntity player) {
+    static boolean shouldApplyShader(@Nullable Player player) {
         if (player == null) return false;
-        StatusEffectInstance effect = player.getStatusEffect(ModStatusEffects.IRIDESCENT_EFFECT);
+        MobEffectInstance effect = player.getEffect(ModStatusEffects.IRIDESCENT_EFFECT);
         return (effect != null && effect.getDuration() > 20
                 && getPhase(effect.getDuration(), effect.getAmplifier()) != Phase.INITIAL);
     }
@@ -205,42 +210,42 @@ public interface Iridescence {
     static void tryBeginJourney(LivingEntity entity, int amplifier, boolean willingly) {
         amplifier = Iridescence.getAmplifierOnApply(entity, amplifier, willingly);
         if (amplifier >= 0) {
-            entity.addStatusEffect(new StatusEffectInstance(ModStatusEffects.IRIDESCENT_EFFECT,
+            entity.addEffect(new MobEffectInstance(ModStatusEffects.IRIDESCENT_EFFECT,
                     Iridescence.getFullEffectLength(amplifier),
                     amplifier, true, true));
-            entity.removeStatusEffect(ModStatusEffects.IRIDESCENT_COOLDOWN);
+            entity.removeEffect(ModStatusEffects.IRIDESCENT_COOLDOWN);
             int cooldownDuration = Iridescence.getCooldownDuration();
             if (cooldownDuration > 0)
-                entity.addStatusEffect(new StatusEffectInstance(ModStatusEffects.IRIDESCENT_COOLDOWN,
+                entity.addEffect(new MobEffectInstance(ModStatusEffects.IRIDESCENT_COOLDOWN,
                         cooldownDuration, amplifier > 0 ? 1 : 0, true, false));
-            if (entity instanceof ServerPlayerEntity player) {
+            if (entity instanceof ServerPlayer player) {
                 ModCriteria.IRIDESCENT.get().trigger(player, willingly, amplifier);
             }
         }
     }
 
-    static void saveCookie(ServerPlayerEntity player) {
-        NbtCompound compound = new NbtCompound();
-        compound.putDouble("x", player.getPos().x);
-        compound.putDouble("y", player.getPos().y);
-        compound.putDouble("z", player.getPos().z);
-        compound.putString("dim", player.getWorld().getRegistryKey().getValue().toString());
-        CommonIO.write(compound, InfinityMod.provider.savingPath, player.getUuidAsString() + ".json");
+    static void saveCookie(ServerPlayer player) {
+        CompoundTag compound = new CompoundTag();
+        compound.putDouble("x", player.position().x);
+        compound.putDouble("y", player.position().y);
+        compound.putDouble("z", player.position().z);
+        compound.putString("dim", player.level().dimension().location().toString());
+        CommonIO.write(compound, InfinityMod.provider.savingPath, player.getStringUUID() + ".json");
     }
 
-    static void endJourney(ServerPlayerEntity player, boolean isEarlyCancel, int amplifier) {
+    static void endJourney(ServerPlayer player, boolean isEarlyCancel, int amplifier) {
         player.setInvulnerable(false);
         if (!isEarlyCancel) {
-            player.increaseStat(ModStats.IRIDESCENCE, 1);
+            player.awardStat(ModStats.IRIDESCENCE, 1);
             if (amplifier != 0)
-                player.addStatusEffect(new StatusEffectInstance(ModStatusEffects.AFTERGLOW,
+                player.addEffect(new MobEffectInstance(ModStatusEffects.AFTERGLOW,
                         getAfterglowDuration(), 0, true, true));
         }
-        Path cookie = InfinityMod.provider.savingPath.resolve(player.getUuidAsString() + ".json");
+        Path cookie = InfinityMod.provider.savingPath.resolve(player.getStringUUID() + ".json");
         try {
-            NbtCompound comp = CommonIO.read(cookie);
-            player.teleport(player.getWorld().getServer().getWorld(RegistryKey.of(RegistryKeys.WORLD, Identifier.of(NbtUtils.getString(comp, "dim")))),
-                    NbtUtils.getDouble(comp, "x"), NbtUtils.getDouble(comp, "y"), NbtUtils.getDouble(comp, "z"), Set.of(), player.getYaw(), player.getPitch(), false);
+            CompoundTag comp = CommonIO.read(cookie);
+            player.teleportTo(player.level().getServer().getLevel(ResourceKey.create(Registries.DIMENSION, ResourceLocation.parse(NbtUtils.getString(comp, "dim")))),
+                    NbtUtils.getDouble(comp, "x"), NbtUtils.getDouble(comp, "y"), NbtUtils.getDouble(comp, "z"), Set.of(), player.getYRot(), player.getXRot(), false);
         } catch (Exception e) {
             WarpLogic.respawnAlive(player);
         }
@@ -250,68 +255,68 @@ public interface Iridescence {
         }
     }
 
-    static Identifier getIdForWarp(ServerPlayerEntity player) {
-        ServerWorld w = player.getWorld().getServer().getOverworld();
-        return InfinityMethods.getRandomId(new Random(w.getSeed() + w.getTime() / ticksInHour));
+    static ResourceLocation getIdForWarp(ServerPlayer player) {
+        ServerLevel w = player.level().getServer().overworld();
+        return InfinityMethods.getRandomId(new Random(w.getSeed() + w.getGameTime() / ticksInHour));
     }
 
-    Map<EntityType<? extends MobEntity>, RegistrySupplier<? extends EntityType<? extends MobEntity>>> convertibles =
+    Map<EntityType<? extends Mob>, RegistrySupplier<? extends EntityType<? extends Mob>>> convertibles =
             Map.ofEntries(Map.entry(EntityType.SKELETON, ModEntities.CHAOS_SKELETON),
             Map.entry(EntityType.CREEPER, ModEntities.CHAOS_CREEPER),
             Map.entry(EntityType.SLIME, ModEntities.CHAOS_SLIME)
     );
 
-    static boolean isConvertible(MobEntity entity) {
+    static boolean isConvertible(Mob entity) {
         return (convertibles.containsKey(entity.getType()) || (entity instanceof ChaosPawn pawn && pawn.isBlackOrWhite()));
     }
 
-    static void tryApplyEffect(MobEntity ent) {
-        if (!ent.hasStatusEffect(ModStatusEffects.IRIDESCENT_EFFECT)) {
-            if (ent instanceof FishEntity)
-                ent.addStatusEffect(new StatusEffectInstance(ModStatusEffects.IRIDESCENT_EFFECT, ticksInHour, 0,
+    static void tryApplyEffect(Mob ent) {
+        if (!ent.hasEffect(ModStatusEffects.IRIDESCENT_EFFECT)) {
+            if (ent instanceof AbstractFish)
+                ent.addEffect(new MobEffectInstance(ModStatusEffects.IRIDESCENT_EFFECT, ticksInHour, 0,
                         true, false));
             else if (isConvertible(ent))
-                ent.addStatusEffect(new StatusEffectInstance(ModStatusEffects.IRIDESCENT_EFFECT, ticksInHour, 0,
+                ent.addEffect(new MobEffectInstance(ModStatusEffects.IRIDESCENT_EFFECT, ticksInHour, 0,
                         true, true));
         }
     }
 
-    static void endConversion(MobEntity currEntity) {
+    static void endConversion(Mob currEntity) {
         EntityType<?> type = currEntity.getType();
         if (!convertibles.containsKey(type)) return;
-        EntityType<? extends MobEntity> typeNew = convertibles.get(type).get();
+        EntityType<? extends Mob> typeNew = convertibles.get(type).get();
         if (typeNew != null) {
-            MobEntity newEntity = typeNew.create(currEntity.getWorld(), SpawnReason.CONVERSION);
+            Mob newEntity = typeNew.create(currEntity.level(), EntitySpawnReason.CONVERSION);
             if (newEntity != null) {
                 currEntity.discard();
                 ModEntities.copy(currEntity, newEntity);
                 if (newEntity instanceof ChaosCreeper creeper) {
-                    RegistryEntry<Biome> b = creeper.getWorld().getBiome(creeper.getBlockPos());
-                    creeper.setBiome(b.getIdAsString());
+                    Holder<Biome> b = creeper.level().getBiome(creeper.blockPosition());
+                    creeper.setBiome(b.getRegisteredName());
                     creeper.setColor(b.value().getFoliageColor());
                     creeper.setRandomCharge();
                 }
-                else if (currEntity.getWorld() instanceof ServerWorld w)
-                    newEntity.initialize(w, w.getLocalDifficulty(currEntity.getBlockPos()), SpawnReason.CONVERSION, null);
-                if (currEntity instanceof SlimeEntity e1 && newEntity instanceof SlimeEntity e2) {
+                else if (currEntity.level() instanceof ServerLevel w)
+                    newEntity.finalizeSpawn(w, w.getCurrentDifficultyAt(currEntity.blockPosition()), EntitySpawnReason.CONVERSION, null);
+                if (currEntity instanceof Slime e1 && newEntity instanceof Slime e2) {
                     e2.setSize(e1.getSize(), true);
                 }
-                currEntity.getWorld().spawnEntity(newEntity);
-                newEntity.playSound(SoundEvents.ENTITY_ZOMBIE_VILLAGER_CONVERTED, 1.0f, 1.0f);
+                currEntity.level().addFreshEntity(newEntity);
+                newEntity.playSound(SoundEvents.ZOMBIE_VILLAGER_CONVERTED, 1.0f, 1.0f);
                 convTriggers(currEntity);
             }
         }
     }
 
     static void convTriggers(LivingEntity entity) {
-        triggerConversion(entity.getWorld().getClosestPlayer(entity.getX(), entity.getY(), entity.getZ(),
+        triggerConversion(entity.level().getNearestPlayer(entity.getX(), entity.getY(), entity.getZ(),
                 50, false), entity);
-        entity.getWorld().getOtherEntities(entity, Box.of(entity.getPos(), 10,10, 10))
+        entity.level().getEntities(entity, AABB.ofSize(entity.position(), 10,10, 10))
                 .forEach(p -> triggerConversion(p, entity));
     }
 
     static void triggerConversion(Entity player, LivingEntity entity) {
-        if (player instanceof ServerPlayerEntity np) {
+        if (player instanceof ServerPlayer np) {
             ModCriteria.CONVERT_MOB.get().trigger(np, entity);
         }
     }

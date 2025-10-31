@@ -3,27 +3,27 @@ package net.lerariemann.infinity.item;
 import net.lerariemann.infinity.block.entity.ChromaticBlockEntity;
 import net.lerariemann.infinity.registry.core.ModComponentTypes;
 import net.lerariemann.infinity.registry.core.ModItems;
-import net.minecraft.block.Block;
-import net.minecraft.block.BlockState;
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.item.BlockItem;
-import net.minecraft.item.ItemStack;
-import net.minecraft.util.Hand;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.world.World;
+import net.minecraft.core.BlockPos;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.BlockItem;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.state.BlockState;
 import org.jetbrains.annotations.Nullable;
 
 public class ChromaticBlockItem extends BlockItem implements PortalDataHolder {
-    public ChromaticBlockItem(Block block, Settings settings) {
+    public ChromaticBlockItem(Block block, Properties settings) {
         super(block, settings);
     }
 
     //todo: implement this properly
     @Override
-    protected boolean postPlacement(BlockPos pos, World world, @Nullable PlayerEntity player, ItemStack stack, BlockState state) {
-        boolean bl = writeNbtToBlockEntity(world, player, pos, stack);
-        if (player != null && player.getStackInHand(Hand.OFF_HAND)
-                .isOf(ModItems.CHROMATIC_MATTER.get())
+    protected boolean updateCustomBlockEntityTag(BlockPos pos, Level world, @Nullable Player player, ItemStack stack, BlockState state) {
+        boolean bl = updateCustomBlockEntityTag(world, player, pos, stack);
+        if (player != null && player.getItemInHand(InteractionHand.OFF_HAND)
+                .is(ModItems.CHROMATIC_MATTER.get())
                 && world.getBlockEntity(pos) instanceof ChromaticBlockEntity cbe) {
             cbe.setColor(stack.getOrDefault(ModComponentTypes.COLOR.get(), 0xFFFFFF));
         }
@@ -32,6 +32,6 @@ public class ChromaticBlockItem extends BlockItem implements PortalDataHolder {
 
     @Override
     public ItemStack getStack() {
-        return getDefaultStack();
+        return getDefaultInstance();
     }
 }

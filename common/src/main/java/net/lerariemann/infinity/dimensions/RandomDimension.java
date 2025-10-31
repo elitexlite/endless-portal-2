@@ -7,17 +7,16 @@ import net.lerariemann.infinity.util.InfinityMethods;
 import net.lerariemann.infinity.util.core.ConfigType;
 import net.lerariemann.infinity.util.core.NbtUtils;
 import net.lerariemann.infinity.util.core.RandomProvider;
+import net.minecraft.core.Registry;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.*;
-import net.minecraft.registry.Registry;
-import net.minecraft.registry.RegistryKey;
-import net.minecraft.registry.RegistryKeys;
-import net.minecraft.registry.tag.BiomeTags;
-import net.minecraft.registry.tag.TagKey;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
-import net.minecraft.util.Identifier;
-import net.minecraft.util.WorldSavePath;
-import net.minecraft.world.biome.Biome;
-
+import net.minecraft.tags.BiomeTags;
+import net.minecraft.tags.TagKey;
+import net.minecraft.world.level.biome.Biome;
+import net.minecraft.world.level.storage.LevelResource;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Paths;
@@ -26,28 +25,28 @@ import java.util.*;
 public class RandomDimension {
     public final long numericId;
     public final RandomProvider PROVIDER;
-    public Identifier identifier;
+    public ResourceLocation identifier;
     public final Random random;
     public int height;
     public int min_y;
     public int sea_level;
     public boolean randomiseblocks;
-    public NbtCompound default_block;
-    public NbtCompound deepslate;
-    public NbtCompound default_fluid;
-    public List<NbtCompound> additional_blocks;
+    public CompoundTag default_block;
+    public CompoundTag deepslate;
+    public CompoundTag default_fluid;
+    public List<CompoundTag> additional_blocks;
     public List<String> vanilla_biomes;
     public List<Long> random_biome_ids;
     public List<RandomBiome> random_biomes;
-    public Map<String, NbtCompound> top_blocks;
+    public Map<String, CompoundTag> top_blocks;
     public Map<String, List<String>> structure_ids;
-    public Map<String, NbtCompound> underwater;
+    public Map<String, CompoundTag> underwater;
     public String type_alike;
     public MinecraftServer server;
-    public NbtCompound data;
+    public CompoundTag data;
     public RandomDimensionType type;
 
-    public RandomDimension(Identifier id, MinecraftServer server) {
+    public RandomDimension(ResourceLocation id, MinecraftServer server) {
         this.server = server;
         PROVIDER = InfinityMod.provider;
         identifier = id;
@@ -64,7 +63,7 @@ public class RandomDimension {
         type = new RandomDimensionType(this);
         data.putString("type", type.fullname);
         data.put("generator", randomDimensionGenerator());
-        for (Long l: random_biome_ids) if (doesNotContain(RegistryKeys.BIOME, "biome_"+l)) {
+        for (Long l: random_biome_ids) if (doesNotContain(Registries.BIOME, "biome_"+l)) {
             RandomBiome b = new RandomBiome(l, this);
             random_biomes.add(b);
             addStructures(b);
@@ -78,15 +77,15 @@ public class RandomDimension {
     }
 
     public String getRootPath() {
-        return server.getSavePath(WorldSavePath.DATAPACKS).resolve(getName()).toString();
+        return server.getWorldPath(LevelResource.DATAPACK_DIR).resolve(getName()).toString();
     }
 
     public String getStoragePath() {
-        return server.getSavePath(WorldSavePath.DATAPACKS).resolve(getName()).resolve("data").resolve(InfinityMod.MOD_ID).toString();
+        return server.getWorldPath(LevelResource.DATAPACK_DIR).resolve(getName()).resolve("data").resolve(InfinityMod.MOD_ID).toString();
     }
 
     public void initializeStorage() {
-        data = new NbtCompound();
+        data = new CompoundTag();
         vanilla_biomes = new ArrayList<>();
         random_biome_ids = new ArrayList<>();
         random_biomes = new ArrayList<>();
@@ -156,8 +155,8 @@ public class RandomDimension {
         }
     }
 
-    public <T> boolean doesNotContain(RegistryKey<? extends Registry<T>> key, String name) {
-        return !(server.getRegistryManager().getOptional(key).get().contains(RegistryKey.of(key, InfinityMethods.getId(name))));
+    public <T> boolean doesNotContain(ResourceKey<? extends Registry<T>> key, String name) {
+        return !(server.registryAccess().lookup(key).get().containsKey(ResourceKey.create(key, InfinityMethods.getId(name))));
     }
 
     boolean isOverworldLike() {
@@ -169,17 +168,17 @@ public class RandomDimension {
         return ((type_alike.equals("minecraft:nether")) || (type_alike.equals("minecraft:caves")) || (type_alike.equals("infinity:tangled")));
     }
 
-    NbtCompound packMcmeta() {
-        NbtCompound res = new NbtCompound();
-        NbtCompound pack = new NbtCompound();
+    CompoundTag packMcmeta() {
+        CompoundTag res = new CompoundTag();
+        CompoundTag pack = new CompoundTag();
         pack.putInt("pack_format", 34);
         pack.putString("description", "Dimension #" + numericId);
         res.put("pack", pack);
         return res;
     }
 
-    NbtCompound randomDimensionGenerator() {
-        NbtCompound res = new NbtCompound();
+    CompoundTag randomDimensionGenerator() {
+        CompoundTag res = new CompoundTag();
         String type = PROVIDER.randomName(random, ConfigType.GENERATOR_TYPES);
         res.putString("type", type);
         switch (type) {
@@ -190,7 +189,7 @@ public class RandomDimension {
             case "minecraft:noise" -> {
                 res.put("biome_source", randomBiomeSource());
                 res.putString("settings", randomNoiseSettings());
-                res.putLong("seed", numericId ^ server.getOverworld().getSeed());
+                res.putLong("seed", numericId ^ server.overworld().getSeed());
                 return res;
             }
             default -> {
@@ -199,16 +198,16 @@ public class RandomDimension {
         }
     }
 
-    NbtCompound superflatLayer(int h, String block) {
-        NbtCompound res = new NbtCompound();
+    CompoundTag superflatLayer(int h, String block) {
+        CompoundTag res = new CompoundTag();
         res.putInt("height", h);
         res.putString("block", block);
         return res;
     }
 
-    NbtCompound randomSuperflatSettings() {
-        NbtCompound res = new NbtCompound();
-        NbtList layers = new NbtList();
+    CompoundTag randomSuperflatSettings() {
+        CompoundTag res = new CompoundTag();
+        ListTag layers = new ListTag();
         String biome = randomBiome();
         String block = "minecraft:air";
         int layer_count = Math.min(64, 1 + (int) Math.floor(random.nextExponential() * 2));
@@ -235,8 +234,8 @@ public class RandomDimension {
         return res;
     }
 
-    NbtCompound randomBiomeSource() {
-        NbtCompound res = new NbtCompound();
+    CompoundTag randomBiomeSource() {
+        CompoundTag res = new CompoundTag();
         String type = PROVIDER.randomName(random, ConfigType.BIOME_SOURCE_TYPES);
         res.putString("type",type);
         switch (type) {
@@ -264,10 +263,10 @@ public class RandomDimension {
 
     void addPresetBiomes(String preset) {
         TagKey<Biome> tag = preset.equals("overworld") ? BiomeTags.IS_OVERWORLD : BiomeTags.IS_NETHER;
-        Registry<Biome> r = server.getRegistryManager().getOrThrow(RegistryKeys.BIOME);
-        r.getKeys().forEach(key -> {
-            if (!Objects.equals(key.getValue().getNamespace(), "infinity")) {
-                if (r.get(key) != null && r.getEntry(r.get(key)).isIn(tag)) vanilla_biomes.add(key.getValue().toString());
+        Registry<Biome> r = server.registryAccess().lookupOrThrow(Registries.BIOME);
+        r.registryKeySet().forEach(key -> {
+            if (!Objects.equals(key.location().getNamespace(), "infinity")) {
+                if (r.getValue(key) != null && r.wrapAsHolder(r.getValue(key)).is(tag)) vanilla_biomes.add(key.location().toString());
             }
         });
     }
@@ -276,19 +275,19 @@ public class RandomDimension {
         return random.nextInt(2, Math.clamp(RandomProvider.ruleInt("maxBiomeCount"), 2, 10));
     }
 
-    NbtList randomBiomesCheckerboard() {
-        NbtList res = new NbtList();
+    ListTag randomBiomesCheckerboard() {
+        ListTag res = new ListTag();
         int biome_count = getBiomeCount();
         for (int i = 0; i < biome_count; i++) {
-            res.add(NbtString.of(randomBiome()));
+            res.add(StringTag.valueOf(randomBiome()));
         }
         return res;
     }
-    NbtList randomBiomes() {
-        NbtList res = new NbtList();
+    ListTag randomBiomes() {
+        ListTag res = new ListTag();
         int biome_count = getBiomeCount();
         for (int i = 0; i < biome_count; i++) {
-            NbtCompound element = new NbtCompound();
+            CompoundTag element = new CompoundTag();
             element.putString("biome", randomBiome());
             element.put("parameters", randomMultiNoiseParameters());
             res.add(element);
@@ -296,20 +295,20 @@ public class RandomDimension {
         return res;
     }
 
-    NbtCompound randomMultiNoiseParameters() {
-        NbtCompound res = new NbtCompound();
+    CompoundTag randomMultiNoiseParameters() {
+        CompoundTag res = new CompoundTag();
         res.put("temperature", randomMultiNoiseParameter());
         res.put("humidity", randomMultiNoiseParameter());
         res.put("continentalness", randomMultiNoiseParameter());
         res.put("erosion", randomMultiNoiseParameter());
-        res.put("weirdness", NbtDouble.of(0));
-        res.put("depth", NbtDouble.of(0));
-        res.put("offset", NbtDouble.of(0));
+        res.put("weirdness", DoubleTag.valueOf(0));
+        res.put("depth", DoubleTag.valueOf(0));
+        res.put("offset", DoubleTag.valueOf(0));
         return res;
     }
 
-    NbtElement randomMultiNoiseParameter() {
-        return NbtDouble.of((random.nextDouble()-0.5)*2);
+    Tag randomMultiNoiseParameter() {
+        return DoubleTag.valueOf((random.nextDouble()-0.5)*2);
     }
 
     String randomBiome() {
@@ -361,17 +360,17 @@ public class RandomDimension {
         } catch (IOException e) {
             throw new RuntimeException(e);
         }
-        NbtCompound dictionary = CommonIO.read(InfinityMod.utilPath + "/structure_tags.json");
-        Map<String, NbtList> tags = new HashMap<>();
-        for (String s : structure_ids.keySet()) for (String ss : dictionary.getKeys()) if (s.contains(ss)) {
-            for (NbtElement e : (NbtList) Objects.requireNonNull(dictionary.get(ss))) {
+        CompoundTag dictionary = CommonIO.read(InfinityMod.utilPath + "/structure_tags.json");
+        Map<String, ListTag> tags = new HashMap<>();
+        for (String s : structure_ids.keySet()) for (String ss : dictionary.keySet()) if (s.contains(ss)) {
+            for (Tag e : (ListTag) Objects.requireNonNull(dictionary.get(ss))) {
                 String t = e.asString().get();
-                if (!tags.containsKey(t)) tags.put(t, new NbtList());
-                structure_ids.get(s).forEach(fullname -> tags.get(t).add(NbtString.of(fullname)));
+                if (!tags.containsKey(t)) tags.put(t, new ListTag());
+                structure_ids.get(s).forEach(fullname -> tags.get(t).add(StringTag.valueOf(fullname)));
             }
         }
         for (String t : tags.keySet()) {
-            NbtCompound compound = new NbtCompound();
+            CompoundTag compound = new CompoundTag();
             compound.putBoolean("replace", false);
             compound.put("values", tags.get(t));
             CommonIO.write(compound, path, t + ".json");

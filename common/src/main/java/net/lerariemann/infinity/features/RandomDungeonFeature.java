@@ -3,56 +3,55 @@ package net.lerariemann.infinity.features;
 import com.mojang.logging.LogUtils;
 import com.mojang.serialization.Codec;
 import java.util.function.Predicate;
-
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.tags.BlockTags;
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.RandomizableContainer;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.level.WorldGenLevel;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.entity.SpawnerBlockEntity;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.levelgen.feature.Feature;
+import net.minecraft.world.level.levelgen.feature.FeaturePlaceContext;
+import net.minecraft.world.level.levelgen.feature.configurations.FeatureConfiguration;
+import net.minecraft.world.level.levelgen.structure.StructurePiece;
+import net.minecraft.world.level.storage.loot.BuiltInLootTables;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
-import net.minecraft.block.Block;
-import net.minecraft.block.BlockState;
-import net.minecraft.block.Blocks;
-import net.minecraft.block.entity.BlockEntity;
-import net.minecraft.block.entity.MobSpawnerBlockEntity;
-import net.minecraft.entity.EntityType;
-import net.minecraft.inventory.LootableInventory;
-import net.minecraft.loot.LootTables;
-import net.minecraft.registry.tag.BlockTags;
-import net.minecraft.structure.StructurePiece;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.Direction;
-import net.minecraft.util.math.random.Random;
-import net.minecraft.world.StructureWorldAccess;
-import net.minecraft.world.gen.feature.Feature;
-import net.minecraft.world.gen.feature.FeatureConfig;
-import net.minecraft.world.gen.feature.util.FeatureContext;
 import org.slf4j.Logger;
 
 public class RandomDungeonFeature extends Feature<RandomDungeonFeature.Config> {
     private static final Logger LOGGER = LogUtils.getLogger();
-    private static final BlockState AIR = Blocks.CAVE_AIR.getDefaultState();
+    private static final BlockState AIR = Blocks.CAVE_AIR.defaultBlockState();
 
     public RandomDungeonFeature(Codec<Config> codec) {
         super(codec);
     }
 
     @Override
-    public boolean generate(FeatureContext<Config> context) {
+    public boolean place(FeaturePlaceContext<Config> context) {
         BlockPos blockPos2;
         int u;
         int t;
         int s;
-        Predicate<BlockState> predicate = Feature.notInBlockTagPredicate(BlockTags.FEATURES_CANNOT_REPLACE);
-        BlockPos blockPos = context.getOrigin();
-        Random random = context.getRandom();
-        StructureWorldAccess structureWorldAccess = context.getWorld();
-        int j = random.nextInt(2) + context.getConfig().size();
+        Predicate<BlockState> predicate = Feature.isReplaceable(BlockTags.FEATURES_CANNOT_REPLACE);
+        BlockPos blockPos = context.origin();
+        RandomSource random = context.random();
+        WorldGenLevel structureWorldAccess = context.level();
+        int j = random.nextInt(2) + context.config().size();
         int k = -j - 1;
         int l = j + 1;
-        int o = random.nextInt(2) + context.getConfig().size();
+        int o = random.nextInt(2) + context.config().size();
         int p = -o - 1;
         int q = o + 1;
         int r = 0;
         for (s = k; s <= l; ++s) {
             for (t = -1; t <= 4; ++t) {
                 for (u = p; u <= q; ++u) {
-                    blockPos2 = blockPos.add(s, t, u);
+                    blockPos2 = blockPos.offset(s, t, u);
                     boolean bl = structureWorldAccess.getBlockState(blockPos2).isSolid();
                     if (t == -1 && !bl) {
                         return false;
@@ -60,7 +59,7 @@ public class RandomDungeonFeature extends Feature<RandomDungeonFeature.Config> {
                     if (t == 4 && !bl) {
                         return false;
                     }
-                    if (s != k && s != l && u != p && u != q || t != 0 || !structureWorldAccess.isAir(blockPos2) || !structureWorldAccess.isAir(blockPos2.up())) continue;
+                    if (s != k && s != l && u != p && u != q || t != 0 || !structureWorldAccess.isEmptyBlock(blockPos2) || !structureWorldAccess.isEmptyBlock(blockPos2.above())) continue;
                     ++r;
                 }
             }
@@ -71,23 +70,23 @@ public class RandomDungeonFeature extends Feature<RandomDungeonFeature.Config> {
         for (s = k; s <= l; ++s) {
             for (t = 3; t >= -1; --t) {
                 for (u = p; u <= q; ++u) {
-                    blockPos2 = blockPos.add(s, t, u);
+                    blockPos2 = blockPos.offset(s, t, u);
                     BlockState blockState = structureWorldAccess.getBlockState(blockPos2);
                     if (s == k || t == -1 || u == p || s == l || t == 4 || u == q) {
-                        if (blockPos2.getY() >= structureWorldAccess.getBottomY() && !structureWorldAccess.getBlockState(blockPos2.down()).isSolid()) {
-                            structureWorldAccess.setBlockState(blockPos2, AIR, Block.NOTIFY_LISTENERS);
+                        if (blockPos2.getY() >= structureWorldAccess.getMinY() && !structureWorldAccess.getBlockState(blockPos2.below()).isSolid()) {
+                            structureWorldAccess.setBlock(blockPos2, AIR, Block.UPDATE_CLIENTS);
                             continue;
                         }
-                        if (!blockState.isSolid() || blockState.isOf(Blocks.CHEST)) continue;
+                        if (!blockState.isSolid() || blockState.is(Blocks.CHEST)) continue;
                         if (t == -1 && random.nextInt(4) != 0) {
-                            this.setBlockStateIf(structureWorldAccess, blockPos2, context.getConfig().decorationProvider(), predicate);
+                            this.safeSetBlock(structureWorldAccess, blockPos2, context.config().decorationProvider(), predicate);
                             continue;
                         }
-                        this.setBlockStateIf(structureWorldAccess, blockPos2, context.getConfig().mainProvider(), predicate);
+                        this.safeSetBlock(structureWorldAccess, blockPos2, context.config().mainProvider(), predicate);
                         continue;
                     }
-                    if (blockState.isOf(Blocks.CHEST) || blockState.isOf(Blocks.SPAWNER)) continue;
-                    this.setBlockStateIf(structureWorldAccess, blockPos2, AIR, predicate);
+                    if (blockState.is(Blocks.CHEST) || blockState.is(Blocks.SPAWNER)) continue;
+                    this.safeSetBlock(structureWorldAccess, blockPos2, AIR, predicate);
                 }
             }
         }
@@ -95,22 +94,22 @@ public class RandomDungeonFeature extends Feature<RandomDungeonFeature.Config> {
             for (t = 0; t < 3; ++t) {
                 u = blockPos.getX() + random.nextInt(j * 2 + 1) - j;
                 BlockPos blockPos3 = new BlockPos(u, blockPos.getY(), blockPos.getZ() + random.nextInt(o * 2 + 1) - o);
-                if (!structureWorldAccess.isAir(blockPos3)) continue;
+                if (!structureWorldAccess.isEmptyBlock(blockPos3)) continue;
                 int x = 0;
-                for (Direction direction : Direction.Type.HORIZONTAL) {
-                    if (!structureWorldAccess.getBlockState(blockPos3.offset(direction)).isSolid()) continue;
+                for (Direction direction : Direction.Plane.HORIZONTAL) {
+                    if (!structureWorldAccess.getBlockState(blockPos3.relative(direction)).isSolid()) continue;
                     ++x;
                 }
                 if (x != 1) continue;
-                this.setBlockStateIf(structureWorldAccess, blockPos3, StructurePiece.orientateChest(structureWorldAccess, blockPos3, Blocks.CHEST.getDefaultState()), predicate);
-                LootableInventory.setLootTable(structureWorldAccess, random, blockPos3, LootTables.SIMPLE_DUNGEON_CHEST);
+                this.safeSetBlock(structureWorldAccess, blockPos3, StructurePiece.reorient(structureWorldAccess, blockPos3, Blocks.CHEST.defaultBlockState()), predicate);
+                RandomizableContainer.setBlockEntityLootTable(structureWorldAccess, random, blockPos3, BuiltInLootTables.SIMPLE_DUNGEON);
                 continue block6;
             }
         }
-        this.setBlockStateIf(structureWorldAccess, blockPos, Blocks.SPAWNER.getDefaultState(), predicate);
+        this.safeSetBlock(structureWorldAccess, blockPos, Blocks.SPAWNER.defaultBlockState(), predicate);
         BlockEntity blockEntity = structureWorldAccess.getBlockEntity(blockPos);
-        if (blockEntity instanceof MobSpawnerBlockEntity mobSpawnerBlockEntity) {
-            mobSpawnerBlockEntity.setEntityType(EntityType.get(context.getConfig().mob()).orElse(EntityType.PIG), random);
+        if (blockEntity instanceof SpawnerBlockEntity mobSpawnerBlockEntity) {
+            mobSpawnerBlockEntity.setEntityId(EntityType.byString(context.config().mob()).orElse(EntityType.PIG), random);
         } else {
             LOGGER.error("Failed to fetch mob spawner entity at ({}, {}, {})", blockPos.getX(), blockPos.getY(), blockPos.getZ());
         }
@@ -118,7 +117,7 @@ public class RandomDungeonFeature extends Feature<RandomDungeonFeature.Config> {
     }
 
     public record Config(BlockState mainProvider, BlockState decorationProvider, String mob,
-                                             int size) implements FeatureConfig {
+                                             int size) implements FeatureConfiguration {
         public static final Codec<Config> CODEC = RecordCodecBuilder.create(instance -> instance.group(
                 (BlockState.CODEC.fieldOf("main_state")).forGetter(a -> a.mainProvider),
                 (BlockState.CODEC.fieldOf("decor_state")).forGetter(a -> a.decorationProvider),

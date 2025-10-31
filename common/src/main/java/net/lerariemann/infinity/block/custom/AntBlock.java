@@ -3,62 +3,67 @@ package net.lerariemann.infinity.block.custom;
 import com.mojang.serialization.MapCodec;
 import net.lerariemann.infinity.util.PlatformMethods;
 import net.minecraft.block.*;
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.item.ItemPlacementContext;
-import net.minecraft.registry.Registries;
-import net.minecraft.server.world.ServerWorld;
-import net.minecraft.state.StateManager;
-import net.minecraft.util.ActionResult;
-import net.minecraft.util.Identifier;
-import net.minecraft.util.hit.BlockHitResult;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.Direction;
-import net.minecraft.world.World;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.context.BlockPlaceContext;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.HorizontalDirectionalBlock;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.StateDefinition;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.shapes.CollisionContext;
 import org.jetbrains.annotations.Nullable;
 
-public class AntBlock extends HorizontalFacingBlock {
-    public static final MapCodec<AntBlock> CODEC = createCodec(AntBlock::new);
+public class AntBlock extends HorizontalDirectionalBlock {
+    public static final MapCodec<AntBlock> CODEC = simpleCodec(AntBlock::new);
 
-    public AntBlock(Settings settings) {
+    public AntBlock(Properties settings) {
         super(settings);
-        this.setDefaultState(this.stateManager.getDefaultState().with(FACING, Direction.NORTH));
+        this.registerDefaultState(this.stateDefinition.any().setValue(FACING, Direction.NORTH));
     }
 
     @Override
-    protected MapCodec<? extends HorizontalFacingBlock> getCodec() {
+    protected MapCodec<? extends HorizontalDirectionalBlock> codec() {
         return CODEC;
     }
 
     private static boolean inverseExists(Block down) {
-        var s = Registries.BLOCK.getEntry(down).getIdAsString();
-        var state = down.getDefaultState();
+        var s = BuiltInRegistries.BLOCK.wrapAsHolder(down).getRegisteredName();
+        var state = down.defaultBlockState();
         if (PlatformMethods.isInBlack(state)) {
-            return Registries.BLOCK.containsId(Identifier.of(s.replace("black", "white")));
+            return BuiltInRegistries.BLOCK.containsKey(ResourceLocation.parse(s.replace("black", "white")));
         }
         if (PlatformMethods.isInWhite(state)) {
-            return Registries.BLOCK.containsId(Identifier.of(s.replace("white", "black")));
+            return BuiltInRegistries.BLOCK.containsKey(ResourceLocation.parse(s.replace("white", "black")));
         }
         return false;
     }
-    public static boolean isSafeToRecolor(World world, BlockPos pos) {
+    public static boolean isSafeToRecolor(Level world, BlockPos pos) {
         return inverseExists(world.getBlockState(pos).getBlock()) && (world.getBlockEntity(pos) == null);
     }
 
     public static Block recolor(Block down, boolean toWhite) {
-        String s = Registries.BLOCK.getEntry(down).getIdAsString();
-        var state = down.getDefaultState();
+        String s = BuiltInRegistries.BLOCK.wrapAsHolder(down).getRegisteredName();
+        var state = down.defaultBlockState();
         if (PlatformMethods.isInBlack(state)) {
-            return toWhite ? Registries.BLOCK.get(Identifier.of(s.replace("black", "white"))) : down;
+            return toWhite ? BuiltInRegistries.BLOCK.getValue(ResourceLocation.parse(s.replace("black", "white"))) : down;
         }
         if (PlatformMethods.isInWhite(state)) {
-            return toWhite ? down : Registries.BLOCK.get(Identifier.of(s.replace("white", "black")));
+            return toWhite ? down : BuiltInRegistries.BLOCK.getValue(ResourceLocation.parse(s.replace("white", "black")));
         }
         return null;
     }
 
     @Nullable
     public static Clockwiseness getCW(Block down) {
-        String s = Registries.BLOCK.getEntry(down).getIdAsString();
+        String s = BuiltInRegistries.BLOCK.wrapAsHolder(down).getRegisteredName();
         if (s.contains("black")) {
             return Clockwiseness.CCW;
         }
@@ -69,56 +74,56 @@ public class AntBlock extends HorizontalFacingBlock {
     }
 
     @Override
-    public void scheduledTick(BlockState state, ServerWorld world, BlockPos pos, net.minecraft.util.math.random.Random random) {
-        super.scheduledTick(state, world, pos, random);
-        if (isSafeToRecolor(world, pos.down())) {
+    public void tick(BlockState state, ServerLevel world, BlockPos pos, net.minecraft.util.RandomSource random) {
+        super.tick(state, world, pos, random);
+        if (isSafeToRecolor(world, pos.below())) {
             this.safeMove(state, world, pos);
         }
     }
 
     @Override
-    public ActionResult onUse(BlockState state, World world, BlockPos pos, PlayerEntity player, BlockHitResult hit) {
+    public InteractionResult useWithoutItem(BlockState state, Level world, BlockPos pos, Player player, BlockHitResult hit) {
         return move(state, world, pos);
     }
 
-    private ActionResult move(BlockState blockState, World world, BlockPos pos) {
-        if (isSafeToRecolor(world, pos.down())) return safeMove(blockState, world, pos);
-        return ActionResult.FAIL;
+    private InteractionResult move(BlockState blockState, Level world, BlockPos pos) {
+        if (isSafeToRecolor(world, pos.below())) return safeMove(blockState, world, pos);
+        return InteractionResult.FAIL;
     }
 
-    private ActionResult safeMove(BlockState blockState, World world, BlockPos pos) {
-        BlockState down = world.getBlockState(pos.down());
+    private InteractionResult safeMove(BlockState blockState, Level world, BlockPos pos) {
+        BlockState down = world.getBlockState(pos.below());
         Clockwiseness clockwiseness = getCW(down.getBlock());
-        if (clockwiseness == null) return ActionResult.FAIL;
-        Direction direction = blockState.get(FACING);
-        Direction direction2 = clockwiseness == Clockwiseness.CW ? direction.rotateYClockwise() : direction.rotateYCounterclockwise();
-        BlockPos blockPos = pos.offset(direction2);
-        if (world.canPlace(blockState, blockPos, ShapeContext.absent()) && world.getBlockState(blockPos).isReplaceable()) {
+        if (clockwiseness == null) return InteractionResult.FAIL;
+        Direction direction = blockState.getValue(FACING);
+        Direction direction2 = clockwiseness == Clockwiseness.CW ? direction.getClockWise() : direction.getCounterClockWise();
+        BlockPos blockPos = pos.relative(direction2);
+        if (world.isUnobstructed(blockState, blockPos, CollisionContext.empty()) && world.getBlockState(blockPos).canBeReplaced()) {
             switch (clockwiseness) {
                 case CW:
-                    world.setBlockState(pos.down(), recolor(down.getBlock(), false).getStateWithProperties(down), 19);
-                    world.setBlockState(pos, Blocks.AIR.getDefaultState(), 3);
-                    world.setBlockState(blockPos, blockState.with(FACING, direction2), 3);
+                    world.setBlock(pos.below(), recolor(down.getBlock(), false).withPropertiesOf(down), 19);
+                    world.setBlock(pos, Blocks.AIR.defaultBlockState(), 3);
+                    world.setBlock(blockPos, blockState.setValue(FACING, direction2), 3);
                     break;
                 case CCW:
-                    world.setBlockState(pos.down(), recolor(down.getBlock(), true).getStateWithProperties(down), 19);
-                    world.setBlockState(pos, Blocks.AIR.getDefaultState(), 3);
-                    world.setBlockState(blockPos, blockState.with(FACING, direction2), 3);
+                    world.setBlock(pos.below(), recolor(down.getBlock(), true).withPropertiesOf(down), 19);
+                    world.setBlock(pos, Blocks.AIR.defaultBlockState(), 3);
+                    world.setBlock(blockPos, blockState.setValue(FACING, direction2), 3);
             }
         }
-        return ActionResult.SUCCESS;
+        return InteractionResult.SUCCESS;
     }
 
     @Override
-    public BlockState getPlacementState(ItemPlacementContext ctx) {
-        return this.getDefaultState().with(FACING, ctx.getHorizontalPlayerFacing().getOpposite());
+    public BlockState getStateForPlacement(BlockPlaceContext ctx) {
+        return this.defaultBlockState().setValue(FACING, ctx.getHorizontalDirection().getOpposite());
     }
     @Override
-    public void onBlockAdded(BlockState state, World world, BlockPos pos, BlockState oldState, boolean notify) {
-        world.scheduleBlockTick(pos, this, 1);
+    public void onPlace(BlockState state, Level world, BlockPos pos, BlockState oldState, boolean notify) {
+        world.scheduleTick(pos, this, 1);
     }
 
-    protected void appendProperties(StateManager.Builder<Block, BlockState> builder) {
+    protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
         builder.add(FACING);
     }
 

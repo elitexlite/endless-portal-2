@@ -1,20 +1,19 @@
 package net.lerariemann.infinity.entity.client;
 
+import com.mojang.blaze3d.vertex.PoseStack;
 import net.lerariemann.infinity.entity.client.state.AntEntityRenderState;
 import net.lerariemann.infinity.entity.custom.AntEntity;
 import net.lerariemann.infinity.util.InfinityMethods;
-import net.minecraft.client.render.VertexConsumer;
-import net.minecraft.client.render.VertexConsumerProvider;
-import net.minecraft.client.render.entity.EntityRendererFactory;
-import net.minecraft.client.render.entity.MobEntityRenderer;
-import net.minecraft.client.util.math.MatrixStack;
-import net.minecraft.util.Identifier;
+import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.entity.EntityRendererProvider;
+import net.minecraft.client.renderer.entity.MobRenderer;
+import net.minecraft.resources.ResourceLocation;
 
-public class AntRenderer extends MobEntityRenderer<AntEntity, AntEntityRenderState, AntModel> {
-    private static final Identifier TEXTURE = InfinityMethods.getId("textures/entity/ant.png");
+public class AntRenderer extends MobRenderer<AntEntity, AntEntityRenderState, AntModel> {
+    private static final ResourceLocation TEXTURE = InfinityMethods.getId("textures/entity/ant.png");
 
-    public AntRenderer(EntityRendererFactory.Context context) {
-        super(context, new AntModel(context.getPart(AntModel.MODEL_LAYER)), 0.6f);
+    public AntRenderer(EntityRendererProvider.Context context) {
+        super(context, new AntModel(context.bakeLayer(AntModel.MODEL_LAYER)), 0.6f);
     }
 
     // TODO ENTITY RENDER STATE
@@ -24,13 +23,13 @@ public class AntRenderer extends MobEntityRenderer<AntEntity, AntEntityRenderSta
     }
 
     @Override
-    public Identifier getTexture(AntEntityRenderState state) {
+    public ResourceLocation getTexture(AntEntityRenderState state) {
         return TEXTURE;
     }
 
-    public void render(AntEntityRenderState mobEntity, MatrixStack matrixStack,
-                       VertexConsumerProvider vertexConsumerProvider, int i) {
-        if(mobEntity.baby) {
+    public void render(AntEntityRenderState mobEntity, PoseStack matrixStack,
+                       MultiBufferSource vertexConsumerProvider, int i) {
+        if(mobEntity.isBaby) {
             matrixStack.scale(0.5f, 0.5f, 0.5f);
         } else {
             matrixStack.scale(1f, 1f, 1f);

@@ -3,8 +3,8 @@ package net.lerariemann.infinity.dimensions.features.vegetation;
 import net.lerariemann.infinity.dimensions.RandomFeaturesList;
 import net.lerariemann.infinity.dimensions.features.Placement;
 import net.lerariemann.infinity.dimensions.features.RandomisedFeature;
-import net.minecraft.nbt.NbtCompound;
-import net.minecraft.nbt.NbtList;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
 
 public class RandomSeagrass extends RandomisedFeature {
     public RandomSeagrass(RandomFeaturesList lst) {
@@ -12,12 +12,12 @@ public class RandomSeagrass extends RandomisedFeature {
         id = "minecraft:seagrass";
         savePlacement();
     }
-    public NbtCompound feature() {
-        NbtCompound config = new NbtCompound();
+    public CompoundTag feature() {
+        CompoundTag config = new CompoundTag();
         config.putDouble("probability", random.nextDouble());
         return feature(config);
     }
-    public NbtList placement() {
+    public ListTag placement() {
         Placement res = new Placement();
         res.addInSquare();
         res.addHeightmap("OCEAN_FLOOR_WG");

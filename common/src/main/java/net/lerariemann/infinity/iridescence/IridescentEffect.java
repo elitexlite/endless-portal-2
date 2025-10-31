@@ -6,41 +6,38 @@ import net.lerariemann.infinity.options.InfinityOptions;
 import net.lerariemann.infinity.util.core.RandomProvider;
 import net.lerariemann.infinity.util.loading.ShaderLoader;
 import net.lerariemann.infinity.util.teleport.WarpLogic;
+import net.minecraft.core.particles.ColorParticleOption;
+import net.minecraft.core.particles.ParticleOptions;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.util.ARGB;
+import net.minecraft.world.effect.InstantenousMobEffect;
+import net.minecraft.world.effect.MobEffect;
+import net.minecraft.world.effect.MobEffectCategory;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.NeutralMob;
+import net.minecraft.world.entity.player.Player;
 import net.lerariemann.infinity.registry.core.ModStatusEffects;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.entity.LivingEntity;
-import net.minecraft.entity.effect.InstantStatusEffect;
-import net.minecraft.entity.effect.StatusEffect;
-import net.minecraft.entity.effect.StatusEffectCategory;
-import net.minecraft.entity.effect.StatusEffectInstance;
-import net.minecraft.entity.mob.Angerable;
-import net.minecraft.entity.mob.MobEntity;
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.particle.ParticleEffect;
-import net.minecraft.particle.ParticleTypes;
-import net.minecraft.particle.TintedParticleEffect;
-import net.minecraft.server.network.ServerPlayerEntity;
-import net.minecraft.sound.SoundEvents;
-import net.minecraft.util.Identifier;
-import net.minecraft.util.math.ColorHelper;
-
 import java.awt.Color;
 
 import static net.lerariemann.infinity.iridescence.Iridescence.*;
 
-public class IridescentEffect extends StatusEffect implements ModStatusEffects.SpecialEffect {
-    public IridescentEffect(StatusEffectCategory category, int color) {
+public class IridescentEffect extends MobEffect implements ModStatusEffects.SpecialEffect {
+    public IridescentEffect(MobEffectCategory category, int color) {
         super(category, color);
     }
 
     @Override
-    public void onApplied(LivingEntity entity, int amplifier) {
-        super.onApplied(entity, amplifier);
-        if (entity.hasStatusEffect(ModStatusEffects.IRIDESCENT_SETUP)) {
-            entity.removeStatusEffect(ModStatusEffects.IRIDESCENT_SETUP);
+    public void onEffectStarted(LivingEntity entity, int amplifier) {
+        super.onEffectStarted(entity, amplifier);
+        if (entity.hasEffect(ModStatusEffects.IRIDESCENT_SETUP)) {
+            entity.removeEffect(ModStatusEffects.IRIDESCENT_SETUP);
         }
-        if (entity instanceof Angerable ang) ang.stopAnger();
-        if (entity instanceof ServerPlayerEntity player
+        if (entity instanceof NeutralMob ang) ang.stopBeingAngry();
+        if (entity instanceof ServerPlayer player
                 && shouldApplyShader(player))
             loadShader(player);
     }
@@ -72,14 +69,14 @@ public class IridescentEffect extends StatusEffect implements ModStatusEffects.S
 
     @Override
     public void tryApplySpecial(LivingEntity entity, int duration, int amplifier) {
-        if (entity instanceof PlayerEntity p) {
-            if (p instanceof ServerPlayerEntity player) {
+        if (entity instanceof Player p) {
+            if (p instanceof ServerPlayer player) {
                 if (shouldWarp(duration, amplifier)) {
                     if (Iridescence.getPhase(duration + ticksInHour, amplifier) != Iridescence.Phase.PLATEAU) { //the first warp
                         if (RandomProvider.rule("iridSafeMode")) player.setInvulnerable(true);
                         saveCookie(player);
                     }
-                    Identifier id = getIdForWarp(player);
+                    ResourceLocation id = getIdForWarp(player);
                     WarpLogic.requestWarp(player, id, false);
                 }
                 if (shouldReturn(duration, amplifier)) {
@@ -88,7 +85,7 @@ public class IridescentEffect extends StatusEffect implements ModStatusEffects.S
                 if (shouldRequestShaderLoad(duration, amplifier))
                     loadShader(player);
                 if (amplifier == 0 && duration == 2) {
-                    player.addStatusEffect(new StatusEffectInstance(ModStatusEffects.AFTERGLOW,
+                    player.addEffect(new MobEffectInstance(ModStatusEffects.AFTERGLOW,
                             getAfterglowDuration() / 2, 0, true, true));
                 }
             }
@@ -98,27 +95,27 @@ public class IridescentEffect extends StatusEffect implements ModStatusEffects.S
                 double prog = ShaderLoader.iridProgress.get();
                 if (prog > 0.5) {
                     if (InfinityMod.random.nextDouble() < 0.015*(2*prog - 1)*amplifier)
-                        entity.playSound(SoundEvents.BLOCK_AMETHYST_BLOCK_CHIME, 1.0f, 1f + InfinityMod.random.nextFloat());
+                        entity.playSound(SoundEvents.AMETHYST_BLOCK_CHIME, 1.0f, 1f + InfinityMod.random.nextFloat());
                 }
             }
         }
     }
 
     @Override
-    public ParticleEffect createParticle(StatusEffectInstance effect) {
+    public ParticleOptions createParticleOptions(MobEffectInstance effect) {
         float hue = effect.getDuration() / 13.0f;
-        return TintedParticleEffect.create(
-                ParticleTypes.ENTITY_EFFECT, ColorHelper.fullAlpha(Color.HSBtoRGB(hue - (int)hue, 1.0f, 1.0f)));
+        return ColorParticleOption.create(
+                ParticleTypes.ENTITY_EFFECT, ARGB.opaque(Color.HSBtoRGB(hue - (int)hue, 1.0f, 1.0f)));
     }
 
-    public static class Setup extends InstantStatusEffect {
-        public Setup(StatusEffectCategory category, int color) {
+    public static class Setup extends InstantenousMobEffect {
+        public Setup(MobEffectCategory category, int color) {
             super(category, color);
         }
 
         @Override
-        public void onApplied(LivingEntity entity, int amplifier) {
-            super.onApplied(entity, amplifier);
+        public void onEffectStarted(LivingEntity entity, int amplifier) {
+            super.onEffectStarted(entity, amplifier);
             tryBeginJourney(entity, amplifier, true);
         }
     }

@@ -10,13 +10,12 @@ import net.lerariemann.infinity.registry.core.ModComponentTypes;
 import net.lerariemann.infinity.registry.core.ModItems;
 import net.lerariemann.infinity.util.InfinityMethods;
 import net.lerariemann.infinity.util.var.ColorLogic;
-import net.minecraft.client.resource.language.I18n;
-import net.minecraft.component.ComponentChanges;
-import net.minecraft.component.DataComponentTypes;
-import net.minecraft.item.ItemStack;
-import net.minecraft.text.Text;
-import net.minecraft.util.Identifier;
-
+import net.minecraft.client.resources.language.I18n;
+import net.minecraft.core.component.DataComponentPatch;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.item.ItemStack;
 import java.util.List;
 import java.util.Objects;
 
@@ -27,15 +26,15 @@ public class PortalCraftingViewRecipe implements IEivViewRecipe {
 
     public PortalCraftingViewRecipe(PortalCraftingServerRecipe modRecipe) {
         var output = modRecipe.getResult();
-        ComponentChanges.Builder b = ComponentChanges.builder();
+        DataComponentPatch.Builder b = DataComponentPatch.builder();
         if (output.getItem() instanceof PortalDataHolder) {
-            b = b.add(ModComponentTypes.COLOR.get(), ColorLogic.defaultPortal);
-            b = b.add(DataComponentTypes.CUSTOM_MODEL_DATA, InfinityMethods.getColoredModel(ColorLogic.defaultPortal));
+            b = b.set(ModComponentTypes.COLOR.get(), ColorLogic.defaultPortal);
+            b = b.set(DataComponents.CUSTOM_MODEL_DATA, InfinityMethods.getColoredModel(ColorLogic.defaultPortal));
         }
         if (output.getItem() instanceof PortalDataHolder.Destinable) {
-            b = b.add(ModComponentTypes.DESTINATION.get(), Identifier.of("infinity:generated_0"));
+            b = b.set(ModComponentTypes.DESTINATION.get(), ResourceLocation.parse("infinity:generated_0"));
         }
-        output.applyChanges(b.build());
+        output.applyComponentsAndValidate(b.build());
         this.lore = modRecipe.getLore();
         this.input = SlotContent.of(modRecipe.getIngredient());
         this.output = SlotContent.of(output);
@@ -51,9 +50,9 @@ public class PortalCraftingViewRecipe implements IEivViewRecipe {
         slotFillContext.bindOptionalSlot(0, this.input, RecipeViewMenu.OptionalSlotRenderer.DEFAULT);
         slotFillContext.bindOptionalSlot(1, SlotContent.of(ModItems.PORTAL_ITEM.get()), RecipeViewMenu.OptionalSlotRenderer.DEFAULT);
         slotFillContext.bindOptionalSlot(2, this.output, RecipeViewMenu.OptionalSlotRenderer.DEFAULT);
-        if (this.lore != null && I18n.hasTranslation(this.lore)) {
+        if (this.lore != null && I18n.exists(this.lore)) {
             slotFillContext.addAdditionalStackModifier(2, (stack, tooltip) -> {
-                tooltip.add(Text.translatable(this.lore));
+                tooltip.add(Component.translatable(this.lore));
             });
         }
     }

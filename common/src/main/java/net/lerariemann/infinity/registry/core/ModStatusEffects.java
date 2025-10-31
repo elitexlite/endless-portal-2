@@ -4,43 +4,43 @@ import dev.architectury.platform.Platform;
 import net.lerariemann.infinity.iridescence.IridescentCooldownEffect;
 import net.lerariemann.infinity.iridescence.IridescentEffect;
 import net.lerariemann.infinity.util.InfinityMethods;
-import net.minecraft.entity.LivingEntity;
-import net.minecraft.entity.attribute.EntityAttributeModifier;
-import net.minecraft.entity.attribute.EntityAttributes;
-import net.minecraft.entity.effect.StatusEffect;
-import net.minecraft.entity.effect.StatusEffectCategory;
-import net.minecraft.registry.Registries;
-import net.minecraft.registry.Registry;
-import net.minecraft.registry.entry.RegistryEntry;
+import net.minecraft.core.Holder;
+import net.minecraft.core.Registry;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.world.effect.MobEffect;
+import net.minecraft.world.effect.MobEffectCategory;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.ai.attributes.AttributeModifier;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 
 public class ModStatusEffects {
-    public static RegistryEntry<StatusEffect> IRIDESCENT_EFFECT;
-    public static RegistryEntry<StatusEffect> IRIDESCENT_SETUP;
-    public static RegistryEntry<StatusEffect> IRIDESCENT_COOLDOWN;
-    public static RegistryEntry<StatusEffect> AFTERGLOW;
+    public static Holder<MobEffect> IRIDESCENT_EFFECT;
+    public static Holder<MobEffect> IRIDESCENT_SETUP;
+    public static Holder<MobEffect> IRIDESCENT_COOLDOWN;
+    public static Holder<MobEffect> AFTERGLOW;
 
     public static void registerModEffectsFabric() {
-        IRIDESCENT_EFFECT = Registry.registerReference(Registries.STATUS_EFFECT, InfinityMethods.getId("iridescence"),
-                new IridescentEffect(StatusEffectCategory.NEUTRAL, 0xFF66FF));
-        IRIDESCENT_SETUP = Registry.registerReference(Registries.STATUS_EFFECT, InfinityMethods.getId("iridescent_setup"),
-                new IridescentEffect.Setup(StatusEffectCategory.NEUTRAL, 0xFF00FF));
-        IRIDESCENT_COOLDOWN = Registry.registerReference(Registries.STATUS_EFFECT, InfinityMethods.getId("iridescent_cooldown"),
-                new IridescentCooldownEffect(StatusEffectCategory.NEUTRAL, 0x884488));
-        AFTERGLOW = Registry.registerReference(Registries.STATUS_EFFECT, InfinityMethods.getId("afterglow"),
+        IRIDESCENT_EFFECT = Registry.registerForHolder(BuiltInRegistries.MOB_EFFECT, InfinityMethods.getId("iridescence"),
+                new IridescentEffect(MobEffectCategory.NEUTRAL, 0xFF66FF));
+        IRIDESCENT_SETUP = Registry.registerForHolder(BuiltInRegistries.MOB_EFFECT, InfinityMethods.getId("iridescent_setup"),
+                new IridescentEffect.Setup(MobEffectCategory.NEUTRAL, 0xFF00FF));
+        IRIDESCENT_COOLDOWN = Registry.registerForHolder(BuiltInRegistries.MOB_EFFECT, InfinityMethods.getId("iridescent_cooldown"),
+                new IridescentCooldownEffect(MobEffectCategory.NEUTRAL, 0x884488));
+        AFTERGLOW = Registry.registerForHolder(BuiltInRegistries.MOB_EFFECT, InfinityMethods.getId("afterglow"),
                 getAfterglowInstanceForReg());
     }
 
-    public static StatusEffect getAfterglowInstanceForReg() {
-        return new StatusEffect(StatusEffectCategory.BENEFICIAL, 0xAA77DD)
-                .addAttributeModifier(EntityAttributes.ATTACK_SPEED,
+    public static MobEffect getAfterglowInstanceForReg() {
+        return new MobEffect(MobEffectCategory.BENEFICIAL, 0xAA77DD)
+                .addAttributeModifier(Attributes.ATTACK_SPEED,
                         InfinityMethods.getId("effect.afterglow"), 0.1F,
-                        EntityAttributeModifier.Operation.ADD_MULTIPLIED_TOTAL)
-                .addAttributeModifier(EntityAttributes.MOVEMENT_SPEED,
+                        AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL)
+                .addAttributeModifier(Attributes.MOVEMENT_SPEED,
                         InfinityMethods.getId("effect.afterglow"), 0.2F,
-                        EntityAttributeModifier.Operation.ADD_MULTIPLIED_TOTAL)
-                .addAttributeModifier(EntityAttributes.GRAVITY,
+                        AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL)
+                .addAttributeModifier(Attributes.GRAVITY,
                         InfinityMethods.getId("effect.afterglow"), -0.1F,
-                        EntityAttributeModifier.Operation.ADD_MULTIPLIED_TOTAL);
+                        AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL);
     }
 
     public static void registerModEffects() {

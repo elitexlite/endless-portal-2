@@ -1,13 +1,13 @@
 package net.lerariemann.infinity.mixin.iridescence;
 
 import net.lerariemann.infinity.iridescence.Iridescence;
-import net.minecraft.entity.EntityType;
-import net.minecraft.entity.ai.control.MoveControl;
-import net.minecraft.entity.mob.MobEntity;
-import net.minecraft.entity.mob.WaterCreatureEntity;
-import net.minecraft.entity.passive.FishEntity;
-import net.minecraft.util.math.Vec3d;
-import net.minecraft.world.World;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.ai.control.MoveControl;
+import net.minecraft.world.entity.animal.AbstractFish;
+import net.minecraft.world.entity.animal.WaterAnimal;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.Vec3;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
@@ -17,29 +17,29 @@ import org.spongepowered.asm.mixin.injection.ModifyArgs;
 import org.spongepowered.asm.mixin.injection.invoke.arg.Args;
 
 /* These two mixin classes are to make fish swim backwards in iridescence */
-@Mixin(FishEntity.class)
-public class FishEntityMixin extends WaterCreatureEntity {
-    protected FishEntityMixin(EntityType<? extends WaterCreatureEntity> entityType, World world) {
+@Mixin(AbstractFish.class)
+public class FishEntityMixin extends WaterAnimal {
+    protected FishEntityMixin(EntityType<? extends WaterAnimal> entityType, Level world) {
         super(entityType, world);
     }
 
     @ModifyArg(method="travel", at = @At(value = "INVOKE",
             target = "Lnet/minecraft/entity/passive/FishEntity;updateVelocity(FLnet/minecraft/util/math/Vec3d;)V"),
     index = 1)
-    Vec3d inj(Vec3d par2) {
+    Vec3 inj(Vec3 par2) {
         if (Iridescence.isUnderEffect(this)) {
             return par2.multiply(-1, 1, -1);
         }
         return par2;
     }
 
-    @Mixin(FishEntity.FishMoveControl.class)
+    @Mixin(AbstractFish.FishMoveControl.class)
     public static class FishMoveControlMixin extends MoveControl {
         @Final
         @Shadow
-        private FishEntity fish;
+        private AbstractFish fish;
 
-        public FishMoveControlMixin(MobEntity entity) {
+        public FishMoveControlMixin(Mob entity) {
             super(entity);
         }
 

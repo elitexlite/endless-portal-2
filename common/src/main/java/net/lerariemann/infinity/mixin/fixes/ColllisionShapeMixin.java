@@ -1,36 +1,35 @@
 package net.lerariemann.infinity.mixin.fixes;
 
 import net.lerariemann.infinity.entity.custom.AntEntity;
-import net.minecraft.block.AbstractBlock;
-import net.minecraft.block.ShapeContext;
-import net.minecraft.fluid.FluidState;
-import net.minecraft.registry.Registries;
-import net.minecraft.registry.tag.FluidTags;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.shape.VoxelShape;
-import net.minecraft.util.shape.VoxelShapes;
-import net.minecraft.world.BlockView;
+import net.minecraft.core.BlockPos;
+import net.minecraft.tags.FluidTags;
+import net.minecraft.world.level.BlockGetter;
+import net.minecraft.world.level.block.state.BlockBehaviour;
+import net.minecraft.world.level.material.FluidState;
+import net.minecraft.world.phys.shapes.CollisionContext;
+import net.minecraft.world.phys.shapes.Shapes;
+import net.minecraft.world.phys.shapes.VoxelShape;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
-@Mixin(AbstractBlock.AbstractBlockState.class)
+@Mixin(BlockBehaviour.BlockStateBase.class)
 public class ColllisionShapeMixin {
 
     @Inject(method = "getCollisionShape(Lnet/minecraft/world/BlockView;Lnet/minecraft/util/math/BlockPos;Lnet/minecraft/block/ShapeContext;)Lnet/minecraft/util/shape/VoxelShape;",
             at = @At("RETURN"), cancellable = true)
-    private void inj(BlockView world, BlockPos pos, ShapeContext context, CallbackInfoReturnable<VoxelShape> cir) {
+    private void inj(BlockGetter world, BlockPos pos, CollisionContext context, CallbackInfoReturnable<VoxelShape> cir) {
         try { //1.21.3 - this feels ugly
             FluidState fluidState = world.getFluidState(pos);
-            if (!fluidState.isIn(FluidTags.WATER)) return;
-            int level = fluidState.getLevel();
+            if (!fluidState.is(FluidTags.WATER)) return;
+            int level = fluidState.getAmount();
             if (level == 0) return;
             int trueLevel = 2 * (level - 1) + 1;
             if (context.isAbove(AntEntity.getWaterCollisionShape(trueLevel - 1), pos, true)
-                    && context.canWalkOnFluid(world.getFluidState(pos.up()), fluidState)) {
-                cir.setReturnValue(VoxelShapes.union(cir.getReturnValue(), AntEntity.getWaterCollisionShape(trueLevel)));
+                    && context.canStandOnFluid(world.getFluidState(pos.above()), fluidState)) {
+                cir.setReturnValue(Shapes.or(cir.getReturnValue(), AntEntity.getWaterCollisionShape(trueLevel)));
             }
         } catch (IllegalStateException ignored) { }
     }

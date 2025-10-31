@@ -3,20 +3,20 @@ package net.lerariemann.infinity.features;
 import com.google.common.collect.ImmutableList;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
-import net.minecraft.block.Block;
-import net.minecraft.block.BlockState;
-import net.minecraft.block.Blocks;
-import net.minecraft.block.FluidBlock;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.Direction;
-import net.minecraft.util.math.intprovider.IntProvider;
-import net.minecraft.util.math.random.Random;
-import net.minecraft.world.StructureWorldAccess;
-import net.minecraft.world.WorldAccess;
-import net.minecraft.world.gen.feature.Feature;
-import net.minecraft.world.gen.feature.FeatureConfig;
-import net.minecraft.world.gen.feature.util.FeatureContext;
-import net.minecraft.world.gen.stateprovider.BlockStateProvider;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.util.RandomSource;
+import net.minecraft.util.valueproviders.IntProvider;
+import net.minecraft.world.level.LevelAccessor;
+import net.minecraft.world.level.WorldGenLevel;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.LiquidBlock;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.levelgen.feature.Feature;
+import net.minecraft.world.level.levelgen.feature.FeaturePlaceContext;
+import net.minecraft.world.level.levelgen.feature.configurations.FeatureConfiguration;
+import net.minecraft.world.level.levelgen.feature.stateproviders.BlockStateProvider;
 import org.jetbrains.annotations.Nullable;
 
 public class RandomColumnsFeature
@@ -28,47 +28,47 @@ public class RandomColumnsFeature
     }
 
     @Override
-    public boolean generate(FeatureContext<RandomColumnsFeature.Config> context) {
-        int i = context.getGenerator().getSeaLevel();
-        BlockPos blockPos = context.getOrigin();
-        StructureWorldAccess structureWorldAccess = context.getWorld();
-        Random random = context.getRandom();
-        Config randomColumnsFeatureConfig = context.getConfig();
-        if (!RandomColumnsFeature.canPlaceAt(structureWorldAccess, i, blockPos.mutableCopy())) {
+    public boolean place(FeaturePlaceContext<RandomColumnsFeature.Config> context) {
+        int i = context.chunkGenerator().getSeaLevel();
+        BlockPos blockPos = context.origin();
+        WorldGenLevel structureWorldAccess = context.level();
+        RandomSource random = context.random();
+        Config randomColumnsFeatureConfig = context.config();
+        if (!RandomColumnsFeature.canPlaceAt(structureWorldAccess, i, blockPos.mutable())) {
             return false;
         }
-        int j = randomColumnsFeatureConfig.height().get(random);
+        int j = randomColumnsFeatureConfig.height().sample(random);
         boolean bl = random.nextFloat() < 0.9f;
         int k = Math.min(j, bl ? 5 : 8);
         int l = bl ? 50 : 15;
         boolean bl2 = false;
-        for (BlockPos blockPos2 : BlockPos.iterateRandomly(random, l, blockPos.getX() - k, blockPos.getY(), blockPos.getZ() - k, blockPos.getX() + k, blockPos.getY(), blockPos.getZ() + k)) {
-            int m = j - blockPos2.getManhattanDistance(blockPos);
+        for (BlockPos blockPos2 : BlockPos.randomBetweenClosed(random, l, blockPos.getX() - k, blockPos.getY(), blockPos.getZ() - k, blockPos.getX() + k, blockPos.getY(), blockPos.getZ() + k)) {
+            int m = j - blockPos2.distManhattan(blockPos);
             if (m < 0) continue;
-            BlockState state = context.getConfig().block().get(random, blockPos2);
-            bl2 |= this.placeBasaltColumn(structureWorldAccess, i, blockPos2, m, randomColumnsFeatureConfig.reach().get(random), state);
+            BlockState state = context.config().block().getState(random, blockPos2);
+            bl2 |= this.placeBasaltColumn(structureWorldAccess, i, blockPos2, m, randomColumnsFeatureConfig.reach().sample(random), state);
         }
         return bl2;
     }
 
-    private boolean placeBasaltColumn(WorldAccess world, int seaLevel, BlockPos pos, int height, int reach, BlockState state) {
+    private boolean placeBasaltColumn(LevelAccessor world, int seaLevel, BlockPos pos, int height, int reach, BlockState state) {
         boolean bl = false;
-        block0: for (BlockPos blockPos : BlockPos.iterate(pos.getX() - reach, pos.getY(), pos.getZ() - reach,
+        block0: for (BlockPos blockPos : BlockPos.betweenClosed(pos.getX() - reach, pos.getY(), pos.getZ() - reach,
                 pos.getX() + reach, pos.getY(), pos.getZ() + reach)) {
-            int i = blockPos.getManhattanDistance(pos);
+            int i = blockPos.distManhattan(pos);
             BlockPos blockPos2 = RandomColumnsFeature.isAirOrOcean(world, seaLevel, blockPos) ?
-                    RandomColumnsFeature.moveDownToGround(world, seaLevel, blockPos.mutableCopy(), i) :
-                    RandomColumnsFeature.moveUpToAir(world, blockPos.mutableCopy(), i);
+                    RandomColumnsFeature.moveDownToGround(world, seaLevel, blockPos.mutable(), i) :
+                    RandomColumnsFeature.moveUpToAir(world, blockPos.mutable(), i);
             if (blockPos2 == null) continue;
-            BlockPos.Mutable mutable = blockPos2.mutableCopy();
+            BlockPos.MutableBlockPos mutable = blockPos2.mutable();
             for (int j = height - i / 2; j >= 0; --j) {
                 if (RandomColumnsFeature.isAirOrOcean(world, seaLevel, mutable)) {
-                    this.setBlockState(world, mutable, state);
+                    this.setBlock(world, mutable, state);
                     mutable.move(Direction.UP);
                     bl = true;
                     continue;
                 }
-                if (!world.getBlockState(mutable).isOf(state.getBlock())) continue block0;
+                if (!world.getBlockState(mutable).is(state.getBlock())) continue block0;
                 mutable.move(Direction.UP);
             }
         }
@@ -76,8 +76,8 @@ public class RandomColumnsFeature
     }
 
     @Nullable
-    private static BlockPos moveDownToGround(WorldAccess world, int seaLevel, BlockPos.Mutable mutablePos, int distance) {
-        while (mutablePos.getY() > world.getBottomY() + 1 && distance > 0) {
+    private static BlockPos moveDownToGround(LevelAccessor world, int seaLevel, BlockPos.MutableBlockPos mutablePos, int distance) {
+        while (mutablePos.getY() > world.getMinY() + 1 && distance > 0) {
             --distance;
             if (RandomColumnsFeature.canPlaceAt(world, seaLevel, mutablePos)) {
                 return mutablePos;
@@ -87,7 +87,7 @@ public class RandomColumnsFeature
         return null;
     }
 
-    private static boolean canPlaceAt(WorldAccess world, int seaLevel, BlockPos.Mutable mutablePos) {
+    private static boolean canPlaceAt(LevelAccessor world, int seaLevel, BlockPos.MutableBlockPos mutablePos) {
         if (RandomColumnsFeature.isAirOrOcean(world, seaLevel, mutablePos)) {
             BlockState blockState = world.getBlockState(mutablePos.move(Direction.DOWN));
             mutablePos.move(Direction.UP);
@@ -97,7 +97,7 @@ public class RandomColumnsFeature
     }
 
     @Nullable
-    private static BlockPos moveUpToAir(WorldAccess world, BlockPos.Mutable mutablePos, int distance) {
+    private static BlockPos moveUpToAir(LevelAccessor world, BlockPos.MutableBlockPos mutablePos, int distance) {
         while (mutablePos.getY() < world.getHeight() && distance > 0) {
             --distance;
             BlockState blockState = world.getBlockState(mutablePos);
@@ -112,17 +112,17 @@ public class RandomColumnsFeature
         return null;
     }
 
-    private static boolean isAirOrOcean(WorldAccess world, int seaLevel, BlockPos pos) {
+    private static boolean isAirOrOcean(LevelAccessor world, int seaLevel, BlockPos pos) {
         BlockState blockState = world.getBlockState(pos);
-        return blockState.isAir() || (blockState.getBlock() instanceof FluidBlock) && pos.getY() <= seaLevel;
+        return blockState.isAir() || (blockState.getBlock() instanceof LiquidBlock) && pos.getY() <= seaLevel;
     }
 
     public record Config(IntProvider reach, IntProvider height,
-                         BlockStateProvider block) implements FeatureConfig {
+                         BlockStateProvider block) implements FeatureConfiguration {
         public static final Codec<Config> CODEC = RecordCodecBuilder.create(instance -> instance.group(
-                (IntProvider.createValidatingCodec(0, 3).fieldOf("reach")).forGetter(a -> a.reach),
-                (IntProvider.createValidatingCodec(1, 15).fieldOf("height")).forGetter(a -> a.height),
-                (BlockStateProvider.TYPE_CODEC.fieldOf("block_provider")).forGetter(a -> a.block)).apply(
+                (IntProvider.codec(0, 3).fieldOf("reach")).forGetter(a -> a.reach),
+                (IntProvider.codec(1, 15).fieldOf("height")).forGetter(a -> a.height),
+                (BlockStateProvider.CODEC.fieldOf("block_provider")).forGetter(a -> a.block)).apply(
                 instance, Config::new));
     }
 }

@@ -5,11 +5,10 @@ import de.crafty.eiv.common.api.recipe.IEivServerRecipe;
 import de.crafty.eiv.common.recipe.util.EivTagUtil;
 import net.lerariemann.infinity.util.InfinityMethods;
 import net.lerariemann.infinity.util.core.NbtUtils;
-import net.minecraft.item.ItemStack;
-import net.minecraft.nbt.NbtCompound;
-import net.minecraft.nbt.NbtString;
-import net.minecraft.recipe.Ingredient;
-
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.StringTag;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.crafting.Ingredient;
 import java.util.List;
 
 public class PortalCraftingServerRecipe implements IEivServerRecipe {
@@ -42,14 +41,14 @@ public class PortalCraftingServerRecipe implements IEivServerRecipe {
     }
 
     @Override
-    public void writeToTag(NbtCompound tag) {
+    public void writeToTag(CompoundTag tag) {
         tag.put("ingredient", EivTagUtil.writeIngredient(this.input));
         tag.put("result", EivTagUtil.encodeItemStackOnServer(this.output));
-        tag.put("lore", NbtString.of(this.lore));
+        tag.put("lore", StringTag.valueOf(this.lore));
     }
 
     @Override
-    public void loadFromTag(NbtCompound tag) {
+    public void loadFromTag(CompoundTag tag) {
         this.input = EivTagUtil.readIngredient(NbtUtils.getCompound(tag, "ingredient"));
         this.output = EivTagUtil.decodeItemStackOnClient(NbtUtils.getCompound(tag, "result"));
         this.lore = NbtUtils.getString(tag, "lore");

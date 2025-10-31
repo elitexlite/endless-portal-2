@@ -1,6 +1,6 @@
 package net.lerariemann.infinity.entity.client.state;
 
-import net.minecraft.client.render.entity.state.LivingEntityRenderState;
+import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
 
 public class AntEntityRenderState extends LivingEntityRenderState {
     public int headYaw;

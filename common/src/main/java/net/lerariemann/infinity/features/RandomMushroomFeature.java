@@ -2,17 +2,17 @@ package net.lerariemann.infinity.features;
 
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
-import net.minecraft.block.BlockState;
-import net.minecraft.registry.tag.BlockTags;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.Direction;
-import net.minecraft.util.math.random.Random;
-import net.minecraft.world.StructureWorldAccess;
-import net.minecraft.world.WorldAccess;
-import net.minecraft.world.gen.feature.Feature;
-import net.minecraft.world.gen.feature.FeatureConfig;
-import net.minecraft.world.gen.feature.util.FeatureContext;
-import net.minecraft.world.gen.stateprovider.BlockStateProvider;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.tags.BlockTags;
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.level.LevelAccessor;
+import net.minecraft.world.level.WorldGenLevel;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.levelgen.feature.Feature;
+import net.minecraft.world.level.levelgen.feature.FeaturePlaceContext;
+import net.minecraft.world.level.levelgen.feature.configurations.FeatureConfiguration;
+import net.minecraft.world.level.levelgen.feature.stateproviders.BlockStateProvider;
 
 public abstract class RandomMushroomFeature
         extends Feature<RandomMushroomFeature.Config> {
@@ -20,15 +20,15 @@ public abstract class RandomMushroomFeature
         super(codec);
     }
 
-    protected void generateStem(WorldAccess world, Random random, BlockPos pos, Config config, int height, BlockPos.Mutable mutablePos) {
+    protected void generateStem(LevelAccessor world, RandomSource random, BlockPos pos, Config config, int height, BlockPos.MutableBlockPos mutablePos) {
         for (int i = 0; i < height; ++i) {
             mutablePos.set(pos).move(Direction.UP, i);
-            if (world.getBlockState(mutablePos).isOpaqueFullCube()) continue;
-            this.setBlockState(world, mutablePos, config.stemProvider().get(random, pos));
+            if (world.getBlockState(mutablePos).isSolidRender()) continue;
+            this.setBlock(world, mutablePos, config.stemProvider().getState(random, pos));
         }
     }
 
-    protected int getHeight(Random random, int h) {
+    protected int getHeight(RandomSource random, int h) {
         int i = random.nextInt(3) + h - 1;
         if (random.nextInt(12) == 0) {
             i *= 2;
@@ -36,12 +36,12 @@ public abstract class RandomMushroomFeature
         return i;
     }
 
-    protected boolean canGenerate(WorldAccess world, BlockPos pos, int height, BlockPos.Mutable mutablePos, Config config) {
+    protected boolean canGenerate(LevelAccessor world, BlockPos pos, int height, BlockPos.MutableBlockPos mutablePos, Config config) {
         int i = pos.getY();
-        if (i < world.getBottomY() + 1 || i + height + 1 >= world.getHeight()   ) {
+        if (i < world.getMinY() + 1 || i + height + 1 >= world.getHeight()   ) {
             return false;
         }
-        BlockState blockState = world.getBlockState(pos.down());
+        BlockState blockState = world.getBlockState(pos.below());
         if (!blockState.getBlock().equals(config.validBaseBlock().getBlock())) {
             return false;
         }
@@ -49,8 +49,8 @@ public abstract class RandomMushroomFeature
             int k = this.getCapSize(-1, -1, config.foliageRadius(), j);
             for (int l = -k; l <= k; ++l) {
                 for (int m = -k; m <= k; ++m) {
-                    BlockState blockState2 = world.getBlockState(mutablePos.set(pos, l, j, m));
-                    if (blockState2.isAir() || blockState2.isIn(BlockTags.LEAVES)) continue;
+                    BlockState blockState2 = world.getBlockState(mutablePos.setWithOffset(pos, l, j, m));
+                    if (blockState2.isAir() || blockState2.is(BlockTags.LEAVES)) continue;
                     return false;
                 }
             }
@@ -59,14 +59,14 @@ public abstract class RandomMushroomFeature
     }
 
     @Override
-    public boolean generate(FeatureContext<Config> context) {
-        BlockPos.Mutable mutable;
-        StructureWorldAccess structureWorldAccess = context.getWorld();
-        BlockPos blockPos = context.getOrigin();
-        Random random = context.getRandom();
-        Config hugeMushroomFeatureConfig = context.getConfig();
-        int i = this.getHeight(random, context.getConfig().height());
-        if (!this.canGenerate(structureWorldAccess, blockPos, i, mutable = new BlockPos.Mutable(), hugeMushroomFeatureConfig)) {
+    public boolean place(FeaturePlaceContext<Config> context) {
+        BlockPos.MutableBlockPos mutable;
+        WorldGenLevel structureWorldAccess = context.level();
+        BlockPos blockPos = context.origin();
+        RandomSource random = context.random();
+        Config hugeMushroomFeatureConfig = context.config();
+        int i = this.getHeight(random, context.config().height());
+        if (!this.canGenerate(structureWorldAccess, blockPos, i, mutable = new BlockPos.MutableBlockPos(), hugeMushroomFeatureConfig)) {
             return false;
         }
         this.generateCap(structureWorldAccess, random, blockPos, i, mutable, hugeMushroomFeatureConfig);
@@ -76,14 +76,14 @@ public abstract class RandomMushroomFeature
 
     protected abstract int getCapSize(int var1, int var2, int var3, int var4);
 
-    protected abstract void generateCap(WorldAccess var1, Random var2, BlockPos var3, int var4, BlockPos.Mutable var5, Config var6);
+    protected abstract void generateCap(LevelAccessor var1, RandomSource var2, BlockPos var3, int var4, BlockPos.MutableBlockPos var5, Config var6);
 
     public record Config(BlockStateProvider capProvider, BlockStateProvider stemProvider,
                                               BlockState validBaseBlock, int foliageRadius,
-                                              int height) implements FeatureConfig {
+                                              int height) implements FeatureConfiguration {
         public static final Codec<Config> CODEC = RecordCodecBuilder.create(instance -> instance.group(
-                (BlockStateProvider.TYPE_CODEC.fieldOf("cap_provider")).forGetter(a -> a.capProvider),
-                (BlockStateProvider.TYPE_CODEC.fieldOf("stem_provider")).forGetter(a -> a.stemProvider),
+                (BlockStateProvider.CODEC.fieldOf("cap_provider")).forGetter(a -> a.capProvider),
+                (BlockStateProvider.CODEC.fieldOf("stem_provider")).forGetter(a -> a.stemProvider),
                 (BlockState.CODEC.fieldOf("valid_base_block")).forGetter(a -> a.validBaseBlock),
                 (Codec.INT.fieldOf("foliage_radius")).orElse(2).forGetter(a -> a.foliageRadius),
                 (Codec.INT.fieldOf("height")).orElse(5).forGetter(a -> a.height)).apply(

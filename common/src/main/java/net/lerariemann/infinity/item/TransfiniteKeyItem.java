@@ -5,20 +5,20 @@ import net.lerariemann.infinity.block.entity.InfinityPortalBlockEntity;
 import net.lerariemann.infinity.options.PortalColorApplier;
 import net.lerariemann.infinity.registry.core.ModComponentTypes;
 import net.lerariemann.infinity.util.InfinityMethods;
-import net.minecraft.component.ComponentChanges;
-import net.minecraft.component.DataComponentTypes;
-import net.minecraft.component.type.CustomModelDataComponent;
-import net.minecraft.component.type.TooltipDisplayComponent;
-import net.minecraft.entity.ItemEntity;
-import net.minecraft.item.Item;
-import net.minecraft.item.ItemStack;
-import net.minecraft.item.tooltip.TooltipType;
-import net.minecraft.server.world.ServerWorld;
-import net.minecraft.text.MutableText;
-import net.minecraft.text.Text;
-import net.minecraft.util.Formatting;
-import net.minecraft.util.Identifier;
-import net.minecraft.util.math.BlockPos;
+import net.minecraft.ChatFormatting;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.component.DataComponentPatch;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.MutableComponent;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.TooltipFlag;
+import net.minecraft.world.item.component.CustomModelData;
+import net.minecraft.world.item.component.TooltipDisplay;
 import org.jetbrains.annotations.NotNull;
 
 import java.util.List;
@@ -27,26 +27,26 @@ import java.util.Optional;
 import java.util.function.Consumer;
 
 public class TransfiniteKeyItem extends Item implements PortalDataHolder.Destinable {
-    public TransfiniteKeyItem(Settings settings) {
+    public TransfiniteKeyItem(Properties settings) {
         super(settings);
     }
 
     @Override
-    public ComponentChanges getPortalComponents(InfinityPortalBlockEntity ipbe) {
-        Identifier id = ipbe.getDimension();
-        int color = (ipbe.getWorld() instanceof ServerWorld w) ?
-                PortalColorApplier.of(id, w.getServer()).apply(BlockPos.ORIGIN) :
+    public DataComponentPatch getPortalComponents(InfinityPortalBlockEntity ipbe) {
+        ResourceLocation id = ipbe.getDimension();
+        int color = (ipbe.getLevel() instanceof ServerLevel w) ?
+                PortalColorApplier.of(id, w.getServer()).apply(BlockPos.ZERO) :
                 (int)InfinityMethods.getNumericFromId(id);
-        return ComponentChanges.builder()
-                .add(ModComponentTypes.DESTINATION.get(), id)
-                .add(ModComponentTypes.COLOR.get(), color & 0xFFFFFF)
-                .add(DataComponentTypes.CUSTOM_MODEL_DATA, getDataForClientItem(id, color & 0xFFFFFF))
+        return DataComponentPatch.builder()
+                .set(ModComponentTypes.DESTINATION.get(), id)
+                .set(ModComponentTypes.COLOR.get(), color & 0xFFFFFF)
+                .set(DataComponents.CUSTOM_MODEL_DATA, getDataForClientItem(id, color & 0xFFFFFF))
                 .build();
     }
 
     @Override
-    public Optional<ComponentChanges> getIridComponents(ItemEntity entity) {
-        return Optional.of(ComponentChanges.builder()
+    public Optional<DataComponentPatch> getIridComponents(ItemEntity entity) {
+        return Optional.of(DataComponentPatch.builder()
                 .remove(ModComponentTypes.DESTINATION.get())
                 .remove(ModComponentTypes.COLOR.get())
                 .build());
@@ -54,35 +54,35 @@ public class TransfiniteKeyItem extends Item implements PortalDataHolder.Destina
 
     @NotNull
     @Override
-    public Identifier getDestination(ItemStack stack) {
+    public ResourceLocation getDestination(ItemStack stack) {
         return Objects.requireNonNullElse(stack.getComponents().get(ModComponentTypes.DESTINATION.get()),
-                Identifier.of(InfinityMethods.ofRandomDim)); // no destination component -> randomize
+                ResourceLocation.parse(InfinityMethods.ofRandomDim)); // no destination component -> randomize
     }
 
     @Override
     public ItemStack getStack() {
-        return getDefaultStack();
+        return getDefaultInstance();
     }
 
     @Override
-    public void appendTooltip(ItemStack stack, TooltipContext context, TooltipDisplayComponent displayComponent, Consumer<Text> tooltip, TooltipType type) {
-        super.appendTooltip(stack, context, displayComponent, tooltip, type);
-        Identifier dimension = stack.getComponents().get(ModComponentTypes.DESTINATION.get());
-        MutableText mutableText = (dimension != null)
+    public void appendHoverText(ItemStack stack, TooltipContext context, TooltipDisplay displayComponent, Consumer<Component> tooltip, TooltipFlag type) {
+        super.appendHoverText(stack, context, displayComponent, tooltip, type);
+        ResourceLocation dimension = stack.getComponents().get(ModComponentTypes.DESTINATION.get());
+        MutableComponent mutableText = (dimension != null)
                 ? InfinityMethods.getDimensionNameAsText(dimension)
-                : Text.translatable("tooltip.infinity.key.randomise");
-        tooltip.accept(mutableText.formatted(Formatting.GRAY));
+                : Component.translatable("tooltip.infinity.key.randomise");
+        tooltip.accept(mutableText.withStyle(ChatFormatting.GRAY));
     }
 
-    public CustomModelDataComponent getDataForClientItem(ItemStack stack) {
+    public CustomModelData getDataForClientItem(ItemStack stack) {
         return getDataForClientItem(stack.getComponents().getOrDefault(ModComponentTypes.DESTINATION.get(), InfinityMethods.getId("random")), stack.getComponents().getOrDefault(ModComponentTypes.COLOR.get(), 0));
     }
 
-    public CustomModelDataComponent getDataForClientItem(Identifier dimension, int color) {
+    public CustomModelData getDataForClientItem(ResourceLocation dimension, int color) {
         String data;
         if (dimension.getPath().contains("generated")) {
             data = "generated";
-        } else if (dimension.equals(Identifier.ofVanilla("end"))) {
+        } else if (dimension.equals(ResourceLocation.withDefaultNamespace("end"))) {
             data = "end";
         } else if (dimension.equals(InfinityMethods.getId("pride"))) {
             data = "pride";
@@ -91,6 +91,6 @@ public class TransfiniteKeyItem extends Item implements PortalDataHolder.Destina
         } else {
             data = "random";
         }
-        return new CustomModelDataComponent(List.of(), List.of(), List.of(data), List.of(color));
+        return new CustomModelData(List.of(), List.of(), List.of(data), List.of(color));
     }
 }

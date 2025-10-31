@@ -6,110 +6,114 @@ import net.lerariemann.infinity.iridescence.Iridescence;
 import net.lerariemann.infinity.util.core.ConfigType;
 import net.lerariemann.infinity.util.core.NbtUtils;
 import net.lerariemann.infinity.util.core.RandomProvider;
-import net.minecraft.block.BlockState;
-import net.minecraft.block.Blocks;
-import net.minecraft.component.ComponentMap;
-import net.minecraft.component.DataComponentTypes;
-import net.minecraft.entity.EntityData;
-import net.minecraft.entity.EntityType;
-import net.minecraft.entity.SpawnReason;
+import net.minecraft.core.component.DataComponentMap;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.entity.ai.goal.*;
-import net.minecraft.entity.attribute.DefaultAttributeContainer;
-import net.minecraft.entity.attribute.EntityAttributes;
-import net.minecraft.entity.damage.DamageSource;
-import net.minecraft.entity.data.DataTracker;
-import net.minecraft.entity.data.TrackedData;
-import net.minecraft.entity.data.TrackedDataHandlerRegistry;
 import net.minecraft.entity.mob.*;
-import net.minecraft.item.ItemStack;
-import net.minecraft.nbt.NbtCompound;
-import net.minecraft.registry.Registries;
-import net.minecraft.server.world.ServerWorld;
-import net.minecraft.storage.ReadView;
-import net.minecraft.storage.WriteView;
-import net.minecraft.text.Text;
-import net.minecraft.util.Identifier;
-import net.minecraft.util.dynamic.Codecs;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.syncher.EntityDataAccessor;
+import net.minecraft.network.syncher.EntityDataSerializers;
+import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.util.ExtraCodecs;
 import net.minecraft.world.*;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.entity.EntitySpawnReason;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.SpawnGroupData;
+import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.ai.goal.EatBlockGoal;
+import net.minecraft.world.entity.monster.Monster;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.ServerLevelAccessor;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.*;
 import java.util.function.Supplier;
 
 public class ChaosPawn extends AbstractChessFigure {
-    public static final TrackedData<NbtCompound> colors = DataTracker.registerData(ChaosPawn.class, TrackedDataHandlerRegistry.NBT_COMPOUND);
-    public static final TrackedData<Integer> special_case = DataTracker.registerData(ChaosPawn.class, TrackedDataHandlerRegistry.INTEGER);
+    public static final EntityDataAccessor<CompoundTag> colors = SynchedEntityData.defineId(ChaosPawn.class, EntityDataSerializers.COMPOUND_TAG);
+    public static final EntityDataAccessor<Integer> special_case = SynchedEntityData.defineId(ChaosPawn.class, EntityDataSerializers.INT);
 
-    public ChaosPawn(EntityType<? extends ChaosPawn> entityType, World world) {
+    public ChaosPawn(EntityType<? extends ChaosPawn> entityType, Level world) {
         super(entityType, world);
     }
     public void setColors(Map<String, Integer> i) {
-        NbtCompound nbtCompound = new NbtCompound();
+        CompoundTag nbtCompound = new CompoundTag();
         Arrays.stream((new String[]{"body", "left_arm", "right_arm", "left_leg", "right_leg", "head", "hat"})).forEach(
                 s -> nbtCompound.putInt(s, i.get(s)));
-        this.dataTracker.set(colors, nbtCompound);
+        this.entityData.set(colors, nbtCompound);
     }
 
-    public LinkedHashMap<String, Integer> getColorMap(NbtCompound nbtCompound) {
+    public LinkedHashMap<String, Integer> getColorMap(CompoundTag nbtCompound) {
         LinkedHashMap<String, Integer> i = new LinkedHashMap<>();
         Arrays.stream((new String[]{"body", "left_arm", "right_arm", "left_leg", "right_leg", "head", "hat"})).forEach(
-                s -> nbtCompound.putInt(s, nbtCompound.getInt(s, 0)));
+                s -> nbtCompound.putInt(s, nbtCompound.getIntOr(s, 0)));
         return i;
     }
 
-    public NbtCompound getColors() {
-        return this.dataTracker.get(colors);
+    public CompoundTag getColors() {
+        return this.entityData.get(colors);
     }
 
-    public static DefaultAttributeContainer.Builder createAttributes() {
-        return HostileEntity.createHostileAttributes().add(EntityAttributes.ATTACK_DAMAGE, 5.0)
-                .add(EntityAttributes.FOLLOW_RANGE, 35.0)
-                .add(EntityAttributes.SCALE, 0.9)
-                .add(EntityAttributes.MOVEMENT_SPEED, 0.25F);
+    public static AttributeSupplier.Builder createAttributes() {
+        return Monster.createMonsterAttributes().add(Attributes.ATTACK_DAMAGE, 5.0)
+                .add(Attributes.FOLLOW_RANGE, 35.0)
+                .add(Attributes.SCALE, 0.9)
+                .add(Attributes.MOVEMENT_SPEED, 0.25F);
     }
     @Override
-    protected void initDataTracker(DataTracker.Builder builder) {
-        super.initDataTracker(builder);
-        builder.add(colors, new NbtCompound());
-        builder.add(special_case, -1);
+    protected void defineSynchedData(SynchedEntityData.Builder builder) {
+        super.defineSynchedData(builder);
+        builder.define(colors, new CompoundTag());
+        builder.define(special_case, -1);
     }
     @Override
-    protected void initGoals() {
-        super.initGoals();
-        this.goalSelector.add(5, new EatGrassGoal(this));
-    }
-
-    @Override
-    public void onEatingGrass() {
-        super.onEatingGrass();
-        this.setAllColors(this.getWorld().getBiome(this.getBlockPos()).value().getGrassColorAt(this.getX(), this.getZ()));
+    protected void registerGoals() {
+        super.registerGoals();
+        this.goalSelector.addGoal(5, new EatBlockGoal(this));
     }
 
     @Override
-    public Text getDefaultName() {
+    public void ate() {
+        super.ate();
+        this.setAllColors(this.level().getBiome(this.blockPosition()).value().getGrassColor(this.getX(), this.getZ()));
+    }
+
+    @Override
+    public Component getTypeName() {
         int i = getCase();
         return switch (i) {
-            case 0 -> Text.translatable("entity.infinity.pawn_black");
-            case 1 -> Text.translatable("entity.infinity.pawn_white");
-            default -> super.getDefaultName();
+            case 0 -> Component.translatable("entity.infinity.pawn_black");
+            case 1 -> Component.translatable("entity.infinity.pawn_white");
+            default -> super.getTypeName();
         };
     }
 
     public int getCase() {
-        return dataTracker.get(special_case);
+        return entityData.get(special_case);
     }
 
     @Override
-    public void writeCustomData(WriteView nbt) {
-        super.writeCustomData(nbt);
-        nbt.put("colors", Codec.unboundedMap(Codecs.NON_EMPTY_STRING, Codecs.POSITIVE_INT), getColorMap(getColors()));
+    public void addAdditionalSaveData(ValueOutput nbt) {
+        super.addAdditionalSaveData(nbt);
+        nbt.store("colors", Codec.unboundedMap(ExtraCodecs.NON_EMPTY_STRING, ExtraCodecs.POSITIVE_INT), getColorMap(getColors()));
         nbt.putInt("case", getCase());
     }
     @Override
-    public void readCustomData(ReadView nbt) {
-        super.readCustomData(nbt);
-        this.setColors(nbt.read("colors", Codec.unboundedMap(Codecs.NON_EMPTY_STRING, Codecs.POSITIVE_INT)).get());
-        this.dataTracker.set(special_case, NbtUtils.getInt(nbt, "case"));
+    public void readAdditionalSaveData(ValueInput nbt) {
+        super.readAdditionalSaveData(nbt);
+        this.setColors(nbt.read("colors", Codec.unboundedMap(ExtraCodecs.NON_EMPTY_STRING, ExtraCodecs.POSITIVE_INT)).get());
+        this.entityData.set(special_case, NbtUtils.getInt(nbt, "case"));
     }
 
     // TODO mojang plz
@@ -144,48 +148,48 @@ public class ChaosPawn extends AbstractChessFigure {
 
     @Override
     public boolean isBlackOrWhite() {
-        return dataTracker.get(special_case) != -1 && !Iridescence.isUnderEffect(this);
+        return entityData.get(special_case) != -1 && !Iridescence.isUnderEffect(this);
     }
 
     public void initFromBlock(BlockState state) {
-        if (state.isOf(Blocks.WHITE_WOOL) || state.isOf(Blocks.WHITE_CONCRETE)) {
+        if (state.is(Blocks.WHITE_WOOL) || state.is(Blocks.WHITE_CONCRETE)) {
             chess(true);
         }
-        else if (state.isOf(Blocks.BLACK_WOOL) || state.isOf(Blocks.BLACK_CONCRETE)) {
+        else if (state.is(Blocks.BLACK_WOOL) || state.is(Blocks.BLACK_CONCRETE)) {
             chess(false);
         }
         else unchess();
     }
 
     public void chess(boolean white) {
-        dataTracker.set(special_case, white ? 1 : 0);
+        entityData.set(special_case, white ? 1 : 0);
         setAllColors(white ? 0xFFFFFF : 0);
     }
     
     public void unchess() {
-        dataTracker.set(special_case, -1);
+        entityData.set(special_case, -1);
         setColors(getColorSetup(() -> random.nextInt(16777216)));
     }
 
     @Override
     @Nullable
-    public EntityData initialize(ServerWorldAccess world, LocalDifficulty difficulty, SpawnReason spawnReason, @Nullable EntityData entityData) {
-        initFromBlock(world.getBlockState(this.getBlockPos().down()));
+    public SpawnGroupData finalizeSpawn(ServerLevelAccessor world, DifficultyInstance difficulty, EntitySpawnReason spawnReason, @Nullable SpawnGroupData entityData) {
+        initFromBlock(world.getBlockState(this.blockPosition().below()));
         double i = random.nextDouble() * 40;
-        Objects.requireNonNull(this.getAttributeInstance(EntityAttributes.MAX_HEALTH)).setBaseValue(i);
+        Objects.requireNonNull(this.getAttribute(Attributes.MAX_HEALTH)).setBaseValue(i);
         this.setHealth((float)i);
-        return super.initialize(world, difficulty, spawnReason, entityData);
+        return super.finalizeSpawn(world, difficulty, spawnReason, entityData);
     }
 
     @Override
-    protected void dropEquipment(ServerWorld world, DamageSource source, boolean causedByPlayer) {
-        super.dropEquipment(world, source, causedByPlayer);
+    protected void dropCustomDeathLoot(ServerLevel world, DamageSource source, boolean causedByPlayer) {
+        super.dropCustomDeathLoot(world, source, causedByPlayer);
         if (!this.isBlackOrWhite() && RandomProvider.rule("pawnsCanDropIllegalItems")) {
             String s = InfinityMod.provider.randomName(random, ConfigType.ITEMS);
-            double i = Objects.requireNonNull(this.getAttributeInstance(EntityAttributes.MAX_HEALTH)).getBaseValue() / 10;
-            ItemStack stack = Registries.ITEM.get(Identifier.of(s)).getDefaultStack().copyWithCount((int) (i * i));
-            stack.applyComponentsFrom(ComponentMap.builder().add(DataComponentTypes.MAX_STACK_SIZE, 64).build());
-            this.dropStack(world, stack);
+            double i = Objects.requireNonNull(this.getAttribute(Attributes.MAX_HEALTH)).getBaseValue() / 10;
+            ItemStack stack = BuiltInRegistries.ITEM.getValue(ResourceLocation.parse(s)).getDefaultInstance().copyWithCount((int) (i * i));
+            stack.applyComponents(DataComponentMap.builder().set(DataComponents.MAX_STACK_SIZE, 64).build());
+            this.spawnAtLocation(world, stack);
         }
     }
 }

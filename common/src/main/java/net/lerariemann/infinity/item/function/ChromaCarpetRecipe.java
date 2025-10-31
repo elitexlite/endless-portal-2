@@ -3,28 +3,28 @@ package net.lerariemann.infinity.item.function;
 import net.lerariemann.infinity.registry.core.ModComponentTypes;
 import net.lerariemann.infinity.registry.core.ModItemFunctions;
 import net.lerariemann.infinity.registry.core.ModItems;
-import net.minecraft.component.ComponentMap;
-import net.minecraft.item.ItemStack;
-import net.minecraft.recipe.RecipeSerializer;
-import net.minecraft.recipe.SpecialCraftingRecipe;
-import net.minecraft.recipe.book.CraftingRecipeCategory;
-import net.minecraft.recipe.input.CraftingRecipeInput;
-import net.minecraft.registry.RegistryWrapper;
-import net.minecraft.world.World;
+import net.minecraft.core.HolderLookup;
+import net.minecraft.core.component.DataComponentMap;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.crafting.CraftingBookCategory;
+import net.minecraft.world.item.crafting.CraftingInput;
+import net.minecraft.world.item.crafting.CustomRecipe;
+import net.minecraft.world.item.crafting.RecipeSerializer;
+import net.minecraft.world.level.Level;
 
-public class ChromaCarpetRecipe extends SpecialCraftingRecipe {
-    public ChromaCarpetRecipe(CraftingRecipeCategory craftingRecipeCategory) {
+public class ChromaCarpetRecipe extends CustomRecipe {
+    public ChromaCarpetRecipe(CraftingBookCategory craftingRecipeCategory) {
         super(craftingRecipeCategory);
     }
 
-    public boolean matches(CraftingRecipeInput craftingRecipeInput, World world) {
+    public boolean matches(CraftingInput craftingRecipeInput, Level world) {
         Integer color = null;
         int k_first = 0;
         boolean carpetDone = false;
-        int w = craftingRecipeInput.getWidth();
+        int w = craftingRecipeInput.width();
         for (int k = 0; k < craftingRecipeInput.size(); k++) {
-            ItemStack itemStack = craftingRecipeInput.getStackInSlot(k);
-            if (itemStack.isOf(ModItems.CHROMATIC_WOOL.get())) {
+            ItemStack itemStack = craftingRecipeInput.getItem(k);
+            if (itemStack.is(ModItems.CHROMATIC_WOOL.get())) {
                 if (carpetDone) return false;
                 int newColor = itemStack.getOrDefault(ModComponentTypes.COLOR.get(), 0);
                 if (color == null) {
@@ -42,18 +42,18 @@ public class ChromaCarpetRecipe extends SpecialCraftingRecipe {
         return carpetDone;
     }
 
-    public ItemStack craft(CraftingRecipeInput craftingRecipeInput, RegistryWrapper.WrapperLookup wrapperLookup) {
+    public ItemStack craft(CraftingInput craftingRecipeInput, HolderLookup.Provider wrapperLookup) {
         int color = 0;
         for (int k = 0; k < craftingRecipeInput.size(); k++) {
-            ItemStack itemStack = craftingRecipeInput.getStackInSlot(k);
-            if (itemStack.isOf(ModItems.CHROMATIC_WOOL.get())) {
+            ItemStack itemStack = craftingRecipeInput.getItem(k);
+            if (itemStack.is(ModItems.CHROMATIC_WOOL.get())) {
                 color = itemStack.getOrDefault(ModComponentTypes.COLOR.get(), 0);
                 break;
             }
         }
-        ItemStack result = ModItems.CHROMATIC_CARPET.get().getDefaultStack();
-        result.applyComponentsFrom(ComponentMap.builder() //"adding obsidian" recipe
-                .add(ModComponentTypes.COLOR.get(), color)
+        ItemStack result = ModItems.CHROMATIC_CARPET.get().getDefaultInstance();
+        result.applyComponents(DataComponentMap.builder() //"adding obsidian" recipe
+                .set(ModComponentTypes.COLOR.get(), color)
                 .build());
         return result.copyWithCount(3);
     }
@@ -64,7 +64,7 @@ public class ChromaCarpetRecipe extends SpecialCraftingRecipe {
     }
 
     @Override
-    public RecipeSerializer<? extends SpecialCraftingRecipe> getSerializer() {
+    public RecipeSerializer<? extends CustomRecipe> getSerializer() {
         return ModItemFunctions.CARPET.get();
     }
 }

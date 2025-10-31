@@ -10,12 +10,11 @@ import net.lerariemann.infinity.InfinityModClient;
 import net.lerariemann.infinity.fluids.fabric.ModFluidsFabric;
 import net.lerariemann.infinity.registry.var.ModPayloads;
 import net.lerariemann.infinity.util.PlatformMethods;
+import net.minecraft.client.renderer.chunk.ChunkSectionLayer;
 import net.lerariemann.infinity.registry.core.ModBlocks;
 import net.lerariemann.infinity.registry.core.ModItemFunctions;
 import net.lerariemann.infinity.registry.core.ModItems;
 import net.lerariemann.infinity.util.InfinityMethods;
-import net.minecraft.client.render.BlockRenderLayer;
-import net.minecraft.client.render.RenderLayer;
 
 public class InfinityModFabricClient implements ClientModInitializer {
     @Override
@@ -30,16 +29,16 @@ public class InfinityModFabricClient implements ClientModInitializer {
                 ModBlocks.CHROMATIC_CARPET.get());
 
         // Render layer maps
-        BlockRenderLayerMap.putBlocks(BlockRenderLayer.CUTOUT_MIPPED,
+        BlockRenderLayerMap.putBlocks(ChunkSectionLayer.CUTOUT_MIPPED,
                 ModBlocks.BOOK_BOX.get(),
                 ModBlocks.IRIDESCENT_KELP.get(),
                 ModBlocks.IRIDESCENT_KELP_PLANT.get());
-        BlockRenderLayerMap.putBlocks(BlockRenderLayer.TRANSLUCENT,
+        BlockRenderLayerMap.putBlocks(ChunkSectionLayer.TRANSLUCENT,
                 ModBlocks.TIME_BOMB.get(),
                 ModBlocks.BIOME_BOTTLE.get(),
                 ModBlocks.CHROMATIC_WOOL.get(),
                 ModBlocks.CHROMATIC_CARPET.get());
-        BlockRenderLayerMap.putFluids(BlockRenderLayer.TRANSLUCENT,
+        BlockRenderLayerMap.putFluids(ChunkSectionLayer.TRANSLUCENT,
                 PlatformMethods.getIridescenceStill().get(),
                 PlatformMethods.getIridescenceFlowing().get());
 

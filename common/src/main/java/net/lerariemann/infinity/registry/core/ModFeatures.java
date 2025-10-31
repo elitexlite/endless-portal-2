@@ -3,13 +3,12 @@ package net.lerariemann.infinity.registry.core;
 import dev.architectury.registry.registries.DeferredRegister;
 import dev.architectury.registry.registries.RegistrySupplier;
 import net.lerariemann.infinity.InfinityMod;
-import net.lerariemann.infinity.features.WonkyTrunkPlacer;
 import net.lerariemann.infinity.features.*;
-import net.minecraft.registry.RegistryKeys;
-import net.minecraft.world.gen.feature.Feature;
-import net.minecraft.world.gen.feature.FeatureConfig;
-import net.minecraft.world.gen.feature.SingleStateFeatureConfig;
-import net.minecraft.world.gen.trunk.TrunkPlacerType;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.world.level.levelgen.feature.Feature;
+import net.minecraft.world.level.levelgen.feature.configurations.BlockStateConfiguration;
+import net.minecraft.world.level.levelgen.feature.configurations.FeatureConfiguration;
+import net.minecraft.world.level.levelgen.feature.trunkplacers.TrunkPlacerType;
 
 import static net.lerariemann.infinity.InfinityMod.MOD_ID;
 
@@ -28,15 +27,15 @@ public class ModFeatures {
     public static RegistrySupplier<RandomPortalSetupper> PORTAL_SETUPPER;
     public static RegistrySupplier<TrunkPlacerType<WonkyTrunkPlacer>> WONKY_TRUNK;
 
-    public static final DeferredRegister<Feature<?>> FEATURES = DeferredRegister.create(MOD_ID, RegistryKeys.FEATURE);
-    public static final DeferredRegister<TrunkPlacerType<?>> TRUNKS = DeferredRegister.create(MOD_ID, RegistryKeys.TRUNK_PLACER_TYPE);
+    public static final DeferredRegister<Feature<?>> FEATURES = DeferredRegister.create(MOD_ID, Registries.FEATURE);
+    public static final DeferredRegister<TrunkPlacerType<?>> TRUNKS = DeferredRegister.create(MOD_ID, Registries.TRUNK_PLACER_TYPE);
 
-    public static <C extends FeatureConfig, F extends Feature<C>> RegistrySupplier<F> register(String name, F feature) {
+    public static <C extends FeatureConfiguration, F extends Feature<C>> RegistrySupplier<F> register(String name, F feature) {
         return FEATURES.register(name, () -> feature);
     }
     public static void registerFeatures() {
         InfinityMod.LOGGER.debug("Registering features for " + InfinityMod.MOD_ID);
-        RANDOM_END_ISLAND = register("random_end_island", new RandomEndIslandFeature(SingleStateFeatureConfig.CODEC));
+        RANDOM_END_ISLAND = register("random_end_island", new RandomEndIslandFeature(BlockStateConfiguration.CODEC));
         RANDOM_DUNGEON = register("random_dungeon", new RandomDungeonFeature(RandomDungeonFeature.Config.CODEC));
         RANDOM_COLUMNS = register("random_columns", new RandomColumnsFeature(RandomColumnsFeature.Config.CODEC));
         RANDOM_FLAT_MUSHROOM = register("random_flat_mushroom", new RandomFlatMushroomFeature(RandomMushroomFeature.Config.CODEC));

@@ -4,18 +4,23 @@ import com.mojang.datafixers.util.Function3;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import net.lerariemann.infinity.registry.core.ModItemFunctions;
-import net.minecraft.item.ItemStack;
-import net.minecraft.network.RegistryByteBuf;
-import net.minecraft.network.codec.PacketCodec;
-import net.minecraft.network.codec.PacketCodecs;
+import net.minecraft.core.HolderLookup;
+import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.codec.ByteBufCodecs;
+import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.recipe.*;
-import net.minecraft.recipe.book.RecipeBookCategory;
-import net.minecraft.recipe.input.SingleStackRecipeInput;
-import net.minecraft.registry.RegistryWrapper;
-import net.minecraft.util.dynamic.Codecs;
-import net.minecraft.world.World;
+import net.minecraft.util.ExtraCodecs;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.crafting.Ingredient;
+import net.minecraft.world.item.crafting.PlacementInfo;
+import net.minecraft.world.item.crafting.RecipeBookCategory;
+import net.minecraft.world.item.crafting.RecipeSerializer;
+import net.minecraft.world.item.crafting.RecipeType;
+import net.minecraft.world.item.crafting.SingleItemRecipe;
+import net.minecraft.world.item.crafting.SingleRecipeInput;
+import net.minecraft.world.level.Level;
 
-public abstract class CollisionCraftingRecipe extends SingleStackRecipe {
+public abstract class CollisionCraftingRecipe extends SingleItemRecipe {
     private final Ingredient input;
     private final ItemStack output;
     private final String lore;
@@ -28,13 +33,13 @@ public abstract class CollisionCraftingRecipe extends SingleStackRecipe {
     }
 
     @Override
-    public boolean matches(SingleStackRecipeInput input, World world) {
-        if (world.isClient) return false;
+    public boolean matches(SingleRecipeInput input, Level world) {
+        if (world.isClientSide) return false;
         return this.input.test(input.item());
     }
 
     @Override
-    public ItemStack craft(SingleStackRecipeInput input, RegistryWrapper.WrapperLookup lookup) {
+    public ItemStack assemble(SingleRecipeInput input, HolderLookup.Provider lookup) {
         return output;
     }
 
@@ -64,27 +69,27 @@ public abstract class CollisionCraftingRecipe extends SingleStackRecipe {
         public MapCodec<CollisionCraftingRecipe> codec() {
             return RecordCodecBuilder.mapCodec(instance -> instance.group(
                             Ingredient.CODEC.fieldOf("input").forGetter(recipe -> recipe.input),
-                            ItemStack.VALIDATED_CODEC.fieldOf("output").forGetter(recipe -> recipe.output),
-                            Codecs.NON_EMPTY_STRING.fieldOf("lore").forGetter(recipe -> recipe.lore))
+                            ItemStack.STRICT_CODEC.fieldOf("output").forGetter(recipe -> recipe.output),
+                            ExtraCodecs.NON_EMPTY_STRING.fieldOf("lore").forGetter(recipe -> recipe.lore))
                     .apply(instance, func));
         }
 
         @Override
-        public PacketCodec<RegistryByteBuf, CollisionCraftingRecipe> packetCodec() {
-            return PacketCodec.ofStatic(this::write, this::read);
+        public StreamCodec<RegistryFriendlyByteBuf, CollisionCraftingRecipe> streamCodec() {
+            return StreamCodec.of(this::write, this::read);
         }
 
-        private CollisionCraftingRecipe read(RegistryByteBuf buf) {
-            Ingredient input = Ingredient.PACKET_CODEC.decode(buf);
-            ItemStack output = ItemStack.PACKET_CODEC.decode(buf);
-            String str = PacketCodecs.STRING.decode(buf);
+        private CollisionCraftingRecipe read(RegistryFriendlyByteBuf buf) {
+            Ingredient input = Ingredient.CONTENTS_STREAM_CODEC.decode(buf);
+            ItemStack output = ItemStack.STREAM_CODEC.decode(buf);
+            String str = ByteBufCodecs.STRING_UTF8.decode(buf);
             return func.apply(input, output, str);
         }
 
-        private void write(RegistryByteBuf buf, CollisionCraftingRecipe recipe) {
-            Ingredient.PACKET_CODEC.encode(buf, recipe.input);
-            ItemStack.PACKET_CODEC.encode(buf, recipe.output);
-            PacketCodecs.STRING.encode(buf, recipe.lore);
+        private void write(RegistryFriendlyByteBuf buf, CollisionCraftingRecipe recipe) {
+            Ingredient.CONTENTS_STREAM_CODEC.encode(buf, recipe.input);
+            ItemStack.STREAM_CODEC.encode(buf, recipe.output);
+            ByteBufCodecs.STRING_UTF8.encode(buf, recipe.lore);
         }
     }
 
@@ -93,21 +98,21 @@ public abstract class CollisionCraftingRecipe extends SingleStackRecipe {
             super(input, output, lore);
         }
         @Override
-        public RecipeSerializer<? extends SingleStackRecipe> getSerializer() {
+        public RecipeSerializer<? extends SingleItemRecipe> getSerializer() {
             return ModItemFunctions.PORTAL_CRAFTING.get();
         }
         @Override
-        public RecipeType<? extends SingleStackRecipe> getType() {
+        public RecipeType<? extends SingleItemRecipe> getType() {
             return ModItemFunctions.PORTAL_CRAFTING_TYPE.get();
         }
 
         @Override
-        public IngredientPlacement getIngredientPlacement() {
-            return IngredientPlacement.NONE;
+        public PlacementInfo placementInfo() {
+            return PlacementInfo.NOT_PLACEABLE;
         }
 
         @Override
-        public RecipeBookCategory getRecipeBookCategory() {
+        public RecipeBookCategory recipeBookCategory() {
             return null;
         }
     }
@@ -117,21 +122,21 @@ public abstract class CollisionCraftingRecipe extends SingleStackRecipe {
             super(input, output, lore);
         }
         @Override
-        public RecipeSerializer<? extends SingleStackRecipe> getSerializer() {
+        public RecipeSerializer<? extends SingleItemRecipe> getSerializer() {
             return ModItemFunctions.IRIDESCENCE_CRAFTING.get();
         }
         @Override
-        public RecipeType<? extends SingleStackRecipe> getType() {
+        public RecipeType<? extends SingleItemRecipe> getType() {
             return ModItemFunctions.IRIDESCENCE_CRAFTING_TYPE.get();
         }
 
         @Override
-        public IngredientPlacement getIngredientPlacement() {
-            return IngredientPlacement.NONE;
+        public PlacementInfo placementInfo() {
+            return PlacementInfo.NOT_PLACEABLE;
         }
 
         @Override
-        public RecipeBookCategory getRecipeBookCategory() {
+        public RecipeBookCategory recipeBookCategory() {
             return null;
         }
     }

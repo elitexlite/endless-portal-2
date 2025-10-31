@@ -4,23 +4,22 @@ import com.google.common.collect.ImmutableSet;
 import dev.architectury.injectables.annotations.ExpectPlatform;
 import dev.architectury.registry.registries.RegistrySupplier;
 import net.lerariemann.infinity.item.StarOfLangItem;
-import net.minecraft.block.Block;
-import net.minecraft.block.BlockState;
-import net.minecraft.block.FluidBlock;
-import net.minecraft.component.ComponentType;
-import net.minecraft.entity.Entity;
-import net.minecraft.fluid.FlowableFluid;
-import net.minecraft.item.Item;
-import net.minecraft.item.ItemGroup;
-import net.minecraft.network.PacketByteBuf;
-import net.minecraft.network.packet.CustomPayload;
-import net.minecraft.registry.RegistryKey;
-import net.minecraft.registry.tag.TagKey;
-import net.minecraft.server.network.ServerPlayerEntity;
-import net.minecraft.server.world.ServerWorld;
-import net.minecraft.util.Identifier;
-import net.minecraft.world.poi.PointOfInterestType;
-
+import net.minecraft.core.component.DataComponentType;
+import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.tags.TagKey;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.ai.village.poi.PoiType;
+import net.minecraft.world.item.CreativeModeTab;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.LiquidBlock;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.material.FlowingFluid;
 import java.nio.file.Path;
 import java.util.function.Function;
 import java.util.function.Supplier;
@@ -36,21 +35,21 @@ public class PlatformMethods {
      * in Fabric API.
      */
     @ExpectPlatform
-    public static PacketByteBuf createPacketByteBufs() {
+    public static FriendlyByteBuf createPacketByteBufs() {
         throw new AssertionError();
     }
 
     @ExpectPlatform
-    public static <E> PointOfInterestType registerPoi(Identifier id, int i, int i1, ImmutableSet<E> es) {
+    public static <E> PoiType registerPoi(ResourceLocation id, int i, int i1, ImmutableSet<E> es) {
         throw new AssertionError();
     }
 
     @ExpectPlatform
-    public static void sendS2CPayload(ServerPlayerEntity entity, CustomPayload payload) {
+    public static void sendS2CPayload(ServerPlayer entity, CustomPacketPayload payload) {
         throw new AssertionError();
     }
     @ExpectPlatform
-    public static void sendC2SPayload(CustomPayload payload) {
+    public static void sendC2SPayload(CustomPacketPayload payload) {
         throw new AssertionError();
     }
 
@@ -59,7 +58,7 @@ public class PlatformMethods {
      * On Fabric, this invokes a server world event in Fabric API.
      */
     @ExpectPlatform
-    public static void onWorldLoad(Object mixin, ServerWorld world) {
+    public static void onWorldLoad(Object mixin, ServerLevel world) {
         throw new AssertionError();
     }
 
@@ -68,7 +67,7 @@ public class PlatformMethods {
      * On NeoForge, does nothing.
      */
     @ExpectPlatform
-    public static <T extends Item> void addAfter(RegistrySupplier<T> blockItem, RegistryKey<ItemGroup> group, Item item) {
+    public static <T extends Item> void addAfter(RegistrySupplier<T> blockItem, ResourceKey<CreativeModeTab> group, Item item) {
         throw new AssertionError();
     }
 
@@ -92,7 +91,7 @@ public class PlatformMethods {
      * Get the still variant of Iridescence fluid.
      */
     @ExpectPlatform
-    public static RegistrySupplier<? extends FlowableFluid> getIridescenceStill() {
+    public static RegistrySupplier<? extends FlowingFluid> getIridescenceStill() {
         throw new AssertionError();
     }
 
@@ -100,7 +99,7 @@ public class PlatformMethods {
      * Get the flowing variant of Iridescence fluid.
      */
     @ExpectPlatform
-    public static RegistrySupplier<? extends FlowableFluid> getIridescenceFlowing() {
+    public static RegistrySupplier<? extends FlowingFluid> getIridescenceFlowing() {
         throw new AssertionError();
     }
 
@@ -108,7 +107,7 @@ public class PlatformMethods {
      * Get the registry supplier for Iridescence fluid.
      */
     @ExpectPlatform
-    public static RegistrySupplier<FluidBlock> getIridBlockForReg() {
+    public static RegistrySupplier<LiquidBlock> getIridBlockForReg() {
         throw new AssertionError();
     }
 
@@ -155,7 +154,7 @@ public class PlatformMethods {
     }
 
     @ExpectPlatform
-    public static Item.Settings deferredIntComponent(Supplier<ComponentType<Integer>> componentTypeSupplier, int i, String id) {
+    public static Item.Properties deferredIntComponent(Supplier<DataComponentType<Integer>> componentTypeSupplier, int i, String id) {
         throw new AssertionError();
     }
 }

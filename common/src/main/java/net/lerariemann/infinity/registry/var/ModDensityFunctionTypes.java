@@ -5,11 +5,11 @@ import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import dev.architectury.registry.registries.DeferredRegister;
 import net.lerariemann.infinity.util.InfinityMethods;
-import net.minecraft.registry.RegistryKeys;
-import net.minecraft.util.dynamic.CodecHolder;
-import net.minecraft.util.math.noise.DoublePerlinNoiseSampler;
-import net.minecraft.util.math.random.CheckedRandom;
-import net.minecraft.world.gen.densityfunction.DensityFunction;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.util.KeyDispatchDataCodec;
+import net.minecraft.world.level.levelgen.DensityFunction;
+import net.minecraft.world.level.levelgen.LegacyRandomSource;
+import net.minecraft.world.level.levelgen.synth.NormalNoise;
 
 import static net.lerariemann.infinity.InfinityMod.MOD_ID;
 
@@ -18,13 +18,13 @@ public class ModDensityFunctionTypes {
         DensityFunction input();
 
         @Override
-        default double sample(DensityFunction.NoisePos pos) {
-            return this.apply(this.input().sample(pos));
+        default double compute(DensityFunction.FunctionContext pos) {
+            return this.apply(this.input().compute(pos));
         }
 
         @Override
-        default void fill(double[] densities, EachApplier applier) {
-            this.input().fill(densities, applier);
+        default void fillArray(double[] densities, ContextProvider applier) {
+            this.input().fillArray(densities, applier);
             for (int i = 0; i < densities.length; ++i) {
                 densities[i] = this.apply(densities[i]);
             }
@@ -59,12 +59,12 @@ public class ModDensityFunctionTypes {
         }
 
         @Override
-        public NonbinaryOperation apply(DensityFunction.DensityFunctionVisitor densityFunctionVisitor) {
-            return NonbinaryOperation.create(this.type, this.input.apply(densityFunctionVisitor));
+        public NonbinaryOperation mapAll(DensityFunction.Visitor densityFunctionVisitor) {
+            return NonbinaryOperation.create(this.type, this.input.mapAll(densityFunctionVisitor));
         }
 
         @Override
-        public CodecHolder<? extends DensityFunction> getCodecHolder() {
+        public KeyDispatchDataCodec<? extends DensityFunction> codec() {
             return this.type.codecHolder;
         }
 
@@ -78,7 +78,7 @@ public class ModDensityFunctionTypes {
             EXP("exp");
 
             private final String name;
-            final CodecHolder<NonbinaryOperation> codecHolder = CodecHolder.of((DensityFunction.FUNCTION_CODEC.fieldOf("argument")).xmap(input -> create(this, input), NonbinaryOperation::input));
+            final KeyDispatchDataCodec<NonbinaryOperation> codecHolder = KeyDispatchDataCodec.of((DensityFunction.HOLDER_HELPER_CODEC.fieldOf("argument")).xmap(input -> create(this, input), NonbinaryOperation::input));
 
             Type(String name) {
                 this.name = name;
@@ -86,14 +86,14 @@ public class ModDensityFunctionTypes {
         }
     }
 
-    record Coordinate(double scale, int axis) implements DensityFunction.Base {
-        public static final CodecHolder<Coordinate> CODEC_HOLDER = CodecHolder.of(RecordCodecBuilder.mapCodec(instance -> instance.group(
+    record Coordinate(double scale, int axis) implements DensityFunction.SimpleFunction {
+        public static final KeyDispatchDataCodec<Coordinate> CODEC_HOLDER = KeyDispatchDataCodec.of(RecordCodecBuilder.mapCodec(instance -> instance.group(
                 Codec.DOUBLE.fieldOf("scale").orElse(1.0).forGetter(a -> a.scale),
                 Codec.INT.fieldOf("axis").forGetter(a -> a.axis)).apply(
                 instance, Coordinate::new)));
 
         @Override
-        public double sample(NoisePos pos) {
+        public double compute(FunctionContext pos) {
             if (axis == -1 || scale == 0.0) return apply(pos);
             double d = apply(pos) * scale;
             d -= Math.floor(d);
@@ -111,11 +111,11 @@ public class ModDensityFunctionTypes {
         }
 
         @Override
-        public CodecHolder<? extends DensityFunction> getCodecHolder() {
+        public KeyDispatchDataCodec<? extends DensityFunction> codec() {
             return CODEC_HOLDER;
         }
 
-        public double apply(NoisePos pos) {
+        public double apply(FunctionContext pos) {
             return switch(axis) {
                 case 1 -> pos.blockX(); //x
                 case 2 -> pos.blockY(); //y
@@ -126,20 +126,20 @@ public class ModDensityFunctionTypes {
             };
         }
 
-        static double r(NoisePos pos) {
+        static double r(FunctionContext pos) {
             double res = Math.sqrt(pos.blockX()*pos.blockX() + pos.blockZ()*pos.blockZ());
             return Math.max(res, 0.01);
         }
     }
 
-    record Menger(double scale, int max_y) implements DensityFunction.Base {
-        public static final CodecHolder<Menger> CODEC_HOLDER = CodecHolder.of(RecordCodecBuilder.mapCodec(instance -> instance.group(
+    record Menger(double scale, int max_y) implements DensityFunction.SimpleFunction {
+        public static final KeyDispatchDataCodec<Menger> CODEC_HOLDER = KeyDispatchDataCodec.of(RecordCodecBuilder.mapCodec(instance -> instance.group(
                 Codec.DOUBLE.fieldOf("scale").orElse(1.0).forGetter(a -> a.scale),
                 Codec.INT.fieldOf("max_y").orElse(0).forGetter(a -> a.max_y)).apply(
                 instance, Menger::new)));
 
         @Override
-        public double sample(NoisePos pos) {
+        public double compute(FunctionContext pos) {
             int x = pos.blockX();
             int y = pos.blockY();
             int z = pos.blockZ();
@@ -157,7 +157,7 @@ public class ModDensityFunctionTypes {
         }
 
         @Override
-        public CodecHolder<? extends DensityFunction> getCodecHolder() {
+        public KeyDispatchDataCodec<? extends DensityFunction> codec() {
             return CODEC_HOLDER;
         }
 
@@ -173,15 +173,15 @@ public class ModDensityFunctionTypes {
         }
     }
 
-    record Skygrid(double scale, int size, int separation) implements DensityFunction.Base {
-        public static final CodecHolder<Skygrid> CODEC_HOLDER = CodecHolder.of(RecordCodecBuilder.mapCodec(instance -> instance.group(
+    record Skygrid(double scale, int size, int separation) implements DensityFunction.SimpleFunction {
+        public static final KeyDispatchDataCodec<Skygrid> CODEC_HOLDER = KeyDispatchDataCodec.of(RecordCodecBuilder.mapCodec(instance -> instance.group(
                 Codec.DOUBLE.fieldOf("scale").orElse(1.0).forGetter(a -> a.scale),
                 Codec.INT.fieldOf("size").orElse(1).forGetter(a -> a.size),
                 Codec.INT.fieldOf("separation").orElse(3).forGetter(a -> a.separation)).apply(
                 instance, Skygrid::new)));
 
         @Override
-        public double sample(NoisePos pos) {
+        public double compute(FunctionContext pos) {
             int n = separation + size;
             int x = Math.abs(pos.blockX());
             int y = Math.abs(pos.blockY());
@@ -200,12 +200,12 @@ public class ModDensityFunctionTypes {
         }
 
         @Override
-        public CodecHolder<? extends DensityFunction> getCodecHolder() {
+        public KeyDispatchDataCodec<? extends DensityFunction> codec() {
             return CODEC_HOLDER;
         }
     }
 
-    interface TileableStructure extends DensityFunction.Base {
+    interface TileableStructure extends DensityFunction.SimpleFunction {
         int size(int axis);
         boolean testBlock(int x, int y, int z);
 
@@ -215,7 +215,7 @@ public class ModDensityFunctionTypes {
         }
 
         @Override
-        default double sample(NoisePos pos) {
+        default double compute(FunctionContext pos) {
             int x = normalize(pos.blockX(),0);
             int y = normalize(pos.blockY(),1);
             int z = normalize(pos.blockZ(),2);
@@ -233,7 +233,7 @@ public class ModDensityFunctionTypes {
 
     public enum Library implements TileableStructure {
         INSTANCE;
-        static final CodecHolder<Library> CODEC_HOLDER = CodecHolder.of(MapCodec.unit(INSTANCE));
+        static final KeyDispatchDataCodec<Library> CODEC_HOLDER = KeyDispatchDataCodec.of(MapCodec.unit(INSTANCE));
 
         @Override
         public int size(int axis) {
@@ -255,27 +255,27 @@ public class ModDensityFunctionTypes {
         }
 
         @Override
-        public CodecHolder<? extends DensityFunction> getCodecHolder() {
+        public KeyDispatchDataCodec<? extends DensityFunction> codec() {
             return CODEC_HOLDER;
         }
     }
 
-    static DoublePerlinNoiseSampler sampler, sampler2;
+    static NormalNoise sampler, sampler2;
 
-    public record Classic(int sealevel) implements DensityFunction.Base {
-        public static final CodecHolder<Classic> CODEC_HOLDER = CodecHolder.of(RecordCodecBuilder.mapCodec(instance -> instance.group(
+    public record Classic(int sealevel) implements DensityFunction.SimpleFunction {
+        public static final KeyDispatchDataCodec<Classic> CODEC_HOLDER = KeyDispatchDataCodec.of(RecordCodecBuilder.mapCodec(instance -> instance.group(
                 Codec.INT.fieldOf("sealevel").orElse(64).forGetter(a -> a.sealevel)).apply(
                 instance, Classic::new)));
 
         @Override
-        public double sample(NoisePos pos) {
+        public double compute(FunctionContext pos) {
             return pos.blockY() < sample(pos.blockX(), pos.blockZ()) ? 1 : -1;
         }
 
         int sample(int x, int z) {
-            double heightLow = sampler.sample(x * 1.3, 0, z * 1.3)*6 - 6;
-            double heightHigh = sampler.sample(x * 1.3, 200, z * 1.3)*7.2 + 6;
-            if (sampler2.sample(x, 0, z) > 0.0) {
+            double heightLow = sampler.getValue(x * 1.3, 0, z * 1.3)*6 - 6;
+            double heightHigh = sampler.getValue(x * 1.3, 200, z * 1.3)*7.2 + 6;
+            if (sampler2.getValue(x, 0, z) > 0.0) {
                 heightHigh = heightLow;
             }
             double heightResult = Math.max(heightLow, heightHigh) / 2;
@@ -294,19 +294,19 @@ public class ModDensityFunctionTypes {
         @Override
         public double maxValue() { return 1; }
         @Override
-        public CodecHolder<? extends DensityFunction> getCodecHolder() { return CODEC_HOLDER; }
+        public KeyDispatchDataCodec<? extends DensityFunction> codec() { return CODEC_HOLDER; }
     }
 
 
-    public static final DeferredRegister<MapCodec<? extends DensityFunction>> DENSITY_FUNCTION_TYPES = DeferredRegister.create(MOD_ID, RegistryKeys.DENSITY_FUNCTION_TYPE);
+    public static final DeferredRegister<MapCodec<? extends DensityFunction>> DENSITY_FUNCTION_TYPES = DeferredRegister.create(MOD_ID, Registries.DENSITY_FUNCTION_TYPE);
 
-    public static <T extends DensityFunction> void register(String name, CodecHolder<T> holder) {
+    public static <T extends DensityFunction> void register(String name, KeyDispatchDataCodec<T> holder) {
         DENSITY_FUNCTION_TYPES.register(name, holder::codec);
     }
 
     public static void registerFunctions() {
-        sampler = DoublePerlinNoiseSampler.create(new CheckedRandom(0L), -5, InfinityMethods.genOctaves(8));
-        sampler2 = DoublePerlinNoiseSampler.create(new CheckedRandom(0L), -6, InfinityMethods.genOctaves(8));
+        sampler = NormalNoise.create(new LegacyRandomSource(0L), -5, InfinityMethods.genOctaves(8));
+        sampler2 = NormalNoise.create(new LegacyRandomSource(0L), -6, InfinityMethods.genOctaves(8));
         for (NonbinaryOperation.Type enum_ : NonbinaryOperation.Type.values()) {
             register(enum_.name, enum_.codecHolder);
         }

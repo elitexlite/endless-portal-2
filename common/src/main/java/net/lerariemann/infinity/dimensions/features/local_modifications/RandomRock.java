@@ -4,8 +4,8 @@ import net.lerariemann.infinity.dimensions.RandomFeaturesList;
 import net.lerariemann.infinity.dimensions.features.Placement;
 import net.lerariemann.infinity.dimensions.features.RandomisedFeature;
 import net.lerariemann.infinity.util.core.ConfigType;
-import net.minecraft.nbt.NbtCompound;
-import net.minecraft.nbt.NbtList;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
 
 public class RandomRock extends RandomisedFeature {
     public RandomRock(RandomFeaturesList parent) {
@@ -14,7 +14,7 @@ public class RandomRock extends RandomisedFeature {
         savePlacement();
     }
 
-    public NbtList placement() {
+    public ListTag placement() {
         Placement res = new Placement();
         res.addCount(1 + random.nextInt(8));
         res.addInSquare();
@@ -23,8 +23,8 @@ public class RandomRock extends RandomisedFeature {
         return res.data;
     }
 
-    public NbtCompound feature() {
-        NbtCompound config = new NbtCompound();
+    public CompoundTag feature() {
+        CompoundTag config = new CompoundTag();
         addRandomBlock(config, "state", ConfigType.FULL_BLOCKS);
         return feature(config);
     }

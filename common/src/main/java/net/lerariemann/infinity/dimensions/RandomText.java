@@ -4,7 +4,7 @@ import net.lerariemann.infinity.InfinityMod;
 import net.lerariemann.infinity.util.config.ConfigManager;
 import net.lerariemann.infinity.util.core.ConfigType;
 import net.lerariemann.infinity.util.core.NbtUtils;
-import net.minecraft.nbt.NbtCompound;
+import net.minecraft.nbt.CompoundTag;
 import org.apache.commons.io.FileUtils;
 
 import java.io.File;
@@ -37,10 +37,10 @@ public class RandomText extends RandomStructure {
         RandomDimension daddy = parent.parent;
         type = "infinity:text";
         name = "text_" + id;
-        data = new NbtCompound();
+        data = new CompoundTag();
         data.putString("type", "infinity:text");
         data.putString("step", "surface_structures");
-        data.put("spawn_overrides", new NbtCompound());
+        data.put("spawn_overrides", new CompoundTag());
         data.putString("biomes", parent.fullname);
         data.put("block", daddy.PROVIDER.randomBlockProvider(random, ConfigType.FULL_BLOCKS_WG));
         data.put("y", NbtUtils.randomHeightProvider(random,

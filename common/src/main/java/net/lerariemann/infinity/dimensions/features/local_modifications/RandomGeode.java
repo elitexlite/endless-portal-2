@@ -5,8 +5,8 @@ import net.lerariemann.infinity.dimensions.features.Placement;
 import net.lerariemann.infinity.dimensions.features.RandomisedFeature;
 import net.lerariemann.infinity.util.core.ConfigType;
 import net.lerariemann.infinity.util.core.NbtUtils;
-import net.minecraft.nbt.NbtCompound;
-import net.minecraft.nbt.NbtList;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
 
 import static java.lang.Math.max;
 import static net.lerariemann.infinity.dimensions.features.Placement.uniformHeightRange;
@@ -17,7 +17,7 @@ public class RandomGeode extends RandomisedFeature {
         savePlacement();
     }
 
-    public NbtList placement() {
+    public ListTag placement() {
         Placement res = new Placement();
         int sea = max(daddy.sea_level, daddy.min_y + daddy.height / 8);
         int halfsea = (sea + daddy.min_y) / 2;
@@ -30,29 +30,29 @@ public class RandomGeode extends RandomisedFeature {
         return res.data;
     }
 
-    public NbtCompound feature() {
-        NbtCompound config = new NbtCompound();
-        NbtCompound blocks = new NbtCompound();
+    public CompoundTag feature() {
+        CompoundTag config = new CompoundTag();
+        CompoundTag blocks = new CompoundTag();
         blocks.put("filling_provider", parent.roll("flood_geodes") ? PROVIDER.randomBlockProvider(random, ConfigType.FLUIDS) :
                 NbtUtils.blockToSimpleStateProvider(NbtUtils.nameToElement("minecraft:air")));
         blocks.put("inner_layer_provider", PROVIDER.randomBlockProvider(random, ConfigType.FULL_BLOCKS_WG));
         blocks.put("alternate_inner_layer_provider", PROVIDER.randomBlockProvider(random, ConfigType.FULL_BLOCKS_WG));
         blocks.put("middle_layer_provider", PROVIDER.randomBlockProvider(random, ConfigType.FULL_BLOCKS_WG));
         blocks.put("outer_layer_provider", PROVIDER.randomBlockProvider(random, ConfigType.FULL_BLOCKS_WG));
-        NbtList inner_placements = new NbtList();
+        ListTag inner_placements = new ListTag();
         inner_placements.add(PROVIDER.randomElement(random, ConfigType.ALL_BLOCKS));
         blocks.put("inner_placements", inner_placements);
         blocks.putString("cannot_replace", "#" + PROVIDER.randomName(random, ConfigType.TAGS));
         blocks.putString("invalid_blocks", "#" + PROVIDER.randomName(random, ConfigType.TAGS));
         config.put("blocks", blocks);
-        NbtCompound layers = new NbtCompound();
+        CompoundTag layers = new CompoundTag();
         double r = 1.0;
         for (String str: new String[]{"filling", "inner_layer", "middle_layer", "outer_layer"}) {
             r += random.nextExponential();
             layers.putDouble(str, r);
         }
         config.put("layers", layers);
-        NbtCompound crack = new NbtCompound();
+        CompoundTag crack = new CompoundTag();
         crack.putDouble("generate_crack_chance", random.nextDouble());
         crack.putDouble("base_crack_size", random.nextDouble()*5);
         crack.putInt("crack_point_offset", random.nextInt(11));

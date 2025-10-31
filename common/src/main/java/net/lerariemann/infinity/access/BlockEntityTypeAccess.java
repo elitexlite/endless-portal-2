@@ -1,12 +1,11 @@
 package net.lerariemann.infinity.access;
 
-import net.minecraft.block.Block;
-import net.minecraft.block.entity.BlockEntity;
-import net.minecraft.block.entity.BlockEntityType;
-
 import java.util.Set;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.entity.BlockEntityType;
 
 public interface BlockEntityTypeAccess<T extends BlockEntity> {
-    BlockEntityType.BlockEntityFactory<? extends T> infinity$getFactory();
+    BlockEntityType.BlockEntitySupplier<? extends T> infinity$getFactory();
     Set<Block> infinity$getBlocks();
 }

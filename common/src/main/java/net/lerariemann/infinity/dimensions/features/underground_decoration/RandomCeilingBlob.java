@@ -4,8 +4,8 @@ import net.lerariemann.infinity.dimensions.RandomFeaturesList;
 import net.lerariemann.infinity.dimensions.features.Placement;
 import net.lerariemann.infinity.dimensions.features.RandomisedFeature;
 import net.lerariemann.infinity.util.core.ConfigType;
-import net.minecraft.nbt.NbtCompound;
-import net.minecraft.nbt.NbtList;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
 
 import static net.lerariemann.infinity.dimensions.features.Placement.fullHeightRange;
 
@@ -16,7 +16,7 @@ public class RandomCeilingBlob extends RandomisedFeature {
         savePlacement();
     }
 
-    public NbtList placement() {
+    public ListTag placement() {
         Placement res = new Placement();
         res.addCount(random.nextInt(1, daddy.height/8));
         res.addInSquare();
@@ -25,9 +25,9 @@ public class RandomCeilingBlob extends RandomisedFeature {
         return res.data;
     }
 
-    public NbtCompound feature() {
-        NbtCompound config = new NbtCompound();
-        NbtList targets = new NbtList();
+    public CompoundTag feature() {
+        CompoundTag config = new CompoundTag();
+        ListTag targets = new ListTag();
         targets.add(daddy.default_block);
         targets.addAll(daddy.additional_blocks);
         config.put("targets", targets);

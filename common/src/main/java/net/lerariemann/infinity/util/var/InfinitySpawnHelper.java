@@ -2,36 +2,36 @@ package net.lerariemann.infinity.util.var;
 
 import net.lerariemann.infinity.InfinityMod;
 import net.lerariemann.infinity.util.InfinityMethods;
-import net.minecraft.entity.Entity;
-import net.minecraft.entity.EntityType;
-import net.minecraft.entity.SpawnGroup;
-import net.minecraft.entity.SpawnReason;
-import net.minecraft.entity.mob.HostileEntity;
-import net.minecraft.entity.mob.WaterCreatureEntity;
-import net.minecraft.registry.Registries;
-import net.minecraft.registry.tag.FluidTags;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.random.Random;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.tags.FluidTags;
+import net.minecraft.util.RandomSource;
 import net.minecraft.world.Difficulty;
-import net.minecraft.world.ServerWorldAccess;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntitySpawnReason;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.MobCategory;
+import net.minecraft.world.entity.animal.WaterAnimal;
+import net.minecraft.world.entity.monster.Monster;
+import net.minecraft.world.level.ServerLevelAccessor;
 
 public interface InfinitySpawnHelper {
-    static <T extends Entity> boolean canSpawn(EntityType<T> type, ServerWorldAccess world, SpawnReason spawnReason, BlockPos pos, Random random) {
+    static <T extends Entity> boolean canSpawn(EntityType<T> type, ServerLevelAccessor world, EntitySpawnReason spawnReason, BlockPos pos, RandomSource random) {
         boolean bl;
-        SpawnGroup sg = type.getSpawnGroup();
-        if (isSpawnGroupWater(sg) || (WaterCreatureEntity.class.isAssignableFrom(type.getBaseClass())))
-            bl = world.getFluidState(pos).isIn(FluidTags.WATER);
-        else bl = (world.getBlockState(pos.down()).allowsSpawning(world, pos.down(), type));
+        MobCategory sg = type.getCategory();
+        if (isSpawnGroupWater(sg) || (WaterAnimal.class.isAssignableFrom(type.getBaseClass())))
+            bl = world.getFluidState(pos).is(FluidTags.WATER);
+        else bl = (world.getBlockState(pos.below()).isValidSpawn(world, pos.below(), type));
 
-        bl = bl || SpawnReason.isAnySpawner(spawnReason);
+        bl = bl || EntitySpawnReason.isSpawner(spawnReason);
 
-        if (sg.equals(SpawnGroup.MONSTER))
-            bl = bl && (HostileEntity.isSpawnDark(world, pos, random) && world.getDifficulty() != Difficulty.PEACEFUL);
-        if (Registries.ENTITY_TYPE.getId(type).getNamespace().equals(InfinityMod.MOD_ID)) bl = bl && InfinityMethods.chaosMobsEnabled();
+        if (sg.equals(MobCategory.MONSTER))
+            bl = bl && (Monster.isDarkEnoughToSpawn(world, pos, random) && world.getDifficulty() != Difficulty.PEACEFUL);
+        if (BuiltInRegistries.ENTITY_TYPE.getKey(type).getNamespace().equals(InfinityMod.MOD_ID)) bl = bl && InfinityMethods.chaosMobsEnabled();
         return bl;
     }
 
-    static boolean isSpawnGroupWater(SpawnGroup sg) {
+    static boolean isSpawnGroupWater(MobCategory sg) {
         return switch (sg) {
             case WATER_CREATURE, WATER_AMBIENT, UNDERGROUND_WATER_CREATURE, AXOLOTLS -> true;
             default -> false;

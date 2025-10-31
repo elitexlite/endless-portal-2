@@ -1,10 +1,10 @@
 package net.lerariemann.infinity.features;
 
 import com.mojang.serialization.Codec;
-import net.minecraft.block.BlockState;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.random.Random;
-import net.minecraft.world.WorldAccess;
+import net.minecraft.core.BlockPos;
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.level.LevelAccessor;
+import net.minecraft.world.level.block.state.BlockState;
 
 public class RandomRoundMushroomFeature extends RandomMushroomFeature {
     public RandomRoundMushroomFeature(Codec<RandomMushroomFeature.Config> codec) {
@@ -12,7 +12,7 @@ public class RandomRoundMushroomFeature extends RandomMushroomFeature {
     }
 
     @Override
-    protected void generateCap(WorldAccess world, Random random, BlockPos start, int y, BlockPos.Mutable mutable, RandomMushroomFeature.Config config) {
+    protected void generateCap(LevelAccessor world, RandomSource random, BlockPos start, int y, BlockPos.MutableBlockPos mutable, RandomMushroomFeature.Config config) {
         for (int i = y - 3; i <= y; ++i) {
             int j = i < y ? config.foliageRadius() : config.foliageRadius() - 1;
             for (int l = -j; l <= j; ++l) {
@@ -24,10 +24,10 @@ public class RandomRoundMushroomFeature extends RandomMushroomFeature {
                     boolean bl5 = bl || bl2;
                     boolean bl6 = bl3 || bl4;
                     if (i < y && bl5 == bl6) continue;
-                    mutable.set(start, l, i, m);
-                    if (world.getBlockState(mutable).isOpaqueFullCube()) continue;
-                    BlockState blockState = config.capProvider().get(random, start);
-                    this.setBlockState(world, mutable, blockState);
+                    mutable.setWithOffset(start, l, i, m);
+                    if (world.getBlockState(mutable).isSolidRender()) continue;
+                    BlockState blockState = config.capProvider().getState(random, start);
+                    this.setBlock(world, mutable, blockState);
                 }
             }
         }

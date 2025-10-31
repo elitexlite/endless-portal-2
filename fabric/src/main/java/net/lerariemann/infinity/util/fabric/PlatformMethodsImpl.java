@@ -19,20 +19,24 @@ import net.lerariemann.infinity.fluids.fabric.ModFluidsFabric;
 import net.lerariemann.infinity.iridescence.IridescenceLiquidBlock;
 import net.lerariemann.infinity.util.InfinityMethods;
 import net.minecraft.block.*;
-import net.minecraft.component.ComponentType;
-import net.minecraft.entity.Entity;
-import net.minecraft.fluid.FlowableFluid;
-import net.minecraft.item.Item;
-import net.minecraft.item.ItemGroup;
-import net.minecraft.network.PacketByteBuf;
-import net.minecraft.network.packet.CustomPayload;
-import net.minecraft.registry.RegistryKey;
-import net.minecraft.registry.RegistryKeys;
-import net.minecraft.registry.tag.TagKey;
+import net.minecraft.core.component.DataComponentType;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.MinecraftServer;
-import net.minecraft.server.network.ServerPlayerEntity;
-import net.minecraft.server.world.ServerWorld;
-
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.tags.TagKey;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.item.CreativeModeTab;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.LiquidBlock;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.material.FlowingFluid;
+import net.minecraft.world.level.material.MapColor;
 import java.nio.file.Path;
 import java.util.function.Function;
 import java.util.function.Supplier;
@@ -42,46 +46,46 @@ import java.util.function.Supplier;
  */
 @SuppressWarnings("unused")
 public class PlatformMethodsImpl {
-    public static PacketByteBuf createPacketByteBufs() {
+    public static FriendlyByteBuf createPacketByteBufs() {
         return PacketByteBufs.create();
     }
 
-    public static void sendS2CPayload(ServerPlayerEntity entity, CustomPayload payload) {
+    public static void sendS2CPayload(ServerPlayer entity, CustomPacketPayload payload) {
         ServerPlayNetworking.send(entity, payload);
     }
-    public static void sendC2SPayload(CustomPayload payload) {
+    public static void sendC2SPayload(CustomPacketPayload payload) {
         ClientPlayNetworking.send(payload);
     }
 
-    public static void onWorldLoad(Object mixin, ServerWorld world) {
+    public static void onWorldLoad(Object mixin, ServerLevel world) {
         ServerWorldEvents.LOAD.invoker().onWorldLoad((MinecraftServer) mixin, world);
     }
 
-    public static <T extends Item> void addAfter(RegistrySupplier<T> supplier, RegistryKey<ItemGroup> group, Item item) {
+    public static <T extends Item> void addAfter(RegistrySupplier<T> supplier, ResourceKey<CreativeModeTab> group, Item item) {
         ItemGroupEvents.modifyEntriesEvent(group).register(content -> content.addAfter(item, supplier.get()));
     }
 
     public static boolean isInBlack(BlockState state) {
-        return state.isIn(ConventionalBlockTags.BLACK_DYED);
+        return state.is(ConventionalBlockTags.BLACK_DYED);
     }
 
     public static boolean isInWhite(BlockState state) {
-        return state.isIn(ConventionalBlockTags.WHITE_DYED);
+        return state.is(ConventionalBlockTags.WHITE_DYED);
     }
 
 
-    public static RegistrySupplier<? extends FlowableFluid> getIridescenceStill() {
+    public static RegistrySupplier<? extends FlowingFluid> getIridescenceStill() {
         return ModFluidsFabric.IRIDESCENCE_STILL;
     }
 
-    public static RegistrySupplier<? extends FlowableFluid> getIridescenceFlowing() {
+    public static RegistrySupplier<? extends FlowingFluid> getIridescenceFlowing() {
         return ModFluidsFabric.IRIDESCENCE_FLOWING;
     }
 
-    public static RegistrySupplier<FluidBlock> getIridBlockForReg() {
+    public static RegistrySupplier<LiquidBlock> getIridBlockForReg() {
         return ModBlocks.BLOCKS.register("iridescence", () ->
                 new IridescenceLiquidBlock(PlatformMethods.getIridescenceStill(),
-                        ModBlocks.copy("iridescence", Blocks.WATER).mapColor(MapColor.MAGENTA)));
+                        ModBlocks.copy("iridescence", Blocks.WATER).mapColor(MapColor.COLOR_MAGENTA)));
     }
 
     public static Path getRootConfigPath() {
@@ -91,10 +95,10 @@ public class PlatformMethodsImpl {
     }
 
     public static TagKey<Item> createItemTag(String id) {
-        return TagKey.of(RegistryKeys.ITEM, InfinityMethods.getId(id));
+        return TagKey.create(Registries.ITEM, InfinityMethods.getId(id));
     }
     public static TagKey<Block> createBlockTag(String id) {
-        return TagKey.of(RegistryKeys.BLOCK, InfinityMethods.getId(id));
+        return TagKey.create(Registries.BLOCK, InfinityMethods.getId(id));
     }
 
     public static void registerFlammableBlock(RegistrySupplier<Block> block, int burn, int spread) {
@@ -108,7 +112,7 @@ public class PlatformMethodsImpl {
         return -1;
     }
 
-    public static Item.Settings deferredIntComponent(Supplier<ComponentType<Integer>> componentTypeSupplier, int i, String key) {
+    public static Item.Properties deferredIntComponent(Supplier<DataComponentType<Integer>> componentTypeSupplier, int i, String key) {
         return ModItems.settings(key).component(componentTypeSupplier.get(), i);
     }
 }

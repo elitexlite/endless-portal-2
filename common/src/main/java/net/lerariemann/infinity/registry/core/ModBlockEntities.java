@@ -8,18 +8,18 @@ import net.fabricmc.fabric.api.object.builder.v1.block.entity.FabricBlockEntityT
 import net.lerariemann.infinity.InfinityMod;
 //import net.lerariemann.infinity.block.custom.RailHelper;
 import net.lerariemann.infinity.block.entity.*;
-import net.minecraft.block.entity.BlockEntityType;
-import net.minecraft.datafixer.TypeReferences;
-import net.minecraft.registry.RegistryKeys;
-import net.minecraft.util.Util;
+import net.minecraft.Util;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.util.datafix.fixes.References;
+import net.minecraft.world.level.block.entity.BlockEntityType;
 
 public class ModBlockEntities {
     public static Type<?> type(String id) {
         if (!Platform.isFabric())
-            return Util.getChoiceType(TypeReferences.BLOCK_ENTITY, "infinity:"+ id);
+            return Util.fetchChoiceType(References.BLOCK_ENTITY, "infinity:"+ id);
         else return null;
     }
-    public static final DeferredRegister<BlockEntityType<?>> BLOCK_ENTITY_TYPES = DeferredRegister.create(InfinityMod.MOD_ID, RegistryKeys.BLOCK_ENTITY_TYPE);
+    public static final DeferredRegister<BlockEntityType<?>> BLOCK_ENTITY_TYPES = DeferredRegister.create(InfinityMod.MOD_ID, Registries.BLOCK_ENTITY_TYPE);
 
     // TODO find an arch way to do this, they seem to have abandoned us again
     public static final RegistrySupplier<BlockEntityType<InfinityPortalBlockEntity>> NEITHER_PORTAL =

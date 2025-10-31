@@ -5,27 +5,26 @@ import net.lerariemann.infinity.util.InfinityMethods;
 import net.lerariemann.infinity.registry.core.ModBlockEntities;
 import net.lerariemann.infinity.util.core.NbtUtils;
 import net.lerariemann.infinity.util.teleport.InfinityPortal;
-import net.minecraft.block.BlockState;
-import net.minecraft.nbt.NbtCompound;
-import net.minecraft.nbt.NbtElement;
-import net.minecraft.network.packet.s2c.play.BlockEntityUpdateS2CPacket;
-import net.minecraft.registry.RegistryKey;
-import net.minecraft.registry.RegistryKeys;
-import net.minecraft.registry.RegistryWrapper;
-import net.minecraft.screen.PropertyDelegate;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.HolderLookup;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
-import net.minecraft.server.world.ServerWorld;
-import net.minecraft.storage.ReadView;
-import net.minecraft.storage.WriteView;
-import net.minecraft.util.Identifier;
-import net.minecraft.util.math.BlockPos;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.inventory.ContainerData;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.Random;
 
 public class InfinityPortalBlockEntity extends TintableBlockEntity {
-    private final PropertyDelegate propertyDelegate;
-    private Identifier dimension;
+    private final ContainerData propertyDelegate;
+    private ResourceLocation dimension;
     private int portalColor;
     private boolean isOpen;
     @Nullable
@@ -33,7 +32,7 @@ public class InfinityPortalBlockEntity extends TintableBlockEntity {
 
     public InfinityPortalBlockEntity(BlockPos pos, BlockState state) {
         super(ModBlockEntities.NEITHER_PORTAL.get(), pos, state);
-        this.propertyDelegate = new PropertyDelegate() {
+        this.propertyDelegate = new ContainerData() {
             public int get(int index) {
                 if (index == 0) {
                     return InfinityPortalBlockEntity.this.portalColor;
@@ -47,17 +46,17 @@ public class InfinityPortalBlockEntity extends TintableBlockEntity {
                 }
 
             }
-            public int size() {
+            public int getCount() {
                 return 1;
             }
         };
     }
 
-    public InfinityPortalBlockEntity(BlockPos pos, BlockState state, Identifier id) {
+    public InfinityPortalBlockEntity(BlockPos pos, BlockState state, ResourceLocation id) {
         this(pos, state, (int)InfinityMethods.getNumericFromId(id), id);
     }
 
-    public InfinityPortalBlockEntity(BlockPos pos, BlockState state, int i, Identifier id) {
+    public InfinityPortalBlockEntity(BlockPos pos, BlockState state, int i, ResourceLocation id) {
         this(pos, state);
         this.dimension = id;
         this.portalColor = i & 0xFFFFFF;
@@ -65,7 +64,7 @@ public class InfinityPortalBlockEntity extends TintableBlockEntity {
         this.otherSidePos = null;
     }
 
-    public Identifier getDimension() {
+    public ResourceLocation getDimension() {
         return this.dimension;
     }
     public int getPortalColor() {
@@ -81,14 +80,14 @@ public class InfinityPortalBlockEntity extends TintableBlockEntity {
         setColor((int)c);
         setDimension(InfinityMethods.getDimId(c));
     }
-    public void setDimension(Identifier i) {
+    public void setDimension(ResourceLocation i) {
         this.dimension = i;
     }
     public void setColor(int c) {
         this.portalColor = c & 0xFFFFFF;
-        if (world != null) {
-            BlockState bs = world.getBlockState(pos);
-            world.updateListeners(pos, bs, bs, 0);
+        if (level != null) {
+            BlockState bs = level.getBlockState(worldPosition);
+            level.sendBlockUpdated(worldPosition, bs, bs, 0);
         }
     }
     public void setOpen(boolean i) {
@@ -96,44 +95,44 @@ public class InfinityPortalBlockEntity extends TintableBlockEntity {
     }
     public void setBlockPos(BlockPos pos) {
         this.otherSidePos = pos;
-        markDirty();
+        setChanged();
     }
 
-    public void setData(MinecraftServer server, Identifier i) {
+    public void setData(MinecraftServer server, ResourceLocation i) {
         if (server == null) {
             setData(i);
             return;
         }
         setDimension(i);
-        setColor(PortalColorApplier.of(i, server).apply(getPos()));
-        setOpen(server.getWorldRegistryKeys().contains(RegistryKey.of(RegistryKeys.WORLD, i)));
+        setColor(PortalColorApplier.of(i, server).apply(getBlockPos()));
+        setOpen(server.levelKeys().contains(ResourceKey.create(Registries.DIMENSION, i)));
     }
-    public void setData(Identifier i) {
+    public void setData(ResourceLocation i) {
         setDimension(i);
         setColor((int)InfinityMethods.getNumericFromId(i));
         setOpen(false);
     }
 
-    public ServerWorld getDimensionAsWorld() {
-        if (getWorld() instanceof ServerWorld serverWorld)
-            return serverWorld.getServer().getWorld(RegistryKey.of(RegistryKeys.WORLD, getDimension()));
+    public ServerLevel getDimensionAsWorld() {
+        if (getLevel() instanceof ServerLevel serverWorld)
+            return serverWorld.getServer().getLevel(ResourceKey.create(Registries.DIMENSION, getDimension()));
         return null;
     }
     public boolean isConnected() {
         if (!isOpen()) return false;
-        if (getWorld() instanceof ServerWorld worldFrom && !InfinityMethods.isTimebombed(worldFrom)) {
+        if (getLevel() instanceof ServerLevel worldFrom && !InfinityMethods.isTimebombed(worldFrom)) {
             return InfinityPortal.isValidDestination(worldFrom, getDimensionAsWorld(), getOtherSidePos());
         }
         return false;
     }
     public boolean isConnectedBothSides() {
         if (!isOpen()) return false;
-        if (getWorld() instanceof ServerWorld worldFrom && !InfinityMethods.isTimebombed(worldFrom)) {
-            ServerWorld worldTo = getDimensionAsWorld();
+        if (getLevel() instanceof ServerLevel worldFrom && !InfinityMethods.isTimebombed(worldFrom)) {
+            ServerLevel worldTo = getDimensionAsWorld();
             BlockPos posTo = getOtherSidePos();
             if (posTo == null || !InfinityMethods.dimExists(worldTo)) return false;
             return (worldTo.getBlockEntity(posTo) instanceof InfinityPortalBlockEntity ipbe
-                    && ipbe.getDimension().toString().equals(worldFrom.getRegistryKey().getValue().toString())
+                    && ipbe.getDimension().toString().equals(worldFrom.dimension().location().toString())
                     && ipbe.isConnected());
         }
         return false;
@@ -141,19 +140,19 @@ public class InfinityPortalBlockEntity extends TintableBlockEntity {
 
 
     @Override
-    protected void writeData(WriteView tag) {
-        super.writeData(tag);
+    protected void saveAdditional(ValueOutput tag) {
+        super.saveAdditional(tag);
         tag.putInt("Color", this.portalColor);
         tag.putString("Dimension", this.dimension.toString());
         tag.putBoolean("Open", this.isOpen);
         if (otherSidePos != null) {
-            tag.put("other_side", BlockPos.CODEC, otherSidePos);
+            tag.store("other_side", BlockPos.CODEC, otherSidePos);
         }
     }
 
     @Override
-    protected void readData(ReadView view) {
-        super.readData(view);
+    protected void loadAdditional(ValueInput view) {
+        super.loadAdditional(view);
 //        if (view.get("Dimension").getType() == NbtElement.INT_TYPE) { //conversion from legacy formats
 //            this.portalColor = NbtUtils.getInt(tag, "Dimension") & 0xFFFFFF;
 //            if (tag.contains("DimensionName")) {
@@ -163,11 +162,11 @@ public class InfinityPortalBlockEntity extends TintableBlockEntity {
 //        }
 //        else
         if (view.contains("Dimension")) { //new better format
-            this.dimension = Identifier.of(NbtUtils.getString(view, "Dimension"));
-            if (world != null && world.getServer() != null)
-                this.portalColor = NbtUtils.getInt(view, "Color", PortalColorApplier.of(dimension, world.getServer()).apply(pos) & 0xFFFFFF);
+            this.dimension = ResourceLocation.parse(NbtUtils.getString(view, "Dimension"));
+            if (level != null && level.getServer() != null)
+                this.portalColor = NbtUtils.getInt(view, "Color", PortalColorApplier.of(dimension, level.getServer()).apply(worldPosition) & 0xFFFFFF);
             else
-                this.portalColor = NbtUtils.getInt(view, "Color", PortalColorApplier.of(dimension, new NbtCompound()).apply(pos) & 0xFFFFFF);
+                this.portalColor = NbtUtils.getInt(view, "Color", PortalColorApplier.of(dimension, new CompoundTag()).apply(worldPosition) & 0xFFFFFF);
         }
         else {
             setDimension(InfinityMethods.getRandomSeed(new Random())); //random by default
@@ -180,13 +179,13 @@ public class InfinityPortalBlockEntity extends TintableBlockEntity {
 
     @Nullable
     @Override
-    public BlockEntityUpdateS2CPacket toUpdatePacket() {
-        return BlockEntityUpdateS2CPacket.create(this);
+    public ClientboundBlockEntityDataPacket getUpdatePacket() {
+        return ClientboundBlockEntityDataPacket.create(this);
     }
 
     @Override
-    public NbtCompound toInitialChunkDataNbt(RegistryWrapper.WrapperLookup registryLookup) {
-        return createNbt(registryLookup);
+    public CompoundTag getUpdateTag(HolderLookup.Provider registryLookup) {
+        return saveWithoutMetadata(registryLookup);
     }
 
 //    @Override

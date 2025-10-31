@@ -16,66 +16,76 @@ import net.lerariemann.infinity.registry.core.ModEntities;
 import net.lerariemann.infinity.entity.custom.ChaosPawn;
 import net.lerariemann.infinity.registry.core.ModItems;
 import net.minecraft.block.*;
-import net.minecraft.block.entity.BlockEntity;
-import net.minecraft.entity.Entity;
-import net.minecraft.entity.EntityCollisionHandler;
-import net.minecraft.entity.ItemEntity;
-import net.minecraft.entity.SpawnReason;
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.item.Item;
-import net.minecraft.item.ItemStack;
-import net.minecraft.particle.DustParticleEffect;
-import net.minecraft.particle.ParticleEffect;
-import net.minecraft.particle.ParticleTypes;
-import net.minecraft.registry.RegistryKey;
-import net.minecraft.registry.RegistryKeys;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.particles.DustParticleOptions;
+import net.minecraft.core.particles.ParticleOptions;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
-import net.minecraft.server.network.ServerPlayerEntity;
-import net.minecraft.server.world.ServerWorld;
-import net.minecraft.sound.SoundCategory;
-import net.minecraft.sound.SoundEvents;
-import net.minecraft.state.StateManager;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.*;
-import net.minecraft.util.hit.BlockHitResult;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.*;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntitySpawnReason;
+import net.minecraft.world.entity.InsideBlockEffectApplier;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.GameRules;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.LevelReader;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.EntityBlock;
+import net.minecraft.world.level.block.NetherPortalBlock;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.StateDefinition;
+import net.minecraft.world.level.portal.TeleportTransition;
+import net.minecraft.world.level.storage.LevelResource;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 import org.joml.Vector3f;
 
 import java.util.*;
 import java.util.concurrent.atomic.AtomicBoolean;
 
-public class InfinityPortalBlock extends NetherPortalBlock implements BlockEntityProvider, Boopable {
-    public InfinityPortalBlock(Settings settings) {
+public class InfinityPortalBlock extends NetherPortalBlock implements EntityBlock, Boopable {
+    public InfinityPortalBlock(Properties settings) {
         super(settings);
-        this.setDefaultState(getDefaultState().with(BOOP, false));
+        this.registerDefaultState(defaultBlockState().setValue(BOOP, false));
     }
 
     @Override
-    protected void appendProperties(StateManager.Builder<Block, BlockState> builder) {
-        super.appendProperties(builder);
+    protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
+        super.createBlockStateDefinition(builder);
         appendBoop(builder);
     }
 
     @Nullable
-    public BlockEntity createBlockEntity(BlockPos pos, BlockState state) {
-        return new InfinityPortalBlockEntity(pos, state, World.OVERWORLD.getValue());
+    public BlockEntity newBlockEntity(BlockPos pos, BlockState state) {
+        return new InfinityPortalBlockEntity(pos, state, Level.OVERWORLD.location());
     }
 
     /**
      * This is being called when the portal is right-clicked.
      */
     @Override
-    public ActionResult onUse(BlockState state, World w, BlockPos pos,
-                              PlayerEntity player, BlockHitResult hit) {
-        if (w instanceof ServerWorld world) {
+    public InteractionResult useWithoutItem(BlockState state, Level w, BlockPos pos,
+                              Player player, BlockHitResult hit) {
+        if (w instanceof ServerLevel world) {
             MinecraftServer s = world.getServer();
             BlockEntity blockEntity = world.getBlockEntity(pos);
             if (blockEntity instanceof InfinityPortalBlockEntity npbe) {
                 /* If the portal is open already, nothing should happen. */
                 if (npbe.isOpen() && world_exists(s, npbe.getDimension()))
-                    return ActionResult.PASS;
+                    return InteractionResult.PASS;
 
                 /* If the portal key is blank, open the portal on any right-click. */
                 RandomProvider prov = InfinityMod.provider;
@@ -86,39 +96,39 @@ public class InfinityPortalBlock extends NetherPortalBlock implements BlockEntit
 
                 /* Otherwise check if we're using the correct key. If so, open. */
                 else {
-                    ItemStack usedKey = player.getStackInHand(Hand.MAIN_HAND);
-                    if (usedKey.isOf(key.get())) {
-                        if (!player.getAbilities().creativeMode && RandomProvider.rule("consumePortalKey")) {
-                            usedKey.decrement(1); // Consume the key if needed
+                    ItemStack usedKey = player.getItemInHand(InteractionHand.MAIN_HAND);
+                    if (usedKey.is(key.get())) {
+                        if (!player.getAbilities().instabuild && RandomProvider.rule("consumePortalKey")) {
+                            usedKey.shrink(1); // Consume the key if needed
                         }
                         PortalCreator.openWithStatIncrease(player, s, world, pos);
                     }
                 }
             }
         }
-        return ActionResult.PASS;
+        return InteractionResult.PASS;
     }
 
     @Override
-    protected ItemStack getPickStack(WorldView world, BlockPos pos, BlockState state, boolean includeData) {
+    protected ItemStack getCloneItemStack(LevelReader world, BlockPos pos, BlockState state, boolean includeData) {
         if (world.getBlockEntity(pos) instanceof InfinityPortalBlockEntity ipbe)
             return ModItems.TRANSFINITE_KEY.get().withPortalData(ipbe);
         return ItemStack.EMPTY;
     }
 
-    static boolean world_exists(MinecraftServer s, Identifier l) {
+    static boolean world_exists(MinecraftServer s, ResourceLocation l) {
         return (!l.getNamespace().equals(InfinityMod.MOD_ID)) ||
-                s.getSavePath(WorldSavePath.DATAPACKS).resolve(l.getPath()).toFile().exists() ||
-                s.getWorldRegistryKeys().contains(RegistryKey.of(RegistryKeys.WORLD, l));
+                s.getWorldPath(LevelResource.DATAPACK_DIR).resolve(l.getPath()).toFile().exists() ||
+                s.levelKeys().contains(ResourceKey.create(Registries.DIMENSION, l));
     }
 
     /**
      * Spawns colourful particles.
      */
     @Environment(EnvType.CLIENT) @Override
-    public void randomDisplayTick(BlockState state, World world, BlockPos pos, net.minecraft.util.math.random.Random random) {
+    public void animateTick(BlockState state, Level world, BlockPos pos, net.minecraft.util.RandomSource random) {
         if (random.nextInt(100) == 0) {
-            world.playSound(null, (double)pos.getX() + 0.5, (double)pos.getY() + 0.5, (double)pos.getZ() + 0.5, SoundEvents.BLOCK_BEACON_AMBIENT, SoundCategory.BLOCKS, 1.0F, random.nextFloat() * 0.4F + 0.8F);
+            world.playSound(null, (double)pos.getX() + 0.5, (double)pos.getY() + 0.5, (double)pos.getZ() + 0.5, SoundEvents.BEACON_AMBIENT, SoundSource.BLOCKS, 1.0F, random.nextFloat() * 0.4F + 0.8F);
         }
 
         for(int i = 0; i < 4; ++i) {
@@ -129,7 +139,7 @@ public class InfinityPortalBlock extends NetherPortalBlock implements BlockEntit
             double h = ((double)random.nextFloat() - 0.5) * 0.5;
             double j = ((double)random.nextFloat() - 0.5) * 0.5;
             int k = random.nextInt(2) * 2 - 1;
-            if (!world.getBlockState(pos.west()).isOf(this) && !world.getBlockState(pos.east()).isOf(this)) {
+            if (!world.getBlockState(pos.west()).is(this) && !world.getBlockState(pos.east()).is(this)) {
                 d = (double)pos.getX() + 0.5 + 0.25 * (double)k;
                 g = random.nextFloat() * 2.0F * (float)k;
             } else {
@@ -137,16 +147,16 @@ public class InfinityPortalBlock extends NetherPortalBlock implements BlockEntit
                 j = random.nextFloat() * 2.0F * (float)k;
             }
 
-            ParticleEffect eff = ParticleTypes.PORTAL;
+            ParticleOptions eff = ParticleTypes.PORTAL;
             BlockEntity blockEntity = world.getBlockEntity(pos);
             if (blockEntity instanceof InfinityPortalBlockEntity npbe) {
                 int colorInt = npbe.getPortalColor();
-                Vec3d vec3d = Vec3d.unpackRgb(colorInt);
+                Vec3 vec3d = Vec3.fromRGB24(colorInt);
                 double color = 1.0D + (colorInt >> 16 & 0xFF) / 255.0D;
-                eff = new DustParticleEffect(colorInt, 1.0f);
+                eff = new DustParticleOptions(colorInt, 1.0f);
             }
 
-            world.addParticleClient(eff, d, e, f, g, h, j);
+            world.addParticle(eff, d, e, f, g, h, j);
         }
     }
 
@@ -154,31 +164,31 @@ public class InfinityPortalBlock extends NetherPortalBlock implements BlockEntit
      * Adds logic for portal-based recipes.
      */
     @Override
-    public void onEntityCollision(BlockState state, World w, BlockPos pos, Entity entity, EntityCollisionHandler handler) {
+    public void entityInside(BlockState state, Level w, BlockPos pos, Entity entity, InsideBlockEffectApplier handler) {
         AtomicBoolean bl = new AtomicBoolean(false);
-        if (w instanceof ServerWorld world
+        if (w instanceof ServerLevel world
                 && world.getBlockEntity(pos) instanceof InfinityPortalBlockEntity ipbe) {
             MinecraftServer server = world.getServer();
             if (entity instanceof ItemEntity e) {
                 ModItemFunctions.checkCollisionRecipes(world, e, ModItemFunctions.PORTAL_CRAFTING_TYPE.get(),
                         item -> PortalDataHolder.addPortalComponents(item, ipbe));
                 InfinityMod.provider.getPortalKeyAsItem().ifPresent(item -> { //opening a portal by tossing a key in
-                    if (e.getStack().isOf(item)) {
+                    if (e.getItem().is(item)) {
                         InfinityPortal.tryUpdateOpenStatus(ipbe, world, pos, server);
                         if (ipbe.isOpen()) return;
-                        PlayerEntity nearestPlayer =
-                                world.getClosestPlayer(pos.getX(), pos.getY(), pos.getZ(), 5, false);
+                        Player nearestPlayer =
+                                world.getNearestPlayer(pos.getX(), pos.getY(), pos.getZ(), 5, false);
                         PortalCreator.openWithStatIncrease(nearestPlayer, server, world, pos);
-                        e.getStack().decrement(1);
-                        e.setVelocity(e.getVelocity().multiply(-1));
+                        e.getItem().shrink(1);
+                        e.setDeltaMovement(e.getDeltaMovement().scale(-1));
                         e.setPortalCooldown(200);
                         bl.set(true);
                     }
                 });
             }
-            if (entity instanceof PlayerEntity player
+            if (entity instanceof Player player
                     && InfinityMod.provider.isPortalKeyBlank()) {
-                ServerWorld world1 = server.getWorld(RegistryKey.of(RegistryKeys.WORLD, ipbe.getDimension()));
+                ServerLevel world1 = server.getLevel(ResourceKey.create(Registries.DIMENSION, ipbe.getDimension()));
                 if ((world1 == null) || !ipbe.isOpen())
                     PortalCreator.openWithStatIncrease(player, server, world, pos);
                 else {
@@ -190,27 +200,27 @@ public class InfinityPortalBlock extends NetherPortalBlock implements BlockEntit
                 }
             }
         }
-        if (!bl.get()) super.onEntityCollision(state, w, pos, entity, handler);
+        if (!bl.get()) super.entityInside(state, w, pos, entity, handler);
     }
     /**
      * Spawns chaos pawns in the portal.
      */
     @Override
-    public void randomTick(BlockState state, ServerWorld world, BlockPos pos, net.minecraft.util.math.random.Random random) {
-        if (world.getDimension().natural() && world.getGameRules().getBoolean(GameRules.DO_MOB_SPAWNING)
+    public void randomTick(BlockState state, ServerLevel world, BlockPos pos, net.minecraft.util.RandomSource random) {
+        if (world.dimensionType().natural() && world.getGameRules().getBoolean(GameRules.RULE_DOMOBSPAWNING)
                 && random.nextInt(2000) < world.getDifficulty().getId()) {
             ChaosPawn entity;
-            while (world.getBlockState(pos).isOf(this)) {
-                pos = pos.down();
+            while (world.getBlockState(pos).is(this)) {
+                pos = pos.below();
             }
-            if (world.getBlockState(pos).allowsSpawning(world, pos, ModEntities.CHAOS_PAWN.get()) &&
+            if (world.getBlockState(pos).isValidSpawn(world, pos, ModEntities.CHAOS_PAWN.get()) &&
                     InfinityMethods.chaosMobsEnabled() &&
-                    (entity = ModEntities.CHAOS_PAWN.get().spawn(world, pos.up(), SpawnReason.STRUCTURE)) != null) {
-                entity.resetPortalCooldown();
-                BlockEntity blockEntity = world.getBlockEntity(pos.up());
+                    (entity = ModEntities.CHAOS_PAWN.get().spawn(world, pos.above(), EntitySpawnReason.STRUCTURE)) != null) {
+                entity.setPortalCooldown();
+                BlockEntity blockEntity = world.getBlockEntity(pos.above());
                 if (blockEntity instanceof InfinityPortalBlockEntity npbe) {
                     int color = npbe.getPortalColor();
-                    Vec3d c = Vec3d.unpackRgb(color);
+                    Vec3 c = Vec3.fromRGB24(color);
                     entity.setAllColors((int)(256 * c.z) + 256 * (int)(256 * c.y) + 65536 * (int)(256 * c.x));
                 }
             }
@@ -221,11 +231,11 @@ public class InfinityPortalBlock extends NetherPortalBlock implements BlockEntit
      * This is called when something's trying to use the portal and returns the data on where they end up.
      */
     @Nullable @Override
-    public TeleportTarget createTeleportTarget(ServerWorld worldFrom, Entity entity, BlockPos posFrom) {
+    public TeleportTransition getPortalDestination(ServerLevel worldFrom, Entity entity, BlockPos posFrom) {
         if (worldFrom.getBlockEntity(posFrom) instanceof InfinityPortalBlockEntity ipbe) {
             return (new InfinityPortal(ipbe, worldFrom, posFrom)).getTeleportTarget(entity);
         }
-        else if (entity instanceof ServerPlayerEntity player)
+        else if (entity instanceof ServerPlayer player)
             InfinityMethods.sendUnexpectedError(player, "portal");
         return InfinityPortal.emptyTarget(entity); //if anything goes wrong, don't teleport anywhere
     }

@@ -4,10 +4,9 @@ import de.crafty.eiv.common.api.recipe.IEivRecipeViewType;
 import de.crafty.eiv.common.recipe.inventory.RecipeViewMenu;
 import net.lerariemann.infinity.registry.core.ModItems;
 import net.lerariemann.infinity.util.InfinityMethods;
-import net.minecraft.item.ItemStack;
-import net.minecraft.text.Text;
-import net.minecraft.util.Identifier;
-
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.item.ItemStack;
 import java.util.List;
 
 public class IridescenceCraftingViewType implements IEivRecipeViewType {
@@ -15,8 +14,8 @@ public class IridescenceCraftingViewType implements IEivRecipeViewType {
     protected static final IridescenceCraftingViewType INSTANCE = new IridescenceCraftingViewType();
 
     @Override
-    public Text getDisplayName() {
-        return Text.translatable("emi.category.infinity.collision_iridescence");
+    public Component getDisplayName() {
+        return Component.translatable("emi.category.infinity.collision_iridescence");
     }
 
     @Override
@@ -30,7 +29,7 @@ public class IridescenceCraftingViewType implements IEivRecipeViewType {
     }
 
     @Override
-    public Identifier getGuiTexture() {
+    public ResourceLocation getGuiTexture() {
         return InfinityMethods.getId("textures/gui/collision.png");
     }
 
@@ -47,18 +46,18 @@ public class IridescenceCraftingViewType implements IEivRecipeViewType {
     }
 
     @Override
-    public Identifier getId() {
+    public ResourceLocation getId() {
         return InfinityMethods.getId("portal_crafting");
     }
 
     @Override
     public ItemStack getIcon() {
-        return ModItems.IRIDESCENCE_BUCKET.get().getDefaultStack();
+        return ModItems.IRIDESCENCE_BUCKET.get().getDefaultInstance();
     }
 
     @Override
     public List<ItemStack> getCraftReferences() {
-        return List.of(ModItems.IRIDESCENCE_BUCKET.get().getDefaultStack());
+        return List.of(ModItems.IRIDESCENCE_BUCKET.get().getDefaultInstance());
     }
 
 }

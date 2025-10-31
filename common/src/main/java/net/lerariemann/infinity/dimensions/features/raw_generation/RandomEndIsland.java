@@ -4,8 +4,8 @@ import net.lerariemann.infinity.dimensions.RandomFeaturesList;
 import net.lerariemann.infinity.dimensions.features.Placement;
 import net.lerariemann.infinity.dimensions.features.RandomisedFeature;
 import net.lerariemann.infinity.util.core.ConfigType;
-import net.minecraft.nbt.NbtCompound;
-import net.minecraft.nbt.NbtList;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
 
 import static net.lerariemann.infinity.dimensions.features.Placement.*;
 
@@ -16,15 +16,15 @@ public class RandomEndIsland extends RandomisedFeature {
         savePlacement();
     }
 
-    NbtCompound element(int data, int weight) {
-        NbtCompound res = new NbtCompound();
+    CompoundTag element(int data, int weight) {
+        CompoundTag res = new CompoundTag();
         res.putInt("data", data);
         res.putInt("weight", weight);
         return res;
     }
 
-    NbtCompound count() {
-        NbtList distribution = new NbtList();
+    CompoundTag count() {
+        ListTag distribution = new ListTag();
         int c = random.nextInt(2);
         distribution.add(element(1, 1 + random.nextInt(6)));
         distribution.add(element(2, 1 + random.nextInt(4)));
@@ -34,7 +34,7 @@ public class RandomEndIsland extends RandomisedFeature {
         return singleRule("weighted_list", "distribution", distribution);
     }
 
-    public NbtList placement() {
+    public ListTag placement() {
         Placement res = new Placement();
         int a = (int)random.nextGaussian(daddy.sea_level, 16);
         int b = random.nextInt(daddy.sea_level, daddy.height + daddy.min_y);
@@ -46,8 +46,8 @@ public class RandomEndIsland extends RandomisedFeature {
         return res.data;
     }
 
-    public NbtCompound feature() {
-        NbtCompound config = new NbtCompound();
+    public CompoundTag feature() {
+        CompoundTag config = new CompoundTag();
         addRandomBlock(config, "state", ConfigType.BLOCKS_FEATURES);
         return feature(config);
     }

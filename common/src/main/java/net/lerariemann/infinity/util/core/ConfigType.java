@@ -1,12 +1,12 @@
 package net.lerariemann.infinity.util.core;
 
-import net.minecraft.nbt.NbtCompound;
-import net.minecraft.util.StringIdentifiable;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.function.Function;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.util.StringRepresentable;
 
-public enum ConfigType implements StringIdentifiable {
+public enum ConfigType implements StringRepresentable {
     BLOCKS("blocks", "minecraft:stone"),
     ALL_BLOCKS("all_blocks", "minecraft:stone"),
     TOP_BLOCKS("top_blocks", "minecraft:stone"),
@@ -77,13 +77,13 @@ public enum ConfigType implements StringIdentifiable {
 
     private final String key;
     private final String def;
-    private final Function<String, NbtCompound> converter;
-    public static final StringIdentifiable.EnumCodec<ConfigType> CODEC = StringIdentifiable.createCodec(ConfigType::values);
+    private final Function<String, CompoundTag> converter;
+    public static final StringRepresentable.EnumCodec<ConfigType> CODEC = StringRepresentable.fromEnum(ConfigType::values);
 
     ConfigType(String key, String def) {
         this (key, def, NbtUtils::nameToElement);
     }
-    ConfigType(String key, String def, Function<String, NbtCompound> converter) {
+    ConfigType(String key, String def, Function<String, CompoundTag> converter) {
         this.key = key;
         this.def = def;
         this.converter = converter;
@@ -91,10 +91,10 @@ public enum ConfigType implements StringIdentifiable {
 
     @Nullable
     public static ConfigType byName(String name) {
-        return CODEC.byId(name);
+        return CODEC.byName(name);
     }
     @Override
-    public String asString() {
+    public String getSerializedName() {
         return this.key;
     }
     public String getKey() {
@@ -104,10 +104,10 @@ public enum ConfigType implements StringIdentifiable {
         return this.def;
     }
 
-    public Function<String, NbtCompound> getConverter() {
+    public Function<String, CompoundTag> getConverter() {
         return converter;
     }
-    public NbtCompound fromName(String name) {
+    public CompoundTag fromName(String name) {
         return converter.apply(name);
     }
 }

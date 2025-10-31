@@ -1,6 +1,6 @@
 package net.lerariemann.infinity.mixin.fixes;
 
-import net.minecraft.world.gen.chunk.AquiferSampler;
+import net.minecraft.world.level.levelgen.Aquifer;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Mutable;
@@ -9,7 +9,7 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
-@Mixin(AquiferSampler.Impl.class)
+@Mixin(Aquifer.NoiseBasedAquifer.class)
 public class AquifierSamplerImplMixin {
     @Mutable
     @Final

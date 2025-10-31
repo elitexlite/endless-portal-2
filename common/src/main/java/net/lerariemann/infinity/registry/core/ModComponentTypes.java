@@ -4,39 +4,38 @@ import com.mojang.serialization.Codec;
 import dev.architectury.registry.registries.DeferredRegister;
 import dev.architectury.registry.registries.RegistrySupplier;
 import net.lerariemann.infinity.InfinityMod;
-import net.minecraft.component.ComponentType;
-import net.minecraft.network.codec.PacketCodecs;
-import net.minecraft.registry.RegistryKeys;
-import net.minecraft.util.Identifier;
-import net.minecraft.util.dynamic.Codecs;
-
+import net.minecraft.core.component.DataComponentType;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.network.codec.ByteBufCodecs;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.util.ExtraCodecs;
 import java.util.function.UnaryOperator;
 
 import static net.lerariemann.infinity.InfinityMod.MOD_ID;
 
 public class ModComponentTypes {
-    public static final DeferredRegister<ComponentType<?>> COMPONENT_TYPES =
-            DeferredRegister.create(MOD_ID, RegistryKeys.DATA_COMPONENT_TYPE);
+    public static final DeferredRegister<DataComponentType<?>> COMPONENT_TYPES =
+            DeferredRegister.create(MOD_ID, Registries.DATA_COMPONENT_TYPE);
 
-    public static RegistrySupplier<ComponentType<Identifier>> DESTINATION = registerComponentType("destination",
-            (builder) -> builder.codec(Identifier.CODEC).packetCodec(Identifier.PACKET_CODEC));
-    public static RegistrySupplier<ComponentType<Identifier>> BIOME_CONTENTS = registerComponentType("biome_contents",
-            (builder) -> builder.codec(Identifier.CODEC).packetCodec(Identifier.PACKET_CODEC));
-    public static RegistrySupplier<ComponentType<Integer>> COLOR = registerComponentType("color",
-            (builder) -> builder.codec(Codec.INT).packetCodec(PacketCodecs.VAR_INT));
-    public static RegistrySupplier<ComponentType<Integer>> HUE = registerComponentType("hue",
-            (builder) -> builder.codec(Codec.INT).packetCodec(PacketCodecs.VAR_INT));
-    public static RegistrySupplier<ComponentType<String>> DYE_COLOR = registerComponentType("dye_color",
-            (builder) -> builder.codec(Codec.STRING).packetCodec(PacketCodecs.STRING));
-    public static RegistrySupplier<ComponentType<Integer>> CHARGE = registerComponentType("charge",
-            (builder) -> builder.codec(Codecs.NON_NEGATIVE_INT).packetCodec(PacketCodecs.VAR_INT));
-    public static RegistrySupplier<ComponentType<Integer>> SIZE_X = registerComponentType("size_x",
-            (builder) -> builder.codec(Codecs.POSITIVE_INT).packetCodec(PacketCodecs.VAR_INT));
-    public static RegistrySupplier<ComponentType<Integer>> SIZE_Y = registerComponentType("size_y",
-            (builder) -> builder.codec(Codecs.POSITIVE_INT).packetCodec(PacketCodecs.VAR_INT));
+    public static RegistrySupplier<DataComponentType<ResourceLocation>> DESTINATION = registerComponentType("destination",
+            (builder) -> builder.persistent(ResourceLocation.CODEC).networkSynchronized(ResourceLocation.STREAM_CODEC));
+    public static RegistrySupplier<DataComponentType<ResourceLocation>> BIOME_CONTENTS = registerComponentType("biome_contents",
+            (builder) -> builder.persistent(ResourceLocation.CODEC).networkSynchronized(ResourceLocation.STREAM_CODEC));
+    public static RegistrySupplier<DataComponentType<Integer>> COLOR = registerComponentType("color",
+            (builder) -> builder.persistent(Codec.INT).networkSynchronized(ByteBufCodecs.VAR_INT));
+    public static RegistrySupplier<DataComponentType<Integer>> HUE = registerComponentType("hue",
+            (builder) -> builder.persistent(Codec.INT).networkSynchronized(ByteBufCodecs.VAR_INT));
+    public static RegistrySupplier<DataComponentType<String>> DYE_COLOR = registerComponentType("dye_color",
+            (builder) -> builder.persistent(Codec.STRING).networkSynchronized(ByteBufCodecs.STRING_UTF8));
+    public static RegistrySupplier<DataComponentType<Integer>> CHARGE = registerComponentType("charge",
+            (builder) -> builder.persistent(ExtraCodecs.NON_NEGATIVE_INT).networkSynchronized(ByteBufCodecs.VAR_INT));
+    public static RegistrySupplier<DataComponentType<Integer>> SIZE_X = registerComponentType("size_x",
+            (builder) -> builder.persistent(ExtraCodecs.POSITIVE_INT).networkSynchronized(ByteBufCodecs.VAR_INT));
+    public static RegistrySupplier<DataComponentType<Integer>> SIZE_Y = registerComponentType("size_y",
+            (builder) -> builder.persistent(ExtraCodecs.POSITIVE_INT).networkSynchronized(ByteBufCodecs.VAR_INT));
 
-    private static <T> RegistrySupplier<ComponentType<T>> registerComponentType(String id, UnaryOperator<ComponentType.Builder<T>> builderOperator) {
-        return COMPONENT_TYPES.register(id, () -> (builderOperator.apply(ComponentType.builder())).build());
+    private static <T> RegistrySupplier<DataComponentType<T>> registerComponentType(String id, UnaryOperator<DataComponentType.Builder<T>> builderOperator) {
+        return COMPONENT_TYPES.register(id, () -> (builderOperator.apply(DataComponentType.builder())).build());
     }
 
     public static void registerComponentTypes() {

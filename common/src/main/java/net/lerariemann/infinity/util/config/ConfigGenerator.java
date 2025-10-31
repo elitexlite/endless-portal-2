@@ -5,43 +5,49 @@ import net.lerariemann.infinity.access.BlockEntityTypeAccess;
 import net.lerariemann.infinity.block.entity.CosmicAltarBlockEntity;
 import net.lerariemann.infinity.util.core.ConfigType;
 import net.lerariemann.infinity.util.var.ColorLogic;
-import net.minecraft.block.Block;
-import net.minecraft.block.BlockState;
-import net.minecraft.block.FallingBlock;
-import net.minecraft.block.entity.BlockEntity;
-import net.minecraft.block.entity.BlockEntityType;
-import net.minecraft.block.entity.LootableContainerBlockEntity;
-import net.minecraft.block.entity.ShulkerBoxBlockEntity;
-import net.minecraft.block.enums.BlockFace;
-import net.minecraft.entity.EntityType;
-import net.minecraft.entity.SpawnGroup;
-import net.minecraft.entity.effect.StatusEffect;
-import net.minecraft.fluid.FlowableFluid;
-import net.minecraft.fluid.Fluid;
-import net.minecraft.loot.LootTable;
-import net.minecraft.loot.context.LootContextTypes;
-import net.minecraft.nbt.NbtCompound;
-import net.minecraft.nbt.NbtList;
-import net.minecraft.particle.ParticleType;
-import net.minecraft.particle.SimpleParticleType;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.HolderLookup.RegistryLookup;
+import net.minecraft.core.Registry;
+import net.minecraft.core.RegistryAccess;
+import net.minecraft.core.particles.ParticleType;
+import net.minecraft.core.particles.SimpleParticleType;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
 import net.minecraft.registry.*;
-import net.minecraft.registry.tag.BlockTags;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
-import net.minecraft.server.world.ServerWorld;
-import net.minecraft.sound.SoundEvent;
-import net.minecraft.state.property.Properties;
-import net.minecraft.util.Identifier;
-import net.minecraft.util.collection.Pool;
-import net.minecraft.util.collection.Weighted;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.world.StructureSpawns;
-import net.minecraft.world.WorldView;
-import net.minecraft.world.biome.Biome;
-import net.minecraft.world.biome.SpawnSettings;
-import net.minecraft.world.gen.feature.ConfiguredFeature;
-import net.minecraft.world.gen.feature.Feature;
-import net.minecraft.world.gen.structure.Structure;
-
+import net.minecraft.server.ReloadableServerRegistries;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.sounds.SoundEvent;
+import net.minecraft.tags.BlockTags;
+import net.minecraft.util.random.Weighted;
+import net.minecraft.util.random.WeightedList;
+import net.minecraft.world.effect.MobEffect;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.MobCategory;
+import net.minecraft.world.level.LevelReader;
+import net.minecraft.world.level.biome.Biome;
+import net.minecraft.world.level.biome.MobSpawnSettings;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.FallingBlock;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.entity.BlockEntityType;
+import net.minecraft.world.level.block.entity.RandomizableContainerBlockEntity;
+import net.minecraft.world.level.block.entity.ShulkerBoxBlockEntity;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.AttachFace;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.level.levelgen.feature.ConfiguredFeature;
+import net.minecraft.world.level.levelgen.feature.Feature;
+import net.minecraft.world.level.levelgen.structure.Structure;
+import net.minecraft.world.level.levelgen.structure.StructureSpawnOverride;
+import net.minecraft.world.level.material.FlowingFluid;
+import net.minecraft.world.level.material.Fluid;
+import net.minecraft.world.level.storage.loot.LootTable;
+import net.minecraft.world.level.storage.loot.parameters.LootContextParamSets;
 import java.util.*;
 import java.util.concurrent.atomic.AtomicInteger;
 
@@ -54,29 +60,29 @@ import java.util.concurrent.atomic.AtomicInteger;
 public interface ConfigGenerator {
     static void generateAll(MinecraftServer server) {
         DataCollection.amendmentList = Amendment.getAmendmentList();
-        ConfigFactory.of(Registries.ITEM).generate(ConfigType.ITEMS);
-        ConfigFactory.of(Registries.PARTICLE_TYPE, ConfigGenerator::extractParticle).generate(ConfigType.PARTICLES);
-        ConfigFactory.of(Registries.ENTITY_TYPE, ConfigGenerator::extractMob).generate(ConfigType.MOBS);
-        ConfigFactory.of(Registries.STATUS_EFFECT, ConfigGenerator::extractEffect).generate(ConfigType.EFFECTS);
+        ConfigFactory.of(BuiltInRegistries.ITEM).generate(ConfigType.ITEMS);
+        ConfigFactory.of(BuiltInRegistries.PARTICLE_TYPE, ConfigGenerator::extractParticle).generate(ConfigType.PARTICLES);
+        ConfigFactory.of(BuiltInRegistries.ENTITY_TYPE, ConfigGenerator::extractMob).generate(ConfigType.MOBS);
+        ConfigFactory.of(BuiltInRegistries.MOB_EFFECT, ConfigGenerator::extractEffect).generate(ConfigType.EFFECTS);
         generateSounds();
         generateBlockTags();
         generateBEs();
         SurfaceRuleScanner.scan(server);
-        DynamicRegistryManager manager = server.getRegistryManager();
-        ConfigFactory.of(manager.getOrThrow(RegistryKeys.JUKEBOX_SONG)).generate(ConfigType.JUKEBOXES);
-        ConfigFactory.of(manager.getOrThrow(RegistryKeys.BIOME), ConfigGenerator::extractBiome).generate(ConfigType.BIOMES);
-        ConfigFactory.of(manager.getOrThrow(RegistryKeys.STRUCTURE), ConfigGenerator::extractStructure).generate(ConfigType.STRUCTURES);
-        ConfigFactory.of(manager.getOrThrow(RegistryKeys.CONFIGURED_FEATURE), ConfigGenerator::extractFeature).generate(ConfigType.TREES);
+        RegistryAccess manager = server.registryAccess();
+        ConfigFactory.of(manager.lookupOrThrow(Registries.JUKEBOX_SONG)).generate(ConfigType.JUKEBOXES);
+        ConfigFactory.of(manager.lookupOrThrow(Registries.BIOME), ConfigGenerator::extractBiome).generate(ConfigType.BIOMES);
+        ConfigFactory.of(manager.lookupOrThrow(Registries.STRUCTURE), ConfigGenerator::extractStructure).generate(ConfigType.STRUCTURES);
+        ConfigFactory.of(manager.lookupOrThrow(Registries.CONFIGURED_FEATURE), ConfigGenerator::extractFeature).generate(ConfigType.TREES);
 
-        generateLootTables(server.getReloadableRegistries());
+        generateLootTables(server.reloadableRegistries());
     }
 
     static void generateSounds() {
-        Registry<SoundEvent> r = Registries.SOUND_EVENT;
+        Registry<SoundEvent> r = BuiltInRegistries.SOUND_EVENT;
         DataCollection music = new DataCollection.Logged(ConfigType.MUSIC, "music tracks");
         DataCollection sounds = new DataCollection.Logged(ConfigType.SOUNDS);
-        r.getKeys().forEach(a -> {
-            Identifier id = a.getValue();
+        r.registryKeySet().forEach(a -> {
+            ResourceLocation id = a.location();
             if (id.toString().contains("music")) music.addIdentifier(id);
             else sounds.addIdentifier(id);
         });
@@ -86,24 +92,24 @@ public interface ConfigGenerator {
 
     static void generateBlockTags() {
         DataCollection tagMap = new DataCollection.Logged(ConfigType.TAGS, "block tags");
-        Registries.BLOCK.streamTags().forEach(tagKey -> tagMap.addIdentifier(tagKey.getTag().id()));
+        BuiltInRegistries.BLOCK.getTags().forEach(tagKey -> tagMap.addIdentifier(tagKey.key().location()));
         tagMap.save();
     }
 
     static Set<String> generateFluids() {
         DataCollection fluidMap = new DataCollection.Logged(ConfigType.FLUIDS);
-        Registry<Fluid> r = Registries.FLUID;
+        Registry<Fluid> r = BuiltInRegistries.FLUID;
         Set<String> fluidBlockNames = new HashSet<>();
-        r.getKeys().forEach(key -> {
-            Fluid b = Registries.FLUID.get(key);
+        r.registryKeySet().forEach(key -> {
+            Fluid b = BuiltInRegistries.FLUID.getValue(key);
             assert b!= null;
-            String name = Registries.BLOCK.getId(b.getDefaultState().getBlockState().getBlock()).toString();
-            NbtCompound data = new NbtCompound();
-            data.putString("fluidName", key.getValue().toString());
+            String name = BuiltInRegistries.BLOCK.getKey(b.defaultFluidState().createLegacyBlock().getBlock()).toString();
+            CompoundTag data = new CompoundTag();
+            data.putString("fluidName", key.location().toString());
             fluidBlockNames.add(name);
-            Fluid f = r.get(key.getValue());
-            if (f instanceof FlowableFluid fl && fl.equals(fl.getStill())) {
-                String modId = key.getValue().getNamespace();
+            Fluid f = r.getValue(key.location());
+            if (f instanceof FlowingFluid fl && fl.equals(fl.getSource())) {
+                String modId = key.location().getNamespace();
                 fluidMap.add(modId, name, data);
             }
         });
@@ -111,22 +117,22 @@ public interface ConfigGenerator {
         return fluidBlockNames;
     }
 
-    static void generateBlocks(ServerWorld serverWorld, BlockPos inAir, BlockPos onAltar, Set<String> excludedBlockNames) {
+    static void generateBlocks(ServerLevel serverWorld, BlockPos inAir, BlockPos onAltar, Set<String> excludedBlockNames) {
         DataCollection blockMap = new DataCollection.Logged(ConfigType.BLOCKS);
         DataCollection colorPresetMap = new DataCollection(ConfigType.COLOR_PRESETS);
         DataCollection flowerMap = new DataCollection(ConfigType.FLOWERS);
-        Registry<Block> r = Registries.BLOCK;
-        r.getKeys().forEach(key -> {
-            String blockName = key.getValue().toString();
+        Registry<Block> r = BuiltInRegistries.BLOCK;
+        r.registryKeySet().forEach(key -> {
+            String blockName = key.location().toString();
             if(excludedBlockNames.contains(blockName)) return;
-            Block block = r.get(key);
+            Block block = r.getValue(key);
             assert block != null;
-            String modId = key.getValue().getNamespace();
+            String modId = key.location().getNamespace();
             blockMap.add(modId, blockName, extractBlock(key, serverWorld, inAir, onAltar));
-            if (blockName.contains("magenta") && !isLaggy(block) && isFloat(block.getDefaultState(), serverWorld, inAir)) {
+            if (blockName.contains("magenta") && !isLaggy(block) && isFloat(block.defaultBlockState(), serverWorld, inAir)) {
                 if (checkColorSet(blockName)) colorPresetMap.add(modId, blockName.replace("magenta", "$"));
             }
-            if (block.getDefaultState().isIn(BlockTags.SMALL_FLOWERS)) flowerMap.addIdentifier(key.getValue());
+            if (block.defaultBlockState().is(BlockTags.SMALL_FLOWERS)) flowerMap.addIdentifier(key.location());
         });
         blockMap.save();
         colorPresetMap.save();
@@ -134,17 +140,17 @@ public interface ConfigGenerator {
     }
 
     static void generateBEs() {
-        Registry<BlockEntityType<?>> r = Registries.BLOCK_ENTITY_TYPE;
+        Registry<BlockEntityType<?>> r = BuiltInRegistries.BLOCK_ENTITY_TYPE;
         DataCollection chests = new DataCollection.Logged(ConfigType.CHESTS);
-        Set<Identifier> allBlocks = new HashSet<>();
-        r.getKeys().forEach(key -> {
-            BlockEntityTypeAccess<? extends BlockEntity> bet = (BlockEntityTypeAccess<?>)(r.get(key));
+        Set<ResourceLocation> allBlocks = new HashSet<>();
+        r.registryKeySet().forEach(key -> {
+            BlockEntityTypeAccess<? extends BlockEntity> bet = (BlockEntityTypeAccess<?>)(r.getValue(key));
             assert bet != null;
             Set<Block> blocks = bet.infinity$getBlocks();
             if (!blocks.isEmpty()) {
-                BlockEntity be = bet.infinity$getFactory().create(BlockPos.ORIGIN, ((Block)blocks.toArray()[0]).getDefaultState());
-                if (be instanceof LootableContainerBlockEntity && !(be instanceof ShulkerBoxBlockEntity)) {
-                    for (Block b : blocks) allBlocks.add(Registries.BLOCK.getId(b));
+                BlockEntity be = bet.infinity$getFactory().create(BlockPos.ZERO, ((Block)blocks.toArray()[0]).defaultBlockState());
+                if (be instanceof RandomizableContainerBlockEntity && !(be instanceof ShulkerBoxBlockEntity)) {
+                    for (Block b : blocks) allBlocks.add(BuiltInRegistries.BLOCK.getKey(b));
                 }
             }
         });
@@ -157,27 +163,27 @@ public interface ConfigGenerator {
         Arrays.stream(ColorLogic.vanillaColors).forEach(color -> {
             int i = block.lastIndexOf("magenta");
             String blockColored = block.substring(0, i) + color + block.substring(i+7);
-            if (Registries.BLOCK.containsId(Identifier.of(blockColored))) {
+            if (BuiltInRegistries.BLOCK.containsKey(ResourceLocation.parse(blockColored))) {
                 successCounter.addAndGet(1);
             }
         });
         return (successCounter.get() == ColorLogic.vanillaColors.length);
     }
 
-    static NbtCompound extractBlock(RegistryKey<Block> key, WorldView w, BlockPos inAir, BlockPos onStone) {
-        Block b = Registries.BLOCK.get(key);
+    static CompoundTag extractBlock(ResourceKey<Block> key, LevelReader w, BlockPos inAir, BlockPos onStone) {
+        Block b = BuiltInRegistries.BLOCK.getValue(key);
         assert b!= null;
-        BlockState bs = b.getDefaultState();
-        NbtCompound res = new NbtCompound();
+        BlockState bs = b.defaultBlockState();
+        CompoundTag res = new CompoundTag();
         res.putBoolean("laggy", isLaggy(b));
         res.putBoolean("full", isFull(bs, w, inAir));
         res.putBoolean("float", isFloat(bs, w, inAir));
-        NbtCompound properties = new NbtCompound();
-        if (bs.contains(Properties.PERSISTENT)) properties.putString("persistent", "true");
-        if (bs.contains(Properties.LIT)) properties.putString("lit", "false");
-        if (bs.contains(Properties.BLOCK_FACE)) {
+        CompoundTag properties = new CompoundTag();
+        if (bs.hasProperty(BlockStateProperties.PERSISTENT)) properties.putString("persistent", "true");
+        if (bs.hasProperty(BlockStateProperties.LIT)) properties.putString("lit", "false");
+        if (bs.hasProperty(BlockStateProperties.ATTACH_FACE)) {
             properties.putString("face", "floor");
-            bs = bs.with(Properties.BLOCK_FACE, BlockFace.FLOOR);
+            bs = bs.setValue(BlockStateProperties.ATTACH_FACE, AttachFace.FLOOR);
         }
         res.putBoolean("top", isTop(bs, w, onStone));
         if (!properties.isEmpty()) res.put("Properties", properties);
@@ -185,68 +191,68 @@ public interface ConfigGenerator {
     }
 
     static boolean isLaggy(Block b) {
-        return (b.getDefaultState().hasBlockEntity());
+        return (b.defaultBlockState().hasBlockEntity());
     }
 
-    static boolean isTop(BlockState bs, WorldView w, BlockPos onStone) {
+    static boolean isTop(BlockState bs, LevelReader w, BlockPos onStone) {
         try {
-            return bs.canPlaceAt(w, onStone);
+            return bs.canSurvive(w, onStone);
         }
         catch (Exception e) {
             return false;
         }
     }
-    static boolean isFloat(BlockState bs, WorldView w, BlockPos inAir) {
+    static boolean isFloat(BlockState bs, LevelReader w, BlockPos inAir) {
         try {
-            return bs.canPlaceAt(w, inAir) && !(bs.getBlock() instanceof FallingBlock);
+            return bs.canSurvive(w, inAir) && !(bs.getBlock() instanceof FallingBlock);
         }
         catch (Exception e) {
             return false;
         }
     }
-    static boolean isFull(BlockState bs, WorldView w, BlockPos inAir) {
-        return Block.isShapeFullCube(bs.getCollisionShape(w, inAir)) && Block.isShapeFullCube(bs.getOutlineShape(w, inAir));
+    static boolean isFull(BlockState bs, LevelReader w, BlockPos inAir) {
+        return Block.isShapeFullBlock(bs.getCollisionShape(w, inAir)) && Block.isShapeFullBlock(bs.getShape(w, inAir));
     }
 
-    static NbtCompound extractParticle(RegistryKey<ParticleType<?>> key) {
-        Identifier id = key.getValue();
-        if (!id.getNamespace().equals("minecraft") && !(Registries.PARTICLE_TYPE.get(id) instanceof SimpleParticleType)) return null;
-        return new NbtCompound();
+    static CompoundTag extractParticle(ResourceKey<ParticleType<?>> key) {
+        ResourceLocation id = key.location();
+        if (!id.getNamespace().equals("minecraft") && !(BuiltInRegistries.PARTICLE_TYPE.getValue(id) instanceof SimpleParticleType)) return null;
+        return new CompoundTag();
     }
 
-    static NbtCompound extractMob(RegistryKey<EntityType<?>> key) {
-        SpawnGroup sg = Registries.ENTITY_TYPE.get(key.getValue()).getSpawnGroup();
-        if (sg == SpawnGroup.MISC) return null; //minecarts n stuff
-        NbtCompound mob = new NbtCompound();
-        mob.putString("Category", sg.asString());
+    static CompoundTag extractMob(ResourceKey<EntityType<?>> key) {
+        MobCategory sg = BuiltInRegistries.ENTITY_TYPE.getValue(key.location()).getCategory();
+        if (sg == MobCategory.MISC) return null; //minecarts n stuff
+        CompoundTag mob = new CompoundTag();
+        mob.putString("Category", sg.getSerializedName());
         return mob;
     }
 
-    static NbtCompound extractEffect(RegistryKey<StatusEffect> key) {
-        NbtCompound res = new NbtCompound();
-        Optional<StatusEffect> o = Registries.STATUS_EFFECT.getOptionalValue(key);
+    static CompoundTag extractEffect(ResourceKey<MobEffect> key) {
+        CompoundTag res = new CompoundTag();
+        Optional<MobEffect> o = BuiltInRegistries.MOB_EFFECT.getOptional(key);
         if (o.isEmpty()) return null;
-        StatusEffect effect = o.get();
+        MobEffect effect = o.get();
         res.putString("Category", switch (effect.getCategory()) { //this data is unused for now but might be important later
             case HARMFUL -> "harmful";
             case BENEFICIAL -> "beneficial";
             case NEUTRAL -> "neutral";
         });
         res.putInt("Color", effect.getColor());
-        res.putBoolean("Instant", effect.isInstant());
+        res.putBoolean("Instant", effect.isInstantenous());
         return res;
     }
 
-    static NbtCompound extractStructure(Registry<Structure> registry, RegistryKey<Structure> key) {
-        Identifier id = key.getValue();
+    static CompoundTag extractStructure(Registry<Structure> registry, ResourceKey<Structure> key) {
+        ResourceLocation id = key.location();
         if (id.getNamespace().equals(InfinityMod.MOD_ID) && id.getPath().contains("_")) return null;
-        Optional<Structure> o = registry.getOptionalValue(key);
+        Optional<Structure> o = registry.getOptional(key);
         if (o.isEmpty()) return null;
         Structure structure = o.get();
-        String step = structure.getFeatureGenerationStep().name().toLowerCase();
-        String adaptation = structure.getTerrainAdaptation().name().toLowerCase();
-        NbtCompound overrides = genOverrides(structure.getStructureSpawns());
-        NbtCompound res = new NbtCompound();
+        String step = structure.step().name().toLowerCase();
+        String adaptation = structure.terrainAdaptation().name().toLowerCase();
+        CompoundTag overrides = genOverrides(structure.spawnOverrides());
+        CompoundTag res = new CompoundTag();
         res.putString("id", id.toString());
         res.putString("step", step);
         res.put("spawn_overrides", overrides);
@@ -254,44 +260,44 @@ public interface ConfigGenerator {
         return res;
     }
 
-    static NbtCompound genOverrides(Map<SpawnGroup, StructureSpawns> overrides) {
-        NbtCompound res = new NbtCompound();
+    static CompoundTag genOverrides(Map<MobCategory, StructureSpawnOverride> overrides) {
+        CompoundTag res = new CompoundTag();
         overrides.forEach((key, value) -> res.put(key.name().toLowerCase(), genOverride(value)));
         return res;
     }
 
-    static NbtCompound genOverride(StructureSpawns spawns) {
-        NbtCompound res = new NbtCompound();
-        StructureSpawns.BoundingBox box = spawns.boundingBox();
-        res.putString("bounding_box", box == StructureSpawns.BoundingBox.PIECE ? "piece" : "full");
+    static CompoundTag genOverride(StructureSpawnOverride spawns) {
+        CompoundTag res = new CompoundTag();
+        StructureSpawnOverride.BoundingBoxType box = spawns.boundingBox();
+        res.putString("bounding_box", box == StructureSpawnOverride.BoundingBoxType.PIECE ? "piece" : "full");
         res.put("spawns", genSpawns(spawns.spawns()));
         return res;
     }
 
-    static NbtList genSpawns(Pool<SpawnSettings.SpawnEntry> entries) {
-        NbtList lst = new NbtList();
-        entries.getEntries().forEach((entry) -> lst.add(genEntry(entry)));
+    static ListTag genSpawns(WeightedList<MobSpawnSettings.SpawnerData> entries) {
+        ListTag lst = new ListTag();
+        entries.unwrap().forEach((entry) -> lst.add(genEntry(entry)));
         return lst;
     }
 
-    static NbtCompound genEntry(Weighted<SpawnSettings.SpawnEntry> entry) {
-        NbtCompound res = new NbtCompound();
-        res.putString("type", Registries.ENTITY_TYPE.getId(entry.value().type()).toString());
-        res.putInt("maxCount", entry.value().maxGroupSize());
-        res.putInt("minCount", entry.value().minGroupSize());
+    static CompoundTag genEntry(Weighted<MobSpawnSettings.SpawnerData> entry) {
+        CompoundTag res = new CompoundTag();
+        res.putString("type", BuiltInRegistries.ENTITY_TYPE.getKey(entry.value().type()).toString());
+        res.putInt("maxCount", entry.value().maxCount());
+        res.putInt("minCount", entry.value().minCount());
         res.putInt("weight", entry.weight());
         return res;
     }
 
-    static NbtCompound extractFeature(Registry<ConfiguredFeature<?,?>> registry, RegistryKey<ConfiguredFeature<?,?>> key) {
-        Identifier id = key.getValue();
+    static CompoundTag extractFeature(Registry<ConfiguredFeature<?,?>> registry, ResourceKey<ConfiguredFeature<?,?>> key) {
+        ResourceLocation id = key.location();
         if (id.getNamespace().equals(InfinityMod.MOD_ID) && id.getPath().contains("_")) return null; //our mod's custom trees
-        Optional<ConfiguredFeature<?,? extends Feature<?>>> o = registry.getOptionalValue(key);
+        Optional<ConfiguredFeature<?,? extends Feature<?>>> o = registry.getOptional(key);
         if (o.isEmpty()) return null;
         ConfiguredFeature<?,? extends Feature<?>> feature = o.get();
         String type = getFeatureType(feature.feature());
         if (type.isEmpty()) return null;
-        NbtCompound res = new NbtCompound();
+        CompoundTag res = new CompoundTag();
         res.putString("Type", type); //this data is unused for now but might be important later
         return res;
     }
@@ -304,33 +310,33 @@ public interface ConfigGenerator {
         return "";
     }
 
-    static void generateLootTables(ReloadableRegistries.Lookup reloadableRegistries) {
-        var r = reloadableRegistries.createRegistryLookup().getOrThrow(RegistryKeys.LOOT_TABLE);
+    static void generateLootTables(ReloadableServerRegistries.Holder reloadableRegistries) {
+        var r = reloadableRegistries.lookup().lookupOrThrow(Registries.LOOT_TABLE);
         DataCollection lootTables = new DataCollection.Logged(ConfigType.LOOT_TABLES, "loot tables");
-        r.streamKeys().forEach(id -> {
-            lootTables.addIdentifier(id.getValue());
+        r.listElementIds().forEach(id -> {
+            lootTables.addIdentifier(id.location());
         });
         lootTables.save();
     }
 
-    static NbtCompound extractLootTable(Registry<LootTable> registry, RegistryKey<LootTable> key) {
-        Optional<LootTable> o = registry.getOptionalValue(key);
+    static CompoundTag extractLootTable(Registry<LootTable> registry, ResourceKey<LootTable> key) {
+        Optional<LootTable> o = registry.getOptional(key);
         if (o.isEmpty()) return null;
         LootTable table = o.get();
-        Identifier type = LootContextTypes.MAP.inverse().get(table.getType());
+        ResourceLocation type = LootContextParamSets.REGISTRY.inverse().get(table.getParamSet());
         if (type == null) return null;
-        NbtCompound res = new NbtCompound();
+        CompoundTag res = new CompoundTag();
         res.putString("Type", type.getPath()); //this data is unused for now but might be important later
         return res;
     }
 
-    static NbtCompound extractBiome(Registry<Biome> registry, RegistryKey<Biome> key) {
-        Identifier id = key.getValue();
+    static CompoundTag extractBiome(Registry<Biome> registry, ResourceKey<Biome> key) {
+        ResourceLocation id = key.location();
         if (id.getNamespace().equals(InfinityMod.MOD_ID)) return null; //cull our generated biomes
-        Optional<Biome> o = registry.getOptionalValue(key);
+        Optional<Biome> o = registry.getOptional(key);
         if (o.isEmpty()) return null;
         Biome biome = o.get();
-        NbtCompound res = new NbtCompound();
+        CompoundTag res = new CompoundTag();
         res.putInt("Color", biome.getFoliageColor());
         return res;
     }

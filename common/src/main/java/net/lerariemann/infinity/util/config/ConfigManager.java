@@ -4,9 +4,9 @@ import dev.architectury.platform.Platform;
 import net.lerariemann.infinity.InfinityMod;
 import net.lerariemann.infinity.util.core.CommonIO;
 import net.lerariemann.infinity.util.core.NbtUtils;
-import net.minecraft.nbt.NbtCompound;
-import net.minecraft.nbt.NbtElement;
-import net.minecraft.nbt.NbtList;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.Tag;
 import org.apache.commons.io.FileUtils;
 import org.apache.logging.log4j.LogManager;
 
@@ -130,10 +130,10 @@ public interface ConfigManager {
     @Deprecated
     static void evictOldFiles() {
         InfinityMod.LOGGER.info("Evicting old files");
-        NbtCompound c = CommonIO.read(InfinityMod.utilPath.resolve("evicted_files.json"));
-        NbtList l = NbtUtils.getList(c,"content", NbtElement.STRING_TYPE);
+        CompoundTag c = CommonIO.read(InfinityMod.utilPath.resolve("evicted_files.json"));
+        ListTag l = NbtUtils.getList(c,"content", Tag.TAG_STRING);
         try {
-            for (NbtElement e : l) {
+            for (Tag e : l) {
                 Path path1 = configPath.resolve(e.asString().get());
                 LogManager.getLogger().info(path1);
                 if (path1.toFile().exists()) {

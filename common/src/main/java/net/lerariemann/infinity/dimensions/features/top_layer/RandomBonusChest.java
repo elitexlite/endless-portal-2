@@ -5,9 +5,9 @@ import net.lerariemann.infinity.dimensions.features.Placement;
 import net.lerariemann.infinity.dimensions.features.RandomisedFeature;
 import net.lerariemann.infinity.util.core.ConfigType;
 import net.lerariemann.infinity.util.core.NbtUtils;
-import net.minecraft.loot.LootTables;
-import net.minecraft.nbt.NbtCompound;
-import net.minecraft.nbt.NbtList;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.world.level.storage.loot.BuiltInLootTables;
 
 public class RandomBonusChest extends RandomisedFeature {
     boolean isFrequent;
@@ -20,9 +20,9 @@ public class RandomBonusChest extends RandomisedFeature {
     }
 
     @Override
-    public NbtCompound feature() {
-        NbtCompound config = new NbtCompound();
-        config.putString("loot", random.nextBoolean() ? LootTables.SPAWN_BONUS_CHEST.getValue().toString() :
+    public CompoundTag feature() {
+        CompoundTag config = new CompoundTag();
+        config.putString("loot", random.nextBoolean() ? BuiltInLootTables.SPAWN_BONUS_CHEST.location().toString() :
                 random.nextBoolean() ? "infinity:random" : PROVIDER.randomName(random, ConfigType.LOOT_TABLES));
         config.put("block", NbtUtils.nameToElement(random.nextBoolean() ? "minecraft:chest" :
                 isFrequent ? "minecraft:barrel" : PROVIDER.randomName(random, ConfigType.CHESTS)));
@@ -30,7 +30,7 @@ public class RandomBonusChest extends RandomisedFeature {
     }
 
     @Override
-    public NbtList placement() {
+    public ListTag placement() {
         Placement res = new Placement();
         if (isFrequent) {
             res.addCountEveryLayer(random.nextInt(1, 8));

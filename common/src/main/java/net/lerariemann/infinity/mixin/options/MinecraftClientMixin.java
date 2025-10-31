@@ -2,9 +2,9 @@ package net.lerariemann.infinity.mixin.options;
 
 import net.lerariemann.infinity.access.InfinityOptionsAccess;
 import net.lerariemann.infinity.options.InfinityOptions;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.RunArgs;
-import net.minecraft.client.world.ClientWorld;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.main.GameConfig;
+import net.minecraft.client.multiplayer.ClientLevel;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
@@ -12,20 +12,20 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-@Mixin(MinecraftClient.class)
+@Mixin(Minecraft.class)
 public abstract class MinecraftClientMixin implements InfinityOptionsAccess {
     @Shadow
-    public static MinecraftClient getInstance() {
+    public static Minecraft getInstance() {
         return null;
     }
     @Shadow
-    public ClientWorld world;
+    public ClientLevel world;
 
     @Unique
     public InfinityOptions infinity$options;
 
     @Inject(method = "<init>", at = @At("TAIL"))
-    private void injected(RunArgs args, CallbackInfo ci) {
+    private void injected(GameConfig args, CallbackInfo ci) {
         infinity$options = InfinityOptions.empty();
     }
 

@@ -15,8 +15,8 @@ public class RandomBiome {
     public String fullname;
     public final Random random;
     public Set<String> mobs;
-    public NbtCompound data;
-    public NbtCompound colors;
+    public CompoundTag data;
+    public CompoundTag colors;
 
     RandomBiome(long i, RandomDimension dim) {
         id = i;
@@ -26,7 +26,7 @@ public class RandomBiome {
         name = "biome_" +i;
         fullname = InfinityMod.MOD_ID + ":" + name;
         mobs = new HashSet<>();
-        data = new NbtCompound();
+        data = new CompoundTag();
         data.putDouble("temperature", -1 + random.nextFloat()*3);
         data.putBoolean("has_precipitation", PROVIDER.roll(random, "has_precipitation"));
         data.putString("temperature_modifier", roll("temperature_modifier_frozen") ? "frozen" : "none");
@@ -43,47 +43,47 @@ public class RandomBiome {
         return PROVIDER.roll(random, key);
     }
 
-    void rollAndPutSafe(NbtCompound res, String key, NbtElement randomSound) {
+    void rollAndPutSafe(CompoundTag res, String key, Tag randomSound) {
         if (roll(key)) {
             if (randomSound != null && !randomSound.asString().orElse("").isBlank())
                 res.put(key, randomSound);
         }
     }
 
-    public NbtInt randomColor() {
-        return NbtInt.of(random.nextInt(16777216));
+    public IntTag randomColor() {
+        return IntTag.valueOf(random.nextInt(16777216));
     }
-    public NbtList randomDustColor() {
-        NbtList res = new NbtList();
-        res.add(NbtDouble.of(random.nextDouble()));
-        res.add(NbtDouble.of(random.nextDouble()));
-        res.add(NbtDouble.of(random.nextDouble()));
+    public ListTag randomDustColor() {
+        ListTag res = new ListTag();
+        res.add(DoubleTag.valueOf(random.nextDouble()));
+        res.add(DoubleTag.valueOf(random.nextDouble()));
+        res.add(DoubleTag.valueOf(random.nextDouble()));
         return res;
     }
-    public NbtList randomEntityEffectColor() {
-        NbtList res = randomDustColor();
-        res.add(NbtDouble.of(random.nextDouble()));
+    public ListTag randomEntityEffectColor() {
+        ListTag res = randomDustColor();
+        res.add(DoubleTag.valueOf(random.nextDouble()));
         return res;
     }
 
-    private NbtList zeroBlockPos() {
-        NbtList nbtElements = new NbtList();
-        nbtElements.add(NbtFloat.of(0));
-        nbtElements.add(NbtFloat.of(0));
-        nbtElements.add(NbtFloat.of(0));
+    private ListTag zeroBlockPos() {
+        ListTag nbtElements = new ListTag();
+        nbtElements.add(FloatTag.valueOf(0));
+        nbtElements.add(FloatTag.valueOf(0));
+        nbtElements.add(FloatTag.valueOf(0));
         return nbtElements;
     }
 
-    private NbtElement randomBlockState() {
+    private Tag randomBlockState() {
         return InfinityMod.provider.randomBlockProvider(new Random(), ConfigType.ALL_BLOCKS);
     }
 
-    NbtString randomSound(){
-        return NbtString.of(PROVIDER.randomName(random, ConfigType.SOUNDS));
+    StringTag randomSound(){
+        return StringTag.valueOf(PROVIDER.randomName(random, ConfigType.SOUNDS));
     }
 
-    NbtCompound randomEffects() {
-        NbtCompound res = new NbtCompound();
+    CompoundTag randomEffects() {
+        CompoundTag res = new CompoundTag();
         res.put("fog_color", randomColor());
         res.put("sky_color", randomColor());
         res.put("water_color", randomColor());
@@ -91,7 +91,7 @@ public class RandomBiome {
         if (random.nextBoolean()) res.put("foliage_color", randomColor());
         if (random.nextBoolean()) res.put("grass_color", randomColor());
         colors = res.copy();
-        if (random.nextBoolean()) res.put("grass_color_modifier", NbtString.of(random.nextBoolean() ? "dark_forest" : "swamp"));
+        if (random.nextBoolean()) res.put("grass_color_modifier", StringTag.valueOf(random.nextBoolean() ? "dark_forest" : "swamp"));
         if (roll("use_particles")) res.put("particle", randomParticle());
         rollAndPutSafe(res, "ambient_sound", randomSound());
         rollAndPutSafe(res, "mood_sound", randomMoodSound());
@@ -100,8 +100,8 @@ public class RandomBiome {
         return res;
     }
 
-    NbtCompound randomMoodSound() {
-        NbtCompound res = new NbtCompound();
+    CompoundTag randomMoodSound() {
+        CompoundTag res = new CompoundTag();
         var sound = randomSound();
         if (sound.asString().isEmpty()) {
             return null;
@@ -113,8 +113,8 @@ public class RandomBiome {
         return res;
     }
 
-    NbtCompound randomAdditionSound(){
-        NbtCompound res = new NbtCompound();
+    CompoundTag randomAdditionSound(){
+        CompoundTag res = new CompoundTag();
         var sound = randomSound();
         if (sound.asString().isEmpty()) {
             return null;
@@ -124,8 +124,8 @@ public class RandomBiome {
         return res;
     }
 
-    NbtList randomMusic() {
-        NbtList list = new NbtList();
+    ListTag randomMusic() {
+        ListTag list = new ListTag();
         int maxTrackCount = RandomProvider.ruleInt("maxBiomeCount");
         for (int i = 0; i < maxTrackCount; i++) {
             list.add(randomWeightedMusic());
@@ -134,11 +134,11 @@ public class RandomBiome {
         return list;
     }
 
-    NbtCompound randomWeightedMusic() {
-        NbtCompound res = new NbtCompound();
+    CompoundTag randomWeightedMusic() {
+        CompoundTag res = new CompoundTag();
         res.putInt("weight", 1);
-        NbtCompound data = new NbtCompound();
-        data.put("sound", NbtString.of(PROVIDER.randomName(random, ConfigType.MUSIC)));
+        CompoundTag data = new CompoundTag();
+        data.put("sound", StringTag.valueOf(PROVIDER.randomName(random, ConfigType.MUSIC)));
         int a = random.nextInt(0, 12000);
         int b = random.nextInt(0, 24000);
         data.putInt("min_delay", Math.min(a,b));
@@ -148,8 +148,8 @@ public class RandomBiome {
         return res;
     }
 
-    NbtCompound randomParticle(){
-        NbtCompound res = new NbtCompound();
+    CompoundTag randomParticle(){
+        CompoundTag res = new CompoundTag();
         res.putFloat("probability", (float)(random.nextExponential()*0.01));
         res.put("options", particleOptions());
         return res;
@@ -159,19 +159,19 @@ public class RandomBiome {
         return random.nextBoolean() ? random.nextFloat() * 0.99f + 0.01f : random.nextFloat() * 3f + 1f;
     }
 
-    NbtCompound particleOptions() {
-        NbtCompound res = new NbtCompound();
+    CompoundTag particleOptions() {
+        CompoundTag res = new CompoundTag();
         String particle = PROVIDER.randomName(random, ConfigType.PARTICLES);
         res.putString("type", particle);
         switch(particle) {
             case "minecraft:block", "minecraft:block_marker", "minecraft:dust_pillar", "minecraft:falling_dust" -> {
-                NbtCompound value = new NbtCompound();
+                CompoundTag value = new CompoundTag();
                 value.putString("Name", PROVIDER.randomName(random, ConfigType.ALL_BLOCKS));
                 res.put("block_state", value);
                 return res;
             }
             case "minecraft:item" -> {
-                NbtCompound value = new NbtCompound();
+                CompoundTag value = new CompoundTag();
                 value.putString("id", PROVIDER.randomName(random, ConfigType.ITEMS));
                 res.put("item", value);
                 return res;
@@ -200,10 +200,10 @@ public class RandomBiome {
                 return res;
             }
             case "minecraft:vibration" -> {
-                NbtCompound destination = new NbtCompound();
+                CompoundTag destination = new CompoundTag();
                 destination.putString("type", "block");
-                NbtList pos = new NbtList();
-                for (int ii = 0; ii < 3; ii+=1) pos.add(NbtInt.of(random.nextInt(20000)));
+                ListTag pos = new ListTag();
+                for (int ii = 0; ii < 3; ii+=1) pos.add(IntTag.valueOf(random.nextInt(20000)));
                 destination.put("pos", pos);
                 res.put("destination", destination);
                 res.putInt("arrival_in_ticks", random.nextInt(20000));
@@ -223,8 +223,8 @@ public class RandomBiome {
         return res;
     }
 
-    NbtCompound addMob(String category, boolean add) {
-        NbtCompound mob = new NbtCompound();
+    CompoundTag addMob(String category, boolean add) {
+        CompoundTag mob = new CompoundTag();
         String mobname = PROVIDER.randomName(random, ConfigType.byName(category));
         mob.putString("type", mobname);
         if (add) mobs.add(mobname);
@@ -236,10 +236,10 @@ public class RandomBiome {
         return mob;
     }
 
-    NbtCompound spawnCosts() {
-        NbtCompound res = new NbtCompound();
+    CompoundTag spawnCosts() {
+        CompoundTag res = new CompoundTag();
         for (String mob: mobs) {
-            NbtCompound mobData = new NbtCompound();
+            CompoundTag mobData = new CompoundTag();
             mobData.putDouble("energy_budget", random.nextDouble()*0.6);
             mobData.putDouble("charge", 0.5 + random.nextDouble()*0.4);
             res.put(mob, mobData);
@@ -247,11 +247,11 @@ public class RandomBiome {
         return res;
     }
 
-    NbtList carvers() {
-        NbtList air = new NbtList();
-        if (PROVIDER.roll(random, "use_random_cave")) air.add(NbtString.of((new RandomCarver(this, true)).fullname));
-        if (PROVIDER.roll(random, "use_random_canyon")) air.add(NbtString.of((new RandomCarver(this, false)).fullname));
-        PROVIDER.registry.get(ConfigType.CARVERS).getAllNames(random::nextDouble).forEach(s -> air.add(NbtString.of(s)));
+    ListTag carvers() {
+        ListTag air = new ListTag();
+        if (PROVIDER.roll(random, "use_random_cave")) air.add(StringTag.valueOf((new RandomCarver(this, true)).fullname));
+        if (PROVIDER.roll(random, "use_random_canyon")) air.add(StringTag.valueOf((new RandomCarver(this, false)).fullname));
+        PROVIDER.registry.get(ConfigType.CARVERS).getAllNames(random::nextDouble).forEach(s -> air.add(StringTag.valueOf(s)));
         return air;
     }
 }

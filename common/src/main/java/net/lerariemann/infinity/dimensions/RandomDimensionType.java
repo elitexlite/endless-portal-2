@@ -13,7 +13,7 @@ public class RandomDimensionType {
     public String fullname;
     private final Random random;
     public RandomDimension parent;
-    public NbtCompound data;
+    public CompoundTag data;
     public boolean ultrawarm, foggy;
     public static int scaleCap = 100000;
 
@@ -22,7 +22,7 @@ public class RandomDimensionType {
         random = dim.random;
         name = "generated_" +dim.numericId;
         fullname = InfinityMod.MOD_ID + ":" + name;
-        data = new NbtCompound();
+        data = new CompoundTag();
         ultrawarm = roll("ultrawarm");
         data.putBoolean("ultrawarm", ultrawarm);
         add_roll(data, "natural");
@@ -41,7 +41,7 @@ public class RandomDimensionType {
         data.putInt("height", parent.height);
         data.putInt("logical_height", parent.height);
         data.putInt("monster_spawn_block_light_limit", random.nextInt(16));
-        NbtCompound lightLevel = new NbtCompound();
+        CompoundTag lightLevel = new CompoundTag();
         lightLevel.putString("type", "uniform");
         lightLevel.putInt("min_inclusive", 0);
         lightLevel.putInt("max_inclusive", random.nextInt(16));
@@ -57,7 +57,7 @@ public class RandomDimensionType {
         return parent.PROVIDER.roll(random, key);
     }
 
-    void add_roll(NbtCompound res, String key) {
+    void add_roll(CompoundTag res, String key) {
         res.putBoolean(key, roll(key));
     }
 

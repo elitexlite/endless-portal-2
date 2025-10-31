@@ -1,8 +1,8 @@
 package net.lerariemann.infinity.entity.client.state;
 
-import net.minecraft.block.BlockState;
-import net.minecraft.client.render.entity.state.SlimeEntityRenderState;
+import net.minecraft.client.renderer.entity.state.SlimeRenderState;
+import net.minecraft.world.level.block.state.BlockState;
 
-public class ChaosSlimeRenderState extends SlimeEntityRenderState {
+public class ChaosSlimeRenderState extends SlimeRenderState {
     public BlockState core;
 }

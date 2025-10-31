@@ -9,18 +9,18 @@ import net.lerariemann.infinity.registry.core.ModBlocks;
 import net.lerariemann.infinity.util.InfinityMethods;
 import net.lerariemann.infinity.util.core.ConfigType;
 import net.lerariemann.infinity.util.core.RandomProvider;
-import net.minecraft.block.BlockState;
-import net.minecraft.block.Blocks;
-import net.minecraft.block.LadderBlock;
-import net.minecraft.block.enums.BlockHalf;
-import net.minecraft.registry.Registries;
-import net.minecraft.registry.RegistryKeys;
-import net.minecraft.state.property.Properties;
-import net.minecraft.util.Identifier;
-import net.minecraft.util.dynamic.CodecHolder;
-import net.minecraft.util.math.Direction;
-import net.minecraft.util.math.MathHelper;
-import net.minecraft.world.gen.surfacebuilder.MaterialRules;
+import net.minecraft.core.Direction;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.util.KeyDispatchDataCodec;
+import net.minecraft.util.Mth;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.LadderBlock;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.level.block.state.properties.Half;
+import net.minecraft.world.level.levelgen.SurfaceRules;
 
 import static net.lerariemann.infinity.InfinityMod.MOD_ID;
 
@@ -30,76 +30,76 @@ public class ModMaterialRules {
         return (x < 0) ? size - 1 - a : a;
     }
 
-    public record RandomBlockStateRule(RandomProvider prov) implements MaterialRules.BlockStateRule
+    public record RandomBlockStateRule(RandomProvider prov) implements SurfaceRules.SurfaceRule
     {
         @Override
         public BlockState tryApply(int i, int j, int k) {
-            long seed = MathHelper.hashCode(i, j, k);
+            long seed = Mth.getSeed(i, j, k);
             double d = (seed & 0xFFFL) / (double)0xFFFL;
             d = d - Math.floor(d);
-            BlockState st = Registries.BLOCK.get(Identifier.of(prov.randomName(d, ConfigType.FULL_BLOCKS_WG))).getDefaultState();
-            if(st.contains(Properties.PERSISTENT)) st = st.with(Properties.PERSISTENT, Boolean.TRUE);
+            BlockState st = BuiltInRegistries.BLOCK.getValue(ResourceLocation.parse(prov.randomName(d, ConfigType.FULL_BLOCKS_WG))).defaultBlockState();
+            if(st.hasProperty(BlockStateProperties.PERSISTENT)) st = st.setValue(BlockStateProperties.PERSISTENT, Boolean.TRUE);
             return st;
         }
     }
 
-    public enum RandomBlockMaterialRule implements MaterialRules.MaterialRule
+    public enum RandomBlockMaterialRule implements SurfaceRules.RuleSource
     {
         INSTANCE;
-        static final CodecHolder<RandomBlockMaterialRule> CODEC = CodecHolder.of(MapCodec.unit(INSTANCE));
+        static final KeyDispatchDataCodec<RandomBlockMaterialRule> CODEC = KeyDispatchDataCodec.of(MapCodec.unit(INSTANCE));
         static RandomProvider PROVIDER;
         public static void setProvider(RandomProvider p) {
             PROVIDER = p;
         }
 
         @Override
-        public CodecHolder<? extends MaterialRules.MaterialRule> codec() {
+        public KeyDispatchDataCodec<? extends SurfaceRules.RuleSource> codec() {
             return CODEC;
         }
 
         @Override
-        public MaterialRules.BlockStateRule apply(MaterialRules.MaterialRuleContext materialRuleContext) {
+        public SurfaceRules.SurfaceRule apply(SurfaceRules.Context materialRuleContext) {
             return new RandomBlockStateRule(PROVIDER);
         }
     }
 
-    public record RandomColoredBlock(String str) implements MaterialRules.BlockStateRule
+    public record RandomColoredBlock(String str) implements SurfaceRules.SurfaceRule
     {
         @Override
         public BlockState tryApply(int i, int j, int k) {
-            double d = InfinityMethods.sampler.sample(i, j, k);
+            double d = InfinityMethods.sampler.getValue(i, j, k);
             d = d - Math.floor(d);
-            BlockState st = Iridescence.getRandomColorBlock(d, str).getDefaultState();
-            if(st.contains(Properties.PERSISTENT)) st = st.with(Properties.PERSISTENT, Boolean.TRUE);
+            BlockState st = Iridescence.getRandomColorBlock(d, str).defaultBlockState();
+            if(st.hasProperty(BlockStateProperties.PERSISTENT)) st = st.setValue(BlockStateProperties.PERSISTENT, Boolean.TRUE);
             return st;
         }
 
-        record Rule(String str) implements MaterialRules.MaterialRule
+        record Rule(String str) implements SurfaceRules.RuleSource
         {
-            static final CodecHolder<RandomColoredBlock.Rule> CODEC = CodecHolder.of(RecordCodecBuilder.mapCodec(instance -> instance.group(
+            static final KeyDispatchDataCodec<RandomColoredBlock.Rule> CODEC = KeyDispatchDataCodec.of(RecordCodecBuilder.mapCodec(instance -> instance.group(
                     Codec.STRING.fieldOf("block_type").orElse("concrete").forGetter(a -> a.str)).apply(instance, RandomColoredBlock.Rule::new)));
 
             @Override
-            public CodecHolder<? extends MaterialRules.MaterialRule> codec() {
+            public KeyDispatchDataCodec<? extends SurfaceRules.RuleSource> codec() {
                 return CODEC;
             }
 
             @Override
-            public MaterialRules.BlockStateRule apply(MaterialRules.MaterialRuleContext materialRuleContext) {
+            public SurfaceRules.SurfaceRule apply(SurfaceRules.Context materialRuleContext) {
                 return new RandomColoredBlock(str);
             }
         }
     }
 
 
-    public static class Library implements MaterialRules.BlockStateRule
+    public static class Library implements SurfaceRules.SurfaceRule
     {
-        static final BlockState floor = Blocks.OAK_SLAB.getDefaultState();
-        static final BlockState wall = ModBlocks.BOOK_BOX.get().getDefaultState();
-        static final BlockState decor = Blocks.GLOWSTONE.getDefaultState();
-        static final BlockState glass = Blocks.OAK_TRAPDOOR.getDefaultState();
-        static final BlockState column = Blocks.OAK_PLANKS.getDefaultState();
-        static final BlockState air = Blocks.AIR.getDefaultState();
+        static final BlockState floor = Blocks.OAK_SLAB.defaultBlockState();
+        static final BlockState wall = ModBlocks.BOOK_BOX.get().defaultBlockState();
+        static final BlockState decor = Blocks.GLOWSTONE.defaultBlockState();
+        static final BlockState glass = Blocks.OAK_TRAPDOOR.defaultBlockState();
+        static final BlockState column = Blocks.OAK_PLANKS.defaultBlockState();
+        static final BlockState air = Blocks.AIR.defaultBlockState();
         @Override
         public BlockState tryApply(int i, int j, int k) {
             int x = normalize(i, 15);
@@ -120,7 +120,7 @@ public class ModMaterialRules {
             if (max_xz == 2 && min_xz == 1) {
                 if (j == 0) return floor;
                 Direction d = (x == 5 ? Direction.WEST : x == 9 ? Direction.EAST : z == 5 ? Direction.NORTH : Direction.SOUTH);
-                return Blocks.LADDER.getDefaultState().with(LadderBlock.FACING, d); //ladders
+                return Blocks.LADDER.defaultBlockState().setValue(LadderBlock.FACING, d); //ladders
             }
             if (y == 0) {
                 if (max_xz == 4) {
@@ -132,27 +132,27 @@ public class ModMaterialRules {
             return air;
         }
 
-        enum Rule implements MaterialRules.MaterialRule {
+        enum Rule implements SurfaceRules.RuleSource {
             INSTANCE;
-            static final CodecHolder<Library.Rule> CODEC = CodecHolder.of(MapCodec.unit(INSTANCE));
+            static final KeyDispatchDataCodec<Library.Rule> CODEC = KeyDispatchDataCodec.of(MapCodec.unit(INSTANCE));
             @Override
-            public CodecHolder<? extends MaterialRules.MaterialRule> codec() {
+            public KeyDispatchDataCodec<? extends SurfaceRules.RuleSource> codec() {
                 return CODEC;
             }
             @Override
-            public MaterialRules.BlockStateRule apply(MaterialRules.MaterialRuleContext materialRuleContext) {
+            public SurfaceRules.SurfaceRule apply(SurfaceRules.Context materialRuleContext) {
                 return new Library();
             }
         }
     }
 
-    public static class Backrooms implements MaterialRules.BlockStateRule {
-        static final BlockState floor = Blocks.MUSHROOM_STEM.getDefaultState();
-        static final BlockState wall = Blocks.SMOOTH_SANDSTONE.getDefaultState();
-        static final BlockState light = Blocks.OCHRE_FROGLIGHT.getDefaultState();
-        static final BlockState ceiling = Blocks.SMOOTH_SANDSTONE.getDefaultState();
-        static final BlockState air = Blocks.AIR.getDefaultState();
-        static final BlockState filler = Blocks.OBSIDIAN.getDefaultState();
+    public static class Backrooms implements SurfaceRules.SurfaceRule {
+        static final BlockState floor = Blocks.MUSHROOM_STEM.defaultBlockState();
+        static final BlockState wall = Blocks.SMOOTH_SANDSTONE.defaultBlockState();
+        static final BlockState light = Blocks.OCHRE_FROGLIGHT.defaultBlockState();
+        static final BlockState ceiling = Blocks.SMOOTH_SANDSTONE.defaultBlockState();
+        static final BlockState air = Blocks.AIR.defaultBlockState();
+        static final BlockState filler = Blocks.OBSIDIAN.defaultBlockState();
         static int anti_normalize(int x, int size) {
             return Math.abs(x < 0 ? x+1 : x) / size;
         }
@@ -168,10 +168,10 @@ public class ModMaterialRules {
             int max_xz = Math.max(xrel, zrel);
             int min_xz = Math.min(xrel, zrel);
             boolean isXMax = max_xz == xrel;
-            boolean isOpen = (max_xz >= 3) && (min_xz <= 3) && (y <= 6) && ((double) (MathHelper.hashCode(
-                    2*anti_normalize(i, size_xz) - MathHelper.sign(i)*MathHelper.sign(halfsize_xz - x)*(isXMax ? 1 : 0),
+            boolean isOpen = (max_xz >= 3) && (min_xz <= 3) && (y <= 6) && ((double) (Mth.getSeed(
+                    2*anti_normalize(i, size_xz) - Mth.sign(i)*Mth.sign(halfsize_xz - x)*(isXMax ? 1 : 0),
                     anti_normalize(j-1, 16),
-                    2*anti_normalize(k, size_xz) - MathHelper.sign(k)*MathHelper.sign(halfsize_xz - z)*(isXMax ? 0 : 1))
+                    2*anti_normalize(k, size_xz) - Mth.sign(k)*Mth.sign(halfsize_xz - z)*(isXMax ? 0 : 1))
                     & 0xFL) / 15.0 > 0.3);
             if (isOpen || (min_xz <=3 && y <= 6 && (i==0 || k==0))) {
                 if (min_xz == 3) return wall;
@@ -194,40 +194,40 @@ public class ModMaterialRules {
             return filler;
         }
 
-        enum Rule implements MaterialRules.MaterialRule {
+        enum Rule implements SurfaceRules.RuleSource {
             INSTANCE;
-            static final CodecHolder<Backrooms.Rule> CODEC = CodecHolder.of(MapCodec.unit(INSTANCE));
+            static final KeyDispatchDataCodec<Backrooms.Rule> CODEC = KeyDispatchDataCodec.of(MapCodec.unit(INSTANCE));
             @Override
-            public CodecHolder<? extends MaterialRules.MaterialRule> codec() {
+            public KeyDispatchDataCodec<? extends SurfaceRules.RuleSource> codec() {
                 return CODEC;
             }
             @Override
-            public MaterialRules.BlockStateRule apply(MaterialRules.MaterialRuleContext materialRuleContext) {
+            public SurfaceRules.SurfaceRule apply(SurfaceRules.Context materialRuleContext) {
                 return new Backrooms();
             }
         }
     }
 
-    public static class Nexus implements MaterialRules.BlockStateRule
+    public static class Nexus implements SurfaceRules.SurfaceRule
     {
-        static final BlockState floor = Blocks.SMOOTH_STONE.getDefaultState();
-        static final BlockState wall = Blocks.OAK_PLANKS.getDefaultState();
-        static final BlockState column1 = Blocks.OAK_LOG.getDefaultState();
-        static final BlockState column2 = Blocks.OAK_LOG.getDefaultState().with(Properties.AXIS, Direction.Axis.X);
-        static final BlockState stair1 = Blocks.OAK_STAIRS.getDefaultState().with(Properties.HORIZONTAL_FACING, Direction.NORTH);
-        static final BlockState stair2 = Blocks.OAK_STAIRS.getDefaultState().with(Properties.HORIZONTAL_FACING, Direction.SOUTH);
-        static final BlockState stair3 = Blocks.OAK_STAIRS.getDefaultState().with(Properties.HORIZONTAL_FACING, Direction.NORTH).with(Properties.BLOCK_HALF, BlockHalf.TOP);
-        static final BlockState stair4 = Blocks.OAK_STAIRS.getDefaultState().with(Properties.HORIZONTAL_FACING, Direction.SOUTH).with(Properties.BLOCK_HALF, BlockHalf.TOP);
-        static final BlockState light1 = Blocks.JACK_O_LANTERN.getDefaultState().with(Properties.HORIZONTAL_FACING, Direction.SOUTH);
-        static final BlockState light2 = Blocks.JACK_O_LANTERN.getDefaultState().with(Properties.HORIZONTAL_FACING, Direction.NORTH);
-        static final BlockState light3 = Blocks.GLOWSTONE.getDefaultState();
-        static final BlockState air = Blocks.AIR.getDefaultState();
+        static final BlockState floor = Blocks.SMOOTH_STONE.defaultBlockState();
+        static final BlockState wall = Blocks.OAK_PLANKS.defaultBlockState();
+        static final BlockState column1 = Blocks.OAK_LOG.defaultBlockState();
+        static final BlockState column2 = Blocks.OAK_LOG.defaultBlockState().setValue(BlockStateProperties.AXIS, Direction.Axis.X);
+        static final BlockState stair1 = Blocks.OAK_STAIRS.defaultBlockState().setValue(BlockStateProperties.HORIZONTAL_FACING, Direction.NORTH);
+        static final BlockState stair2 = Blocks.OAK_STAIRS.defaultBlockState().setValue(BlockStateProperties.HORIZONTAL_FACING, Direction.SOUTH);
+        static final BlockState stair3 = Blocks.OAK_STAIRS.defaultBlockState().setValue(BlockStateProperties.HORIZONTAL_FACING, Direction.NORTH).setValue(BlockStateProperties.HALF, Half.TOP);
+        static final BlockState stair4 = Blocks.OAK_STAIRS.defaultBlockState().setValue(BlockStateProperties.HORIZONTAL_FACING, Direction.SOUTH).setValue(BlockStateProperties.HALF, Half.TOP);
+        static final BlockState light1 = Blocks.JACK_O_LANTERN.defaultBlockState().setValue(BlockStateProperties.HORIZONTAL_FACING, Direction.SOUTH);
+        static final BlockState light2 = Blocks.JACK_O_LANTERN.defaultBlockState().setValue(BlockStateProperties.HORIZONTAL_FACING, Direction.NORTH);
+        static final BlockState light3 = Blocks.GLOWSTONE.defaultBlockState();
+        static final BlockState air = Blocks.AIR.defaultBlockState();
         @Override
         public BlockState tryApply(int i, int j, int k) {
             int x = normalize(i, 8);
             int y = j - 50;
             int z = normalize(k, 16);
-            if (y==-2) return Blocks.BEDROCK.getDefaultState();
+            if (y==-2) return Blocks.BEDROCK.defaultBlockState();
             switch (y) {
                 case -1, 9 -> {
                     if ((z == 10 || z == 6) && (x == 0 || x == 4)) return light3;
@@ -278,35 +278,35 @@ public class ModMaterialRules {
             }
         }
 
-        enum Rule implements MaterialRules.MaterialRule {
+        enum Rule implements SurfaceRules.RuleSource {
             INSTANCE;
-            static final CodecHolder<Nexus.Rule> CODEC = CodecHolder.of(MapCodec.unit(INSTANCE));
+            static final KeyDispatchDataCodec<Nexus.Rule> CODEC = KeyDispatchDataCodec.of(MapCodec.unit(INSTANCE));
             @Override
-            public CodecHolder<? extends MaterialRules.MaterialRule> codec() {
+            public KeyDispatchDataCodec<? extends SurfaceRules.RuleSource> codec() {
                 return CODEC;
             }
             @Override
-            public MaterialRules.BlockStateRule apply(MaterialRules.MaterialRuleContext materialRuleContext) {
+            public SurfaceRules.SurfaceRule apply(SurfaceRules.Context materialRuleContext) {
                 return new Nexus();
             }
         }
     }
 
-    public static class Perfection implements MaterialRules.BlockStateRule
+    public static class Perfection implements SurfaceRules.SurfaceRule
     {
-        static final BlockState cobblestone = Blocks.COBBLESTONE.getDefaultState();
-        static final BlockState lightNorth = Blocks.WALL_TORCH.getDefaultState().with(Properties.HORIZONTAL_FACING, Direction.NORTH);
-        static final BlockState lightSouth = Blocks.WALL_TORCH.getDefaultState().with(Properties.HORIZONTAL_FACING, Direction.SOUTH);
-        static final BlockState lightEast = Blocks.WALL_TORCH.getDefaultState().with(Properties.HORIZONTAL_FACING, Direction.EAST);
-        static final BlockState lightWest = Blocks.WALL_TORCH.getDefaultState().with(Properties.HORIZONTAL_FACING, Direction.WEST);
-        static final BlockState glass = Blocks.GLASS.getDefaultState();
-        static final BlockState air = Blocks.AIR.getDefaultState();
+        static final BlockState cobblestone = Blocks.COBBLESTONE.defaultBlockState();
+        static final BlockState lightNorth = Blocks.WALL_TORCH.defaultBlockState().setValue(BlockStateProperties.HORIZONTAL_FACING, Direction.NORTH);
+        static final BlockState lightSouth = Blocks.WALL_TORCH.defaultBlockState().setValue(BlockStateProperties.HORIZONTAL_FACING, Direction.SOUTH);
+        static final BlockState lightEast = Blocks.WALL_TORCH.defaultBlockState().setValue(BlockStateProperties.HORIZONTAL_FACING, Direction.EAST);
+        static final BlockState lightWest = Blocks.WALL_TORCH.defaultBlockState().setValue(BlockStateProperties.HORIZONTAL_FACING, Direction.WEST);
+        static final BlockState glass = Blocks.GLASS.defaultBlockState();
+        static final BlockState air = Blocks.AIR.defaultBlockState();
         @Override
         public BlockState tryApply(int i, int j, int k) {
             int x = normalize(i, 10);
             int y = j - 50;
             int z = normalize(k, 10);
-            if (y==-2) return Blocks.BEDROCK.getDefaultState();
+            if (y==-2) return Blocks.BEDROCK.defaultBlockState();
             switch (y) {
                 case -1 -> {
                     return cobblestone;
@@ -375,24 +375,24 @@ public class ModMaterialRules {
             }
         }
 
-        enum Rule implements MaterialRules.MaterialRule {
+        enum Rule implements SurfaceRules.RuleSource {
             INSTANCE;
-            static final CodecHolder<Perfection.Rule> CODEC = CodecHolder.of(MapCodec.unit(INSTANCE));
+            static final KeyDispatchDataCodec<Perfection.Rule> CODEC = KeyDispatchDataCodec.of(MapCodec.unit(INSTANCE));
             @Override
-            public CodecHolder<? extends MaterialRules.MaterialRule> codec() {
+            public KeyDispatchDataCodec<? extends SurfaceRules.RuleSource> codec() {
                 return CODEC;
             }
             @Override
-            public MaterialRules.BlockStateRule apply(MaterialRules.MaterialRuleContext materialRuleContext) {
+            public SurfaceRules.SurfaceRule apply(SurfaceRules.Context materialRuleContext) {
                 return new Perfection();
             }
         }
     }
 
-    public static final DeferredRegister<MapCodec<? extends MaterialRules.MaterialRule>> MATERIAL_RULES =
-            DeferredRegister.create(MOD_ID, RegistryKeys.MATERIAL_RULE);
+    public static final DeferredRegister<MapCodec<? extends SurfaceRules.RuleSource>> MATERIAL_RULES =
+            DeferredRegister.create(MOD_ID, Registries.MATERIAL_RULE);
 
-    public static <R extends MaterialRules.MaterialRule, T extends CodecHolder<R>> void register(String name, T holder) {
+    public static <R extends SurfaceRules.RuleSource, T extends KeyDispatchDataCodec<R>> void register(String name, T holder) {
         MATERIAL_RULES.register(name, holder::codec);
     }
 

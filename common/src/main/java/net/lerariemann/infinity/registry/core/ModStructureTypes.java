@@ -4,9 +4,9 @@ import dev.architectury.registry.registries.DeferredRegister;
 import dev.architectury.registry.registries.RegistrySupplier;
 import net.lerariemann.infinity.InfinityMod;
 import net.lerariemann.infinity.structure.*;
-import net.minecraft.registry.RegistryKeys;
-import net.minecraft.structure.StructurePieceType;
-import net.minecraft.world.gen.structure.StructureType;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.world.level.levelgen.structure.StructureType;
+import net.minecraft.world.level.levelgen.structure.pieces.StructurePieceType;
 
 import static net.lerariemann.infinity.InfinityMod.MOD_ID;
 
@@ -16,10 +16,10 @@ public class ModStructureTypes {
     public static RegistrySupplier<StructureType<PyramidStructure>> PYRAMID;
     public static RegistrySupplier<StructureType<SetupperStructure>> SETUPPER;
     public static RegistrySupplier<StructureType<TextStructure>> TEXT;
-    public static final DeferredRegister<StructureType<?>> STRUCTURE_TYPES = DeferredRegister.create(MOD_ID, RegistryKeys.STRUCTURE_TYPE);
-    public static final DeferredRegister<StructurePieceType> STRUCTURE_PIECES = DeferredRegister.create(MOD_ID, RegistryKeys.STRUCTURE_PIECE);
+    public static final DeferredRegister<StructureType<?>> STRUCTURE_TYPES = DeferredRegister.create(MOD_ID, Registries.STRUCTURE_TYPE);
+    public static final DeferredRegister<StructurePieceType> STRUCTURE_PIECES = DeferredRegister.create(MOD_ID, Registries.STRUCTURE_PIECE);
 
-    private static RegistrySupplier<StructurePieceType> register(StructurePieceType.Simple type, String id) {
+    private static RegistrySupplier<StructurePieceType> register(StructurePieceType.ContextlessType type, String id) {
         return register((StructurePieceType)type, id);
     }
     private static RegistrySupplier<StructurePieceType> register(StructurePieceType type, String id) {

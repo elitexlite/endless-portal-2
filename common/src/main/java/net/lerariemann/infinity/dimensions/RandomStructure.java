@@ -4,10 +4,9 @@ import net.lerariemann.infinity.InfinityMod;
 import net.lerariemann.infinity.util.core.CommonIO;
 import net.lerariemann.infinity.util.core.ConfigType;
 import net.lerariemann.infinity.util.core.NbtUtils;
-import net.minecraft.nbt.NbtCompound;
-import net.minecraft.nbt.NbtList;
-import net.minecraft.util.Identifier;
-
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.resources.ResourceLocation;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Random;
@@ -19,7 +18,7 @@ public class RandomStructure {
     public String name;
     public String fullname;
     public Random random;
-    public NbtCompound data;
+    public CompoundTag data;
 
     RandomStructure(int i, RandomBiome b) {
         id = i;
@@ -33,7 +32,7 @@ public class RandomStructure {
         data = parent.PROVIDER.randomElement(random, ConfigType.STRUCTURES);
         assert data.contains("id");
         type = NbtUtils.getString(data,"id");
-        name = Identifier.of(type).getPath().replace("/", "_").replace("\\", "_") + "_" + id;
+        name = ResourceLocation.parse(type).getPath().replace("/", "_").replace("\\", "_") + "_" + id;
 
         data.putString("type", "infinity:setupper");
         data.putString("biomes", parent.fullname);
@@ -52,20 +51,20 @@ public class RandomStructure {
         return parent.PROVIDER.roll(random, key);
     }
 
-    NbtCompound spawnOverrides() {
-        NbtCompound res = new NbtCompound();
-        Map<String, NbtList> moblist = new HashMap<>();
+    CompoundTag spawnOverrides() {
+        CompoundTag res = new CompoundTag();
+        Map<String, ListTag> moblist = new HashMap<>();
         int nummobs = random.nextInt(1, 7);
         for (int i = 0; i < nummobs; i++) {
             String mobcategory = parent.PROVIDER.randomName(random, ConfigType.MOB_CATEGORIES);
-            NbtCompound mob = parent.addMob(mobcategory, false);
-            if (!moblist.containsKey(mobcategory)) moblist.put(mobcategory, new NbtList());
+            CompoundTag mob = parent.addMob(mobcategory, false);
+            if (!moblist.containsKey(mobcategory)) moblist.put(mobcategory, new ListTag());
             moblist.get(mobcategory).add(mob);
         }
         for (String i : moblist.keySet()) {
-            NbtCompound category = new NbtCompound();
+            CompoundTag category = new CompoundTag();
             category.putString("bounding_box", roll("full_box") ? "full" : "piece");
-            category.put("spawns", new NbtList());
+            category.put("spawns", new ListTag());
             res.put(i, category);
         }
         return res;

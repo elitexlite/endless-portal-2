@@ -1,25 +1,25 @@
 package net.lerariemann.infinity.options;
 
 import net.lerariemann.infinity.util.core.NbtUtils;
-import net.minecraft.entity.effect.InstantStatusEffect;
-import net.minecraft.entity.effect.StatusEffect;
-import net.minecraft.entity.effect.StatusEffectInstance;
-import net.minecraft.nbt.NbtCompound;
-import net.minecraft.registry.Registries;
-import net.minecraft.registry.RegistryKey;
-import net.minecraft.registry.RegistryKeys;
-import net.minecraft.registry.entry.RegistryEntry;
-import net.minecraft.server.network.ServerPlayerEntity;
-import net.minecraft.util.Identifier;
+import net.minecraft.core.Holder;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.effect.InstantenousMobEffect;
+import net.minecraft.world.effect.MobEffect;
+import net.minecraft.world.effect.MobEffectInstance;
 
-public record EffectGiver(RegistryEntry<StatusEffect> id, int duration, int amplifier, int cooldown) {
-    public static RegistryEntry<StatusEffect> effectOf(String id) {
-        RegistryEntry<StatusEffect> entry = Registries.STATUS_EFFECT.getOrThrow(RegistryKey.of(RegistryKeys.STATUS_EFFECT, Identifier.of(id)));
-        if (entry == null || entry.value() instanceof InstantStatusEffect) return null;
+public record EffectGiver(Holder<MobEffect> id, int duration, int amplifier, int cooldown) {
+    public static Holder<MobEffect> effectOf(String id) {
+        Holder<MobEffect> entry = BuiltInRegistries.MOB_EFFECT.getOrThrow(ResourceKey.create(Registries.MOB_EFFECT, ResourceLocation.parse(id)));
+        if (entry == null || entry.value() instanceof InstantenousMobEffect) return null;
         return entry;
     }
 
-    public static EffectGiver of(NbtCompound data) {
+    public static EffectGiver of(CompoundTag data) {
         if (data.contains("id")) return new EffectGiver(effectOf(NbtUtils.getString(data, "id")),
                 NbtUtils.getInt(data, "duration", 300),
                 NbtUtils.getInt(data, "amplifier", 0),
@@ -27,9 +27,9 @@ public record EffectGiver(RegistryEntry<StatusEffect> id, int duration, int ampl
         return new EffectGiver(null, 0,0,200);
     }
 
-    public void tryGiveEffect(ServerPlayerEntity player) {
-        if (!isEmpty() && player.getWorld().getTime() % cooldown == 0) {
-            player.addStatusEffect(new StatusEffectInstance(id, duration, amplifier));
+    public void tryGiveEffect(ServerPlayer player) {
+        if (!isEmpty() && player.level().getGameTime() % cooldown == 0) {
+            player.addEffect(new MobEffectInstance(id, duration, amplifier));
         }
     }
 

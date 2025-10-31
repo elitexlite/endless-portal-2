@@ -8,30 +8,30 @@ import net.lerariemann.infinity.access.Timebombable;
 import net.lerariemann.infinity.block.entity.TintableBlockEntity;
 import net.lerariemann.infinity.registry.core.ModComponentTypes;
 import net.lerariemann.infinity.util.core.RandomProvider;
-import net.minecraft.block.BlockState;
-import net.minecraft.block.entity.BlockEntity;
-import net.minecraft.component.type.CustomModelDataComponent;
-import net.minecraft.item.ItemStack;
-import net.minecraft.registry.RegistryKey;
-import net.minecraft.registry.entry.RegistryEntry;
-import net.minecraft.server.network.ServerPlayerEntity;
-import net.minecraft.server.world.ServerWorld;
-import net.minecraft.text.MutableText;
-import net.minecraft.text.Text;
-import net.minecraft.util.Identifier;
-import net.minecraft.util.Util;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.ColorHelper;
-import net.minecraft.util.math.MathHelper;
-import net.minecraft.util.math.noise.DoublePerlinNoiseSampler;
-import net.minecraft.util.math.random.CheckedRandom;
-import net.minecraft.util.math.random.Random;
-import net.minecraft.world.BlockRenderView;
-import net.minecraft.world.BlockView;
-import net.minecraft.world.World;
-import net.minecraft.world.WorldAccess;
-import net.minecraft.world.biome.Biome;
-import net.minecraft.world.level.storage.LevelStorage;
+import net.minecraft.Util;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Holder;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.MutableComponent;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.util.ARGB;
+import net.minecraft.util.Mth;
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.component.CustomModelData;
+import net.minecraft.world.level.BlockAndTintGetter;
+import net.minecraft.world.level.BlockGetter;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.LevelAccessor;
+import net.minecraft.world.level.biome.Biome;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.levelgen.LegacyRandomSource;
+import net.minecraft.world.level.levelgen.synth.NormalNoise;
+import net.minecraft.world.level.storage.LevelStorageSource;
 import org.apache.commons.io.FileUtils;
 
 import java.nio.charset.StandardCharsets;
@@ -43,8 +43,8 @@ import java.util.List;
 @SuppressWarnings("unused")
 public interface InfinityMethods {
     String ofRandomDim = "infinity:random";
-    DoublePerlinNoiseSampler sampler =
-            DoublePerlinNoiseSampler.create(new CheckedRandom(0L), -5, genOctaves(2));
+    NormalNoise sampler =
+            NormalNoise.create(new LegacyRandomSource(0L), -5, genOctaves(2));
 
     static double[] genOctaves(int octaves){
         double[] a = new double[octaves];
@@ -52,45 +52,45 @@ public interface InfinityMethods {
         return a;
     }
     static double sample(BlockPos pos) {
-        return sampler.sample(pos.getX(), pos.getY(), pos.getZ());
+        return sampler.getValue(pos.getX(), pos.getY(), pos.getZ());
     }
 
     /**
      * Converts a string to an identifier in the Infinite Dimensions namespace.
      */
-    static Identifier getId(String value){
-		return Identifier.of(InfinityMod.MOD_ID, value);
+    static ResourceLocation getId(String value){
+		return ResourceLocation.fromNamespaceAndPath(InfinityMod.MOD_ID, value);
 	}
 
     /**
      * Converts a dimension's long value to an identifier in the Infinite Dimensions namespace.
      */
-    static Identifier getDimId(long value){
+    static ResourceLocation getDimId(long value){
 		return getId("generated_" + value);
 	}
 
     /**
      * Checks if a dimension is an Infinite Dimension.
      */
-    static boolean isInfinity(World w) {
-        return isInfinity(w.getRegistryKey());
+    static boolean isInfinity(Level w) {
+        return isInfinity(w.dimension());
     }
-    static boolean isInfinity(RegistryKey<World> key) {
-        return key.getValue().getNamespace().equals(InfinityMod.MOD_ID);
+    static boolean isInfinity(ResourceKey<Level> key) {
+        return key.location().getNamespace().equals(InfinityMod.MOD_ID);
     }
-    static boolean isBiomeInfinity(WorldAccess world, BlockPos pos) {
-        return world.getBiome(pos).getIdAsString().contains("infinity");
+    static boolean isBiomeInfinity(LevelAccessor world, BlockPos pos) {
+        return world.getBiome(pos).getRegisteredName().contains("infinity");
     }
-    static boolean isBiomeInfinity(RegistryEntry<Biome> b) {
-        return b.getIdAsString().contains("infinity");
+    static boolean isBiomeInfinity(Holder<Biome> b) {
+        return b.getRegisteredName().contains("infinity");
     }
-    static boolean isBiomeInfinity(BlockView world, BlockPos pos) {
-        if (world instanceof WorldAccess acc) {
+    static boolean isBiomeInfinity(BlockGetter world, BlockPos pos) {
+        if (world instanceof LevelAccessor acc) {
             return InfinityMethods.isBiomeInfinity(acc, pos);
         }
         else return Platform.isFabric()
                 && world.hasBiomes()
-                && world.getBiomeFabric(pos) instanceof RegistryEntry<Biome> biome
+                && world.getBiomeFabric(pos) instanceof Holder<Biome> biome
                 && InfinityMethods.isBiomeInfinity(biome);
     }
 
@@ -109,8 +109,8 @@ public interface InfinityMethods {
         return (res >= 0) ? res : b + res;
     }
 
-    static void sendUnexpectedError(ServerPlayerEntity player, String type) {
-        player.sendMessage(Text.translatable("error.infinity." + type + ".unexpected"));
+    static void sendUnexpectedError(ServerPlayer player, String type) {
+        player.sendSystemMessage(Component.translatable("error.infinity." + type + ".unexpected"));
     }
 
     static String dimTextPreprocess(String text) {
@@ -124,21 +124,21 @@ public interface InfinityMethods {
      * Convert a provided string into a dimension ID.
      * This also checks if it matches an Easter Egg dimension.
      */
-    static Identifier dimTextToId(String text) {
-        Identifier easterId = InfinityMod.provider.easterizer.getAsEaster(text);
+    static ResourceLocation dimTextToId(String text) {
+        ResourceLocation easterId = InfinityMod.provider.easterizer.getAsEaster(text);
         if (easterId != null)
             return easterId;
         return InfinityMethods.getDimId(getDimensionSeed(text));
     }
 
-    static boolean isTimebombed(ServerWorld world) {
+    static boolean isTimebombed(ServerLevel world) {
         return ((Timebombable)world).infinity$isTimebombed();
     }
 
     /**
      * Check if a dimension exists and has not been timebombed.
      */
-    static boolean dimExists(ServerWorld world) {
+    static boolean dimExists(ServerLevel world) {
         return (world != null && !isTimebombed(world));
     }
 
@@ -150,7 +150,7 @@ public interface InfinityMethods {
         return InfinityMethods.longArithmeticEnabled() ? f.asLong() & Long.MAX_VALUE : f.asInt() & Integer.MAX_VALUE;
     }
 
-    static long getNumericFromId(Identifier id) {
+    static long getNumericFromId(ResourceLocation id) {
         String dimensionName = id.getPath();
         String numericId = dimensionName.substring(dimensionName.lastIndexOf("_") + 1);
         long i;
@@ -164,14 +164,14 @@ public interface InfinityMethods {
     }
 
     private static float bookBoxSample(BlockPos pos, int offset) {
-        return MathHelper.clamp(0.5f * (1f + (float)sampler.sample(4*pos.getX(), 4*(pos.getY() + offset), 4*pos.getZ())), 0f, 1f);
+        return Mth.clamp(0.5f * (1f + (float)sampler.getValue(4*pos.getX(), 4*(pos.getY() + offset), 4*pos.getZ())), 0f, 1f);
     }
-    static int getBookBoxColor(BlockState state, BlockRenderView world, BlockPos pos, int tintIndex) {
+    static int getBookBoxColor(BlockState state, BlockAndTintGetter world, BlockPos pos, int tintIndex) {
         if (pos != null) {
             float r = bookBoxSample(pos, -1000);
             float g = bookBoxSample(pos, 0);
             float b = bookBoxSample(pos, 1000);
-            return MathHelper.hsvToRgb(r, g, b);
+            return Mth.hsvToRgb(r, g, b);
         }
         return 16777215;
     }
@@ -179,13 +179,13 @@ public interface InfinityMethods {
     static int getOverlayColorFromComponents(ItemStack stack, int layer) {
         int color = stack.getComponents().getOrDefault(ModComponentTypes.COLOR.get(), 0xFFFFFF);
         if (layer == 1) {
-            return ColorHelper.fullAlpha(color);
+            return ARGB.opaque(color);
         }
-        return ColorHelper.fullAlpha(0xFFFFFF);
+        return ARGB.opaque(0xFFFFFF);
     }
     static int getItemColorFromComponents(ItemStack stack, int layer) {
         int color = stack.getComponents().getOrDefault(ModComponentTypes.COLOR.get(), 0xFFFFFF);
-        return ColorHelper.fullAlpha(color);
+        return ARGB.opaque(color);
     }
     static int getDiscColorFromComponents(ItemStack stack, int layer) {
         int color = getItemColorFromComponents(stack, layer);
@@ -195,7 +195,7 @@ public interface InfinityMethods {
     /**
      * For use in color providers with blocks which the block entity sets color for.
      */
-    static int getBlockEntityColor(BlockState state, BlockRenderView world, BlockPos pos, int tintIndex) {
+    static int getBlockEntityColor(BlockState state, BlockAndTintGetter world, BlockPos pos, int tintIndex) {
         if (world != null && pos != null) {
             BlockEntity blockEntity = world.getBlockEntity(pos);
             if (blockEntity instanceof TintableBlockEntity be) {
@@ -209,29 +209,29 @@ public interface InfinityMethods {
         return longArithmeticEnabled() ? random.nextLong() : random.nextInt();
     }
 
-    static long getRandomSeed(Random random) {
+    static long getRandomSeed(RandomSource random) {
         return longArithmeticEnabled() ? random.nextLong() : random.nextInt();
     }
 
-    static Identifier getRandomId(java.util.Random random) {
+    static ResourceLocation getRandomId(java.util.Random random) {
         return getDimId(getRandomSeed(random));
     }
     
-    static Identifier getRandomId(Random random) {
+    static ResourceLocation getRandomId(RandomSource random) {
         return getDimId(getRandomSeed(random));
     }
 
-    static MutableText getDimensionNameAsText(Identifier dimension) {
+    static MutableComponent getDimensionNameAsText(ResourceLocation dimension) {
         String name = dimension.toString();
         // Randomly generated dimensions.
         if (name.contains("infinity:generated_"))
-            return Text.translatable("tooltip.infinity.key.generated")
+            return Component.translatable("tooltip.infinity.key.generated")
                     .append(name.replace("infinity:generated_", ""));
         if (name.equals(InfinityMethods.ofRandomDim))
-            return Text.translatable("tooltip.infinity.key.randomise");
+            return Component.translatable("tooltip.infinity.key.randomise");
         // All other dimensions.
-        return Text.translatableWithFallback(
-                Util.createTranslationKey("dimension", dimension),
+        return Component.translatableWithFallback(
+                Util.makeDescriptionId("dimension", dimension),
                 InfinityMethods.formatAsTitleCase(dimension.getPath()));
     }
 
@@ -265,12 +265,12 @@ public interface InfinityMethods {
         return RandomProvider.rule("longArithmeticEnabled");
     }
 
-    static CustomModelDataComponent getColoredModel(int color) {
-        return new CustomModelDataComponent(List.of(), List.of(), List.of(), List.of(color)); 
+    static CustomModelData getColoredModel(int color) {
+        return new CustomModelData(List.of(), List.of(), List.of(), List.of(color)); 
     }
     
-    static boolean deleteLevel(LevelStorage.Session session) {
-        return FileUtils.deleteQuietly(session.getDirectory().path().resolve("datapacks").toFile());
+    static boolean deleteLevel(LevelStorageSource.LevelStorageAccess session) {
+        return FileUtils.deleteQuietly(session.getLevelDirectory().path().resolve("datapacks").toFile());
     }
 
     static int invertColor(int color) {
@@ -282,6 +282,6 @@ public interface InfinityMethods {
             r = 255 - r;
             g = 255 - g;
             b = 255 - b;
-            return ColorHelper.getArgb(a, r, g, b);
+            return ARGB.color(a, r, g, b);
     }
 }

@@ -3,15 +3,14 @@ package net.lerariemann.infinity.features;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import net.lerariemann.infinity.util.var.TextData;
-import net.minecraft.block.BlockState;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.random.Random;
-import net.minecraft.world.StructureWorldAccess;
-import net.minecraft.world.gen.feature.Feature;
-import net.minecraft.world.gen.feature.FeatureConfig;
-import net.minecraft.world.gen.feature.util.FeatureContext;
-import net.minecraft.world.gen.stateprovider.BlockStateProvider;
-
+import net.minecraft.core.BlockPos;
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.level.WorldGenLevel;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.levelgen.feature.Feature;
+import net.minecraft.world.level.levelgen.feature.FeaturePlaceContext;
+import net.minecraft.world.level.levelgen.feature.configurations.FeatureConfiguration;
+import net.minecraft.world.level.levelgen.feature.stateproviders.BlockStateProvider;
 import java.util.List;
 
 public class TextFeature extends Feature<TextFeature.Config> {
@@ -20,12 +19,12 @@ public class TextFeature extends Feature<TextFeature.Config> {
     }
 
     @Override
-    public boolean generate(FeatureContext<Config> context) {
-        StructureWorldAccess structureWorldAccess = context.getWorld();
-        Random random = context.getRandom();
-        BlockPos blockPos = context.getOrigin();
-        blockPos = TextData.mutate(blockPos, context.getConfig().orientation(), 0, -16);
-        String text = context.getConfig().text();
+    public boolean place(FeaturePlaceContext<Config> context) {
+        WorldGenLevel structureWorldAccess = context.level();
+        RandomSource random = context.random();
+        BlockPos blockPos = context.origin();
+        blockPos = TextData.mutate(blockPos, context.config().orientation(), 0, -16);
+        String text = context.config().text();
         int i2 = 8 + random.nextInt(16);
         if (text.length() > i2) {
             int i1 = random.nextInt(text.length() - i2);
@@ -36,25 +35,25 @@ public class TextFeature extends Feature<TextFeature.Config> {
         for (i = 0; i < text.length(); i++) {
             List<Integer> lst = TextData.storage.get(text.charAt(i));
             if (lst != null) {
-                if (!structureWorldAccess.isChunkLoaded(TextData.mutate(blockPos, context.getConfig().orientation(), 0, len + lst.size() - 1))) break;
+                if (!structureWorldAccess.hasChunkAt(TextData.mutate(blockPos, context.config().orientation(), 0, len + lst.size() - 1))) break;
                 for (j = 0; j < lst.size(); j++) {
                     for (k = 0; k < 8; k++) {
                         if ((lst.get(j) >> k)%2 == 1) {
-                            BlockPos blockPos1 = TextData.mutate(blockPos, context.getConfig().orientation(), -k, len + j);
-                            if ((structureWorldAccess.isAir(blockPos1) || context.getConfig().replaceable().contains(structureWorldAccess.getBlockState(blockPos1))))
-                                this.setBlockState(structureWorldAccess, blockPos1, context.getConfig().blockProvider().get(random, blockPos1));
+                            BlockPos blockPos1 = TextData.mutate(blockPos, context.config().orientation(), -k, len + j);
+                            if ((structureWorldAccess.isEmptyBlock(blockPos1) || context.config().replaceable().contains(structureWorldAccess.getBlockState(blockPos1))))
+                                this.setBlock(structureWorldAccess, blockPos1, context.config().blockProvider().getState(random, blockPos1));
                         }
                     }
                 }
-                len += lst.size() + context.getConfig().spacing();
+                len += lst.size() + context.config().spacing();
             }
         }
         return true;
     }
 
-    public record Config(BlockStateProvider blockProvider, List<BlockState> replaceable, int orientation, int spacing, String text) implements FeatureConfig {
+    public record Config(BlockStateProvider blockProvider, List<BlockState> replaceable, int orientation, int spacing, String text) implements FeatureConfiguration {
         public static final Codec<Config> CODEC = RecordCodecBuilder.create(instance -> instance.group(
-                (BlockStateProvider.TYPE_CODEC.fieldOf("block_provider")).forGetter(a -> a.blockProvider),
+                (BlockStateProvider.CODEC.fieldOf("block_provider")).forGetter(a -> a.blockProvider),
                 (Codec.list(BlockState.CODEC).fieldOf("replaceable")).forGetter(a -> a.replaceable),
                 (Codec.INT.fieldOf("orientation")).orElse(2).forGetter(a -> a.orientation),
                 (Codec.INT.fieldOf("spacing")).orElse(1).forGetter(a -> a.spacing),
