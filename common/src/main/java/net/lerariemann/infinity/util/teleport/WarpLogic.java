@@ -83,7 +83,7 @@ public interface WarpLogic {
      * Moves the player to a specified existing dimension.
      */
     static void performWarp(ServerPlayerEntity player, Identifier idForWarp) {
-        MinecraftServer s = player.getServerWorld().getServer();
+        MinecraftServer s = player.getServer();
         RegistryKey<World> key = RegistryKey.of(RegistryKeys.WORLD, idForWarp);
         ServerWorld w = s.getWorld(key);
         if (w==null) {
@@ -91,7 +91,7 @@ public interface WarpLogic {
             return;
         }
 
-        double d = DimensionType.getCoordinateScaleFactor(player.getServerWorld().getDimension(), w.getDimension());
+        double d = DimensionType.getCoordinateScaleFactor(player.getWorld().getDimension(), w.getDimension());
         double y = MathHelper.clamp(player.getY(), w.getBottomY(), w.getHeight());
 
         BlockPos blockPos2 = getPosForWarp(BlockPos.ofFloored(w.getWorldBorder().clamp(player.getX() * d, y, player.getZ() * d)), w);

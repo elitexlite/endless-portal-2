@@ -5,22 +5,20 @@ import com.llamalad7.mixinextras.sugar.Local;
 import net.lerariemann.infinity.options.InfinityOptions;
 import net.lerariemann.infinity.util.InfinityMethods;
 import net.minecraft.block.enums.CameraSubmersionType;
-import net.minecraft.client.render.BackgroundRenderer;
 import net.minecraft.client.render.Camera;
+import net.minecraft.client.render.fog.FogRenderer;
 import net.minecraft.client.world.ClientWorld;
 import net.minecraft.util.math.MathHelper;
 import org.joml.Vector4f;
 import org.spongepowered.asm.mixin.Mixin;
-import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
-import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 import java.awt.Color;
 
-@Mixin(BackgroundRenderer.class)
+@Mixin(FogRenderer.class)
 public class BackgroundRendererMixin {
     //TODO fix
 //    @Shadow
@@ -32,21 +30,22 @@ public class BackgroundRendererMixin {
 
 
     @Inject(method = "getFogColor",
-            at= @At(value = "INVOKE", target = "Lnet/minecraft/client/render/BackgroundRenderer;getFogModifier(Lnet/minecraft/entity/Entity;F)Lnet/minecraft/client/render/BackgroundRenderer$StatusEffectFogModifier;"))
-    private static void injected(Camera camera, float tickDelta, ClientWorld world, int clampedViewDistance, float skyDarkness, CallbackInfoReturnable<Vector4f> cir) {
+            at= @At(value = "INVOKE", target = "Lnet/minecraft/client/render/fog/FogModifier;getFogColor(Lnet/minecraft/client/world/ClientWorld;Lnet/minecraft/client/render/Camera;IF)I"))
+    private static void injected(Camera camera, float tickProgress, ClientWorld world, int viewDistance, float skyDarkness, boolean thick, CallbackInfoReturnable<Vector4f> cir) {
         InfinityOptions options = InfinityOptions.access(world);
         if (options.getSkyType().equals("rainbow") && camera.getSubmersionType() == CameraSubmersionType.NONE) {
-            infinity$applyRainbowFog(world, tickDelta);
+            infinity$applyRainbowFog(world, tickProgress);
         }
     }
 
     /* Disable void fog in custom dimensions. */
-    @ModifyExpressionValue(method = "getFogColor",
-    at = @At(value = "INVOKE", target = "Lnet/minecraft/client/world/ClientWorld$Properties;getHorizonShadingRatio()F"))
-    private static float inj(float original, @Local(argsOnly = true) ClientWorld world) {
-        if (!InfinityMethods.isInfinity(world)) return original;
-        return InfinityOptions.access(world).getHorizonShadingRatio();
-    }
+    //FIXME
+//    @ModifyExpressionValue(method = "getFogColor",
+//    at = @At(value = "INVOKE", target = "Lnet/minecraft/client/render/fog/FogModifier;shouldApply(Lnet/minecraft/block/enums/CameraSubmersionType;Lnet/minecraft/entity/Entity;)Z"))
+//    private static boolean inj(boolean original, @Local(argsOnly = true) ClientWorld world) {
+//        if (!InfinityMethods.isInfinity(world)) return original;
+//        return InfinityOptions.access(world).getHorizonShadingRatio();
+//    }
 
     @Unique
     private static void infinity$applyRainbowFog(ClientWorld world, float tickDelta) {

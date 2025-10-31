@@ -22,6 +22,8 @@ import net.minecraft.registry.RegistryWrapper;
 import net.minecraft.sound.SoundCategory;
 import net.minecraft.sound.SoundEvent;
 import net.minecraft.sound.SoundEvents;
+import net.minecraft.storage.ReadView;
+import net.minecraft.storage.WriteView;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.World;
 import org.jetbrains.annotations.Nullable;
@@ -159,26 +161,26 @@ public class ChromaticBlockEntity extends TintableBlockEntity {
     }
 
     @Override
-    public void readNbt(NbtCompound nbt, RegistryWrapper.WrapperLookup registryLookup) {
-        super.readNbt(nbt, registryLookup);
-        if (nbt.get("color").getType() == NbtElement.INT_TYPE)
-            setColor(nbt.getInt("color").get());
-        else if (nbt.get("color").getType() == NbtElement.COMPOUND_TYPE) {
-            NbtCompound color = NbtUtils.getCompound(nbt, "color");
-            hue = NbtUtils.getShort(color, "h");
-            saturation = NbtUtils.getShort(color, "s");
-            brightness = NbtUtils.getShort(color, "b");
+    public void readData(ReadView nbt) {
+        super.readData(nbt);
+        if (nbt.contains("color") && nbt.getInt("color", 0) != 0) {
+            var color = nbt.getOptionalInt("color");
+            setColor(color.get());
+        }
+        else if (nbt.getOptionalReadView("color").isPresent()) {
+            ReadView color = nbt.getOptionalReadView("color").get();
+            hue = (short) color.getShort("h", (short)0);
+            saturation = (short) color.getShort("s", (short)0);
+            brightness = (short) color.getShort("b", (short)0);
             updateColor();
         }
     }
     @Override
-    protected void writeNbt(NbtCompound nbt, RegistryWrapper.WrapperLookup registryLookup) {
-        super.writeNbt(nbt, registryLookup);
-        NbtCompound color = new NbtCompound();
-        color.putShort("h", hue);
-        color.putShort("s", saturation);
-        color.putShort("b", brightness);
-        nbt.put("color", color);
+    protected void writeData(WriteView nbt) {
+        super.writeData(nbt);
+        nbt.putShort("h", hue);
+        nbt.putShort("s", saturation);
+        nbt.putShort("b", brightness);
     }
 
     public int getTint() {

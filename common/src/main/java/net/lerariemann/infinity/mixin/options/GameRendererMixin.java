@@ -17,15 +17,13 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(GameRenderer.class)
 public abstract class GameRendererMixin implements GameRendererAccess {
-    @Shadow
-    @Final
-    private ResourceManager resourceManager;
+
     @Shadow
     protected abstract void setPostProcessor(Identifier id);
 
     @Override
     public void infinity$loadPP(Identifier id) {
-        if (resourceManager.getResource(id).isPresent()) {
+        if (MinecraftClient.getInstance().getResourceManager().getResource(id).isPresent()) {
             setPostProcessor(id);
         }
         else {

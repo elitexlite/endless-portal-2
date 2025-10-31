@@ -12,16 +12,16 @@ import org.spongepowered.asm.mixin.injection.At;
  * I fixed that :D */
 @Mixin(BeeEntity.MoveToHiveGoal.class)
 public abstract class BeeGoalMixin {
-    @WrapOperation(method = "<init>", at = @At(value = "INVOKE", target = "Lnet/minecraft/util/math/random/Random;nextInt(I)I"))
-    private int inj(Random instance, int i, Operation<Integer> original) {
-        return 10;
-    }
-
-    @Mixin(BeeEntity.MoveToFlowerGoal.class)
-    public abstract static class BeeGoalMixin2 {
-        @WrapOperation(method = "<init>", at = @At(value = "INVOKE", target = "Lnet/minecraft/util/math/random/Random;nextInt(I)I"))
-        private int inj(Random instance, int i, Operation<Integer> original) {
-            return 10;
-        }
-    }
+//    @WrapOperation(method = "<init>", at = @At(value = "INVOKE", target = "Lnet/minecraft/util/math/random/Random;nextInt(I)I"))
+//    private int inj(Random instance, int i, Operation<Integer> original) {
+//        return 10;
+//    }
+//
+//    @Mixin(BeeEntity.MoveToFlowerGoal.class)
+//    public abstract static class BeeGoalMixin2 {
+//        @WrapOperation(method = "<init>", at = @At(value = "INVOKE", target = "Lnet/minecraft/util/math/random/Random;nextInt(I)I"))
+//        private int inj(Random instance, int i, Operation<Integer> original) {
+//            return 10;
+//        }
+//    }
 }

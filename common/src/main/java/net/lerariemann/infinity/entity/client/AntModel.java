@@ -79,7 +79,7 @@ public class AntModel extends EntityModel<AntEntityRenderState> {
 
 
 
-	@Override
+//	@Override
 	public Optional<ModelPart> getPart(String part) {
 		return Optional.of(body);
 	}

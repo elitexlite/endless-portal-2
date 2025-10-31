@@ -16,6 +16,8 @@ import net.minecraft.registry.RegistryWrapper;
 import net.minecraft.registry.entry.RegistryEntry;
 import net.minecraft.screen.PropertyDelegate;
 import net.minecraft.server.world.ServerWorld;
+import net.minecraft.storage.ReadView;
+import net.minecraft.storage.WriteView;
 import net.minecraft.util.Identifier;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.World;
@@ -61,20 +63,22 @@ public class BiomeBottleBlockEntity extends TintableBlockEntity {
         this.biome = i;
     }
 
-    public void writeNbt(NbtCompound tag, RegistryWrapper.WrapperLookup registryLookup) {
-        super.writeNbt(tag, registryLookup);
-        tag.putString("Biome", biome.toString());
-        tag.putInt("Color", color);
-        tag.putInt("Charge", charge);
-        if (from_charge > 0) tag.putInt("from_charge", from_charge);
+    @Override
+    protected void writeData(WriteView view) {
+        super.writeData(view);
+        view.putString("Biome", biome.toString());
+        view.putInt("Color", color);
+        view.putInt("Charge", charge);
+        if (from_charge > 0) view.putInt("from_charge", from_charge);
     }
 
-    public void readNbt(NbtCompound tag, RegistryWrapper.WrapperLookup registryLookup) {
-        super.readNbt(tag, registryLookup);
-        this.charge = NbtUtils.getInt(tag, "Charge");
-        this.biome = Identifier.of(NbtUtils.getString(tag, "Biome"));
-        this.color = NbtUtils.getInt(tag, "Color");
-        this.from_charge = NbtUtils.getInt(tag, "from_charge", 0);
+    @Override
+    public void readData(ReadView view) {
+        super.readData(view);
+        this.charge = NbtUtils.getInt(view, "Charge");
+        this.biome = Identifier.of(NbtUtils.getString(view, "Biome"));
+        this.color = NbtUtils.getInt(view, "Color");
+        this.from_charge = NbtUtils.getInt(view, "from_charge", 0);
     }
 
     @Override

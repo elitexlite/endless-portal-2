@@ -189,10 +189,10 @@ public interface Iridescence {
     }
 
     static void loadShader(ServerPlayerEntity player) {
-        ModPayloads.sendShaderPayload(player, player.getServerWorld(), true);
+        ModPayloads.sendShaderPayload(player, player.getWorld(), true);
     }
     static void unloadShader(ServerPlayerEntity player) {
-        ModPayloads.sendShaderPayload(player, player.getServerWorld(), false);
+        ModPayloads.sendShaderPayload(player, player.getWorld(), false);
     }
 
     static boolean shouldApplyShader(@Nullable PlayerEntity player) {
@@ -224,7 +224,7 @@ public interface Iridescence {
         compound.putDouble("x", player.getPos().x);
         compound.putDouble("y", player.getPos().y);
         compound.putDouble("z", player.getPos().z);
-        compound.putString("dim", player.getServerWorld().getRegistryKey().getValue().toString());
+        compound.putString("dim", player.getWorld().getRegistryKey().getValue().toString());
         CommonIO.write(compound, InfinityMod.provider.savingPath, player.getUuidAsString() + ".json");
     }
 
@@ -239,7 +239,7 @@ public interface Iridescence {
         Path cookie = InfinityMod.provider.savingPath.resolve(player.getUuidAsString() + ".json");
         try {
             NbtCompound comp = CommonIO.read(cookie);
-            player.teleport(player.server.getWorld(RegistryKey.of(RegistryKeys.WORLD, Identifier.of(NbtUtils.getString(comp, "dim")))),
+            player.teleport(player.getWorld().getServer().getWorld(RegistryKey.of(RegistryKeys.WORLD, Identifier.of(NbtUtils.getString(comp, "dim")))),
                     NbtUtils.getDouble(comp, "x"), NbtUtils.getDouble(comp, "y"), NbtUtils.getDouble(comp, "z"), Set.of(), player.getYaw(), player.getPitch(), false);
         } catch (Exception e) {
             WarpLogic.respawnAlive(player);
@@ -251,7 +251,7 @@ public interface Iridescence {
     }
 
     static Identifier getIdForWarp(ServerPlayerEntity player) {
-        ServerWorld w = player.getServerWorld().getServer().getOverworld();
+        ServerWorld w = player.getWorld().getServer().getOverworld();
         return InfinityMethods.getRandomId(new Random(w.getSeed() + w.getTime() / ticksInHour));
     }
 

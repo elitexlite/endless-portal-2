@@ -15,6 +15,8 @@ import net.minecraft.registry.RegistryWrapper;
 import net.minecraft.screen.PropertyDelegate;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.world.ServerWorld;
+import net.minecraft.storage.ReadView;
+import net.minecraft.storage.WriteView;
 import net.minecraft.util.Identifier;
 import net.minecraft.util.math.BlockPos;
 import org.jetbrains.annotations.Nullable;
@@ -138,43 +140,41 @@ public class InfinityPortalBlockEntity extends TintableBlockEntity {
     }
 
 
-    public void writeNbt(NbtCompound tag, RegistryWrapper.WrapperLookup registryLookup) {
-        super.writeNbt(tag, registryLookup);
+    @Override
+    protected void writeData(WriteView tag) {
+        super.writeData(tag);
         tag.putInt("Color", this.portalColor);
         tag.putString("Dimension", this.dimension.toString());
         tag.putBoolean("Open", this.isOpen);
         if (otherSidePos != null) {
-            NbtCompound pos = new NbtCompound();
-            pos.putInt("x", otherSidePos.getX());
-            pos.putInt("y", otherSidePos.getY());
-            pos.putInt("z", otherSidePos.getZ());
-            tag.put("other_side", pos);
+            tag.put("other_side", BlockPos.CODEC, otherSidePos);
         }
     }
 
-    public void readNbt(NbtCompound tag, RegistryWrapper.WrapperLookup registryLookup) {
-        super.readNbt(tag, registryLookup);
-        if (tag.get("Dimension").getType() == NbtElement.INT_TYPE) { //conversion from legacy formats
-            this.portalColor = NbtUtils.getInt(tag, "Dimension") & 0xFFFFFF;
-            if (tag.contains("DimensionName")) {
-                this.dimension = Identifier.of(NbtUtils.getString(tag, "DimensionName"));
-            }
-            else this.dimension = InfinityMethods.getDimId(this.portalColor);
-        }
-        else if (tag.get("Dimension").getType() == NbtElement.STRING_TYPE) { //new better format
-            this.dimension = Identifier.of(NbtUtils.getString(tag, "Dimension"));
+    @Override
+    protected void readData(ReadView view) {
+        super.readData(view);
+//        if (view.get("Dimension").getType() == NbtElement.INT_TYPE) { //conversion from legacy formats
+//            this.portalColor = NbtUtils.getInt(tag, "Dimension") & 0xFFFFFF;
+//            if (tag.contains("DimensionName")) {
+//                this.dimension = Identifier.of(NbtUtils.getString(tag, "DimensionName"));
+//            }
+//            else this.dimension = InfinityMethods.getDimId(this.portalColor);
+//        }
+//        else
+        if (view.contains("Dimension")) { //new better format
+            this.dimension = Identifier.of(NbtUtils.getString(view, "Dimension"));
             if (world != null && world.getServer() != null)
-                this.portalColor = NbtUtils.getInt(tag, "Color", PortalColorApplier.of(dimension, world.getServer()).apply(pos) & 0xFFFFFF);
+                this.portalColor = NbtUtils.getInt(view, "Color", PortalColorApplier.of(dimension, world.getServer()).apply(pos) & 0xFFFFFF);
             else
-                this.portalColor = NbtUtils.getInt(tag, "Color", PortalColorApplier.of(dimension, new NbtCompound()).apply(pos) & 0xFFFFFF);
+                this.portalColor = NbtUtils.getInt(view, "Color", PortalColorApplier.of(dimension, new NbtCompound()).apply(pos) & 0xFFFFFF);
         }
         else {
             setDimension(InfinityMethods.getRandomSeed(new Random())); //random by default
         }
-        this.isOpen = NbtUtils.getBoolean(tag, "Open", false);
-        if (tag.contains("other_side")) {
-            NbtCompound pos = NbtUtils.getCompound(tag,"other_side");
-            otherSidePos = new BlockPos(NbtUtils.getInt(pos, "x"), NbtUtils.getInt(pos, "y"), NbtUtils.getInt(pos, "z"));
+        this.isOpen = NbtUtils.getBoolean(view, "Open", false);
+        if (view.contains("other_side")) {
+            otherSidePos = view.read("other_side", BlockPos.CODEC).get();
         }
     }
 

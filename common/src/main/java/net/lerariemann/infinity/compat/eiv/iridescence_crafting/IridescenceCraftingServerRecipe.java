@@ -42,14 +42,14 @@ public class IridescenceCraftingServerRecipe implements IEivServerRecipe {
     @Override
     public void writeToTag(NbtCompound tag) {
         tag.put("ingredient", EivTagUtil.writeIngredient(this.input));
-        tag.put("result", EivTagUtil.encodeItemStack(this.output));
+        tag.put("result", EivTagUtil.encodeItemStackOnServer(this.output));
         tag.put("lore", NbtString.of(this.lore));
     }
 
     @Override
     public void loadFromTag(NbtCompound tag) {
         this.input = EivTagUtil.readIngredient(NbtUtils.getCompound(tag, "ingredient"));
-        this.output = EivTagUtil.decodeItemStack(NbtUtils.getCompound(tag, "result"));
+        this.output = EivTagUtil.decodeItemStackOnClient(NbtUtils.getCompound(tag, "result"));
         this.lore = NbtUtils.getString(tag,"lore");
     }
 

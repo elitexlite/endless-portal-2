@@ -305,10 +305,10 @@ public interface ConfigGenerator {
     }
 
     static void generateLootTables(ReloadableRegistries.Lookup reloadableRegistries) {
-        var r = reloadableRegistries.getIds(RegistryKeys.LOOT_TABLE);
+        var r = reloadableRegistries.createRegistryLookup().getOrThrow(RegistryKeys.LOOT_TABLE);
         DataCollection lootTables = new DataCollection.Logged(ConfigType.LOOT_TABLES, "loot tables");
-        r.forEach(id -> {
-            lootTables.addIdentifier(id);
+        r.streamKeys().forEach(id -> {
+            lootTables.addIdentifier(id.getValue());
         });
         lootTables.save();
     }

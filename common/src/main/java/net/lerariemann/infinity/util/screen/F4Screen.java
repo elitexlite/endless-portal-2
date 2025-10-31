@@ -3,6 +3,7 @@ package net.lerariemann.infinity.util.screen;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.lerariemann.infinity.util.InfinityMethods;
+import net.minecraft.client.gl.RenderPipelines;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.gui.screen.ingame.*;
 import net.minecraft.client.gui.widget.TextFieldWidget;
@@ -80,7 +81,7 @@ public class F4Screen extends HandledScreen<F4ScreenHandler> {
 
     @Override
     protected void drawBackground(DrawContext context, float delta, int mouseX, int mouseY) {
-        context.drawGuiTexture(RenderLayer::getGuiTextured, InfinityMethods.getId("textures/gui/f4.png"),
+        context.drawGuiTexture(RenderPipelines.GUI_TEXTURED, InfinityMethods.getId("textures/gui/f4.png"),
                 x, y, this.backgroundWidth, this.backgroundHeight);
     }
 }

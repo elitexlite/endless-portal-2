@@ -19,6 +19,8 @@ import net.minecraft.nbt.NbtCompound;
 import net.minecraft.registry.tag.FluidTags;
 import net.minecraft.sound.SoundEvent;
 import net.minecraft.sound.SoundEvents;
+import net.minecraft.storage.ReadView;
+import net.minecraft.storage.WriteView;
 import net.minecraft.util.ActionResult;
 import net.minecraft.util.Hand;
 import net.minecraft.util.math.BlockPos;
@@ -89,8 +91,8 @@ public class AntEntity extends AbstractChessFigure {
     }
 
     @Override
-    public void readCustomDataFromNbt(NbtCompound nbt) {
-        super.readCustomDataFromNbt(nbt);
+    public void readCustomData(ReadView nbt) {
+        super.readCustomData(nbt);
         this.dropsLoot = NbtUtils.getBoolean(nbt, "dropsLoot", true);
         this.direction = switch(NbtUtils.getString(nbt, "direction")) {
             case "N" -> Direction.NORTH;
@@ -99,14 +101,13 @@ public class AntEntity extends AbstractChessFigure {
             default -> Direction.EAST;
         };
         if (nbt.contains("last_changed_pos")) {
-            NbtCompound pos = NbtUtils.getCompound(nbt, "last_changed_pos");
-            this.lastChangedPos = new BlockPos(NbtUtils.getInt(pos, "x"), NbtUtils.getInt(nbt,"y"), NbtUtils.getInt(nbt, "z"));
+            this.lastChangedPos = nbt.read("last_changed_pos", BlockPos.CODEC).get();
         }
     }
 
     @Override
-    public void writeCustomDataToNbt(NbtCompound nbt) {
-        super.writeCustomDataToNbt(nbt);
+    public void writeData(WriteView nbt) {
+        super.writeCustomData(nbt);
         nbt.putBoolean("dropsLoot", dropsLoot);
         nbt.putString("direction", switch(this.direction) {
                     case Direction.NORTH -> "N";
@@ -115,11 +116,7 @@ public class AntEntity extends AbstractChessFigure {
                     default -> "E";
                 });
         if (lastChangedPos != null) {
-            NbtCompound pos = new NbtCompound();
-            pos.putInt("x", lastChangedPos.getX());
-            pos.putInt("y", lastChangedPos.getY());
-            pos.putInt("z", lastChangedPos.getZ());
-            nbt.put("last_changed_pos", pos);
+            nbt.put("last_changed_pos", BlockPos.CODEC, lastChangedPos);
         }
     }
 

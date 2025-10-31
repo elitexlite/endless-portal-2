@@ -83,7 +83,7 @@ public class ModPayloads {
         }
     }
     public static void sendShaderPayload(ServerPlayerEntity player) {
-        sendShaderPayload(player, player.getServerWorld(), Iridescence.shouldApplyShader(player));
+        sendShaderPayload(player, player.getWorld(), Iridescence.shouldApplyShader(player));
     }
     public static void sendShaderPayload(ServerPlayerEntity player, ServerWorld world) {
         sendShaderPayload(player, world, Iridescence.shouldApplyShader(player));
@@ -158,7 +158,7 @@ public class ModPayloads {
     public static void receiveF4DeployPayload(ServerPlayerEntity player) {
         ItemStack st = player.getStackInHand(Hand.MAIN_HAND);
         if (st.isOf(ModItems.F4.get())) {
-            ActionResult result = F4Item.deploy(player.getServerWorld(), player, Hand.MAIN_HAND);
+            ActionResult result = F4Item.deploy(player.getWorld(), player, Hand.MAIN_HAND);
 //            player.setStackInHand(Hand.MAIN_HAND, result);
         }
     }

@@ -16,9 +16,9 @@ import net.minecraft.entity.effect.StatusEffectInstance;
 import net.minecraft.entity.mob.Angerable;
 import net.minecraft.entity.mob.MobEntity;
 import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.particle.EntityEffectParticleEffect;
 import net.minecraft.particle.ParticleEffect;
 import net.minecraft.particle.ParticleTypes;
+import net.minecraft.particle.TintedParticleEffect;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.sound.SoundEvents;
 import net.minecraft.util.Identifier;
@@ -107,7 +107,7 @@ public class IridescentEffect extends StatusEffect implements ModStatusEffects.S
     @Override
     public ParticleEffect createParticle(StatusEffectInstance effect) {
         float hue = effect.getDuration() / 13.0f;
-        return EntityEffectParticleEffect.create(
+        return TintedParticleEffect.create(
                 ParticleTypes.ENTITY_EFFECT, ColorHelper.fullAlpha(Color.HSBtoRGB(hue - (int)hue, 1.0f, 1.0f)));
     }
 

@@ -1,5 +1,6 @@
 package net.lerariemann.infinity.entity.custom;
 
+import com.mojang.serialization.Codec;
 import net.lerariemann.infinity.InfinityMod;
 import net.lerariemann.infinity.iridescence.Iridescence;
 import net.lerariemann.infinity.util.core.ConfigType;
@@ -21,14 +22,14 @@ import net.minecraft.entity.data.TrackedData;
 import net.minecraft.entity.data.TrackedDataHandlerRegistry;
 import net.minecraft.entity.mob.*;
 import net.minecraft.item.ItemStack;
-import net.minecraft.loot.LootTable;
 import net.minecraft.nbt.NbtCompound;
 import net.minecraft.registry.Registries;
-import net.minecraft.registry.RegistryKey;
-import net.minecraft.registry.RegistryKeys;
 import net.minecraft.server.world.ServerWorld;
+import net.minecraft.storage.ReadView;
+import net.minecraft.storage.WriteView;
 import net.minecraft.text.Text;
 import net.minecraft.util.Identifier;
+import net.minecraft.util.dynamic.Codecs;
 import net.minecraft.world.*;
 import org.jetbrains.annotations.Nullable;
 
@@ -42,9 +43,20 @@ public class ChaosPawn extends AbstractChessFigure {
     public ChaosPawn(EntityType<? extends ChaosPawn> entityType, World world) {
         super(entityType, world);
     }
-    public void setColors(NbtCompound i) {
-        this.dataTracker.set(colors, i);
+    public void setColors(Map<String, Integer> i) {
+        NbtCompound nbtCompound = new NbtCompound();
+        Arrays.stream((new String[]{"body", "left_arm", "right_arm", "left_leg", "right_leg", "head", "hat"})).forEach(
+                s -> nbtCompound.putInt(s, i.get(s)));
+        this.dataTracker.set(colors, nbtCompound);
     }
+
+    public LinkedHashMap<String, Integer> getColorMap(NbtCompound nbtCompound) {
+        LinkedHashMap<String, Integer> i = new LinkedHashMap<>();
+        Arrays.stream((new String[]{"body", "left_arm", "right_arm", "left_leg", "right_leg", "head", "hat"})).forEach(
+                s -> nbtCompound.putInt(s, nbtCompound.getInt(s, 0)));
+        return i;
+    }
+
     public NbtCompound getColors() {
         return this.dataTracker.get(colors);
     }
@@ -88,15 +100,15 @@ public class ChaosPawn extends AbstractChessFigure {
     }
 
     @Override
-    public void writeCustomDataToNbt(NbtCompound nbt) {
-        super.writeCustomDataToNbt(nbt);
-        nbt.put("colors", getColors());
+    public void writeCustomData(WriteView nbt) {
+        super.writeCustomData(nbt);
+        nbt.put("colors", Codec.unboundedMap(Codecs.NON_EMPTY_STRING, Codecs.POSITIVE_INT), getColorMap(getColors()));
         nbt.putInt("case", getCase());
     }
     @Override
-    public void readCustomDataFromNbt(NbtCompound nbt) {
-        super.readCustomDataFromNbt(nbt);
-        this.setColors(NbtUtils.getCompound(nbt, "colors"));
+    public void readCustomData(ReadView nbt) {
+        super.readCustomData(nbt);
+        this.setColors(nbt.read("colors", Codec.unboundedMap(Codecs.NON_EMPTY_STRING, Codecs.POSITIVE_INT)).get());
         this.dataTracker.set(special_case, NbtUtils.getInt(nbt, "case"));
     }
 
@@ -115,15 +127,16 @@ public class ChaosPawn extends AbstractChessFigure {
 //        return RegistryKey.of(RegistryKeys.LOOT_TABLE, i);
 //    }
 
-    public static NbtCompound getColorSetup(Supplier<Integer> colorSupplier) {
-        NbtCompound c = new NbtCompound();
+    public static LinkedHashMap<String, Integer> getColorSetup(Supplier<Integer> colorSupplier) {
+        LinkedHashMap<String, Integer> c = new LinkedHashMap<>();
         Arrays.stream((new String[]{"body", "left_arm", "right_arm", "left_leg", "right_leg"})).forEach(
-                s -> c.putInt(s, colorSupplier.get()));
+                s -> c.put(s, colorSupplier.get()));
         int head = colorSupplier.get();
-        c.putInt("head", head);
-        c.putInt("hat", 0xFFFFFF ^ head);
+        c.put("head", head);
+        c.put("hat", 0xFFFFFF ^ head);
         return c;
     }
+
 
     public void setAllColors(int color) {
         this.setColors(getColorSetup(() -> color));

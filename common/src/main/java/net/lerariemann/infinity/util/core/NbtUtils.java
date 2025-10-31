@@ -4,6 +4,8 @@ import net.lerariemann.infinity.InfinityMod;
 import net.minecraft.nbt.NbtCompound;
 import net.minecraft.nbt.NbtElement;
 import net.minecraft.nbt.NbtList;
+import net.minecraft.storage.ReadView;
+import net.minecraft.storage.WriteView;
 
 import java.util.Random;
 
@@ -21,15 +23,24 @@ public interface NbtUtils {
     static int getInt(NbtCompound data, String key, int def) {
         return (NbtUtils.getType(data, key) == NbtElement.INT_TYPE) ? NbtUtils.getInt(data, key) : def;
     }
+    static int getInt(ReadView data, String key, int def) {
+        return NbtUtils.getInt(data, key);
+    }
     static double getDouble(NbtCompound data, String key, double def) {
         return (NbtUtils.getType(data, key) == NbtElement.DOUBLE_TYPE) ? NbtUtils.getDouble(data, key) : def;
     }
     static boolean getBoolean(NbtCompound data, String key, boolean def) {
         return (data.contains(key)) ? NbtUtils.getBoolean(data, key) : def;
     }
+    static boolean getBoolean(ReadView data, String key, boolean def) {
+        return NbtUtils.getBoolean(data, key);
+    }
 
     static String getString(NbtCompound data, String key) {
         return data.getString(key).orElse("");
+    }
+    static String getString(ReadView data, String key) {
+        return data.getString(key, "");
     }
     static NbtCompound getCompound(NbtCompound data, String key) {
         return data.getCompound(key).orElse(new NbtCompound());
@@ -37,14 +48,23 @@ public interface NbtUtils {
     static float getFloat(NbtCompound data, String key) {
         return data.getFloat(key).orElse(0f);
     }
+    static float getFloat(ReadView data, String key) {
+        return data.getFloat(key, 0f);
+    }
     static int getInt(NbtCompound data, String key) {
         return data.getInt(key).orElse(0);
+    }
+    static int getInt(ReadView data, String key) {
+        return data.getInt(key, 0);
     }
     static double getDouble(NbtCompound data, String key) {
         return data.getDouble(key).orElse(0d);
     }
     static boolean getBoolean(NbtCompound data, String key) {
         return data.getBoolean(key).orElse(false);
+    }
+    static boolean getBoolean(ReadView data, String key) {
+        return data.getBoolean(key, false);
     }
     static short getShort(NbtCompound data, String key) {
         return data.getShort(key).get();

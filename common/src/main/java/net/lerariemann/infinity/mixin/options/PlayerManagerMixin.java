@@ -60,7 +60,7 @@ public class PlayerManagerMixin {
         }
         InfinityMod.LOGGER.info("Sending sound pack to client");
         if (RandomProvider.rule("useSoundSyncPackets")) ModPayloads.sendSoundPackPayload(player, CommonIO.read(
-                player.server.getSavePath(WorldSavePath.DATAPACKS).resolve("client_sound_pack_data.json")));
+                player.getWorld().getServer().getSavePath(WorldSavePath.DATAPACKS).resolve("client_sound_pack_data.json")));
     }
 
     @Inject(method="sendWorldInfo", at = @At("TAIL"))

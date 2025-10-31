@@ -21,7 +21,7 @@ public class ConfigGenInvocation {
     public BlockPos pos;
 
     public static void invokeOn(ServerPlayerEntity player) {
-        ServerWorld w = player.getServerWorld();
+        ServerWorld w = player.getWorld();
         int y = w.getHeight() - 10;
         BlockPos pos = new BlockPos(player.getBlockX(), y, player.getBlockZ());
         (new ConfigGenInvocation(w, pos)).run();

@@ -34,10 +34,10 @@ import java.util.Set;
 @Mixin(ServerPlayerEntity.class)
 public abstract class ServerPlayerEntityMixin extends PlayerEntity implements ServerPlayerEntityAccess {
     public ServerPlayerEntityMixin(World world, BlockPos pos, float yaw, GameProfile gameProfile) {
-        super(world, pos, yaw, gameProfile);
+        super(world, gameProfile);
     }
 
-    @Shadow public abstract ServerWorld getServerWorld();
+    @Shadow public abstract ServerWorld getWorld();
     @Shadow public abstract @Nullable Entity teleportTo(TeleportTarget teleportTarget);
     @Unique private long infinity$ticksUntilWarp;
     @Unique private Identifier infinity$idForWarp;
@@ -64,7 +64,7 @@ public abstract class ServerPlayerEntityMixin extends PlayerEntity implements Se
         if (--this.infinity$ticksUntilWarp == 0L)
             WarpLogic.performWarp(player, infinity$idForWarp);
         /* Handle effects from dimension deletion */
-        ((Timebombable)getServerWorld()).tickTimebombProgress(player);
+        ((Timebombable)getWorld()).tickTimebombProgress(player);
     }
 
     @Inject(method = "changeGameMode", at = @At("RETURN"))
