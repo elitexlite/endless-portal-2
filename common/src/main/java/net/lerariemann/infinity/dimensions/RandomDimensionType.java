@@ -2,6 +2,8 @@ package net.lerariemann.infinity.dimensions;
 
 import net.lerariemann.infinity.InfinityMod;
 import net.lerariemann.infinity.util.core.CommonIO;
+import net.lerariemann.infinity.util.core.ConfigType;
+import net.lerariemann.infinity.util.core.NbtUtils;
 import net.lerariemann.infinity.util.core.RandomProvider;
 import net.minecraft.nbt.*;
 
@@ -42,10 +44,10 @@ public class RandomDimensionType {
         data.putInt("monster_spawn_block_light_limit", random.nextInt(16));
         NbtCompound lightLevel = new NbtCompound();
         lightLevel.putString("type", "uniform");
-            lightLevel.put("value", RandomProvider.genBounds(0, random.nextInt(15)));
+        lightLevel.put("value", NbtUtils.genBounds(0, random.nextInt(15)));
         data.put("monster_spawn_light_level", lightLevel);
-        data.putString("infiniburn", "#" + dim.PROVIDER.randomName(random, "tags"));
-        String s = dim.PROVIDER.randomName(random, "dimension_effects");
+        data.putString("infiniburn", "#" + dim.PROVIDER.randomName(random, ConfigType.TAGS));
+        String s = dim.PROVIDER.randomName(random, ConfigType.DIMENSION_EFFECTS);
         foggy = s.equals("minecraft:the_nether");
         data.putString("effects", s);
         CommonIO.write(data, dim.getStoragePath() + "/dimension_type", name + ".json");

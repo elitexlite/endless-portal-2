@@ -2,6 +2,7 @@ package net.lerariemann.infinity.entity.custom;
 
 import net.lerariemann.infinity.InfinityMod;
 import net.lerariemann.infinity.registry.core.ModEntities;
+import net.lerariemann.infinity.util.core.ConfigType;
 import net.minecraft.entity.EntityData;
 import net.minecraft.entity.EntityType;
 import net.minecraft.entity.SpawnReason;
@@ -85,7 +86,7 @@ public class ChaosSkeleton extends SkeletonEntity implements TintableEntity {
     @Nullable
     public EntityData initialize(ServerWorldAccess world, LocalDifficulty difficulty, SpawnReason spawnReason, @Nullable EntityData entityData, @Nullable NbtCompound entityNbt) {
         Random r = new Random();
-        NbtCompound effect = InfinityMod.provider.randomElement(r, "effects");
+        NbtCompound effect = InfinityMod.provider.randomElement(r, ConfigType.EFFECTS);
         this.setEffect(effect);
         this.setDuration(r.nextInt(600));
         return super.initialize(world, difficulty, spawnReason, entityData, entityNbt);
@@ -149,7 +150,7 @@ public class ChaosSkeleton extends SkeletonEntity implements TintableEntity {
 
     public void setEffect(String eff, int c) {
         if (eff.isBlank()) {
-            NbtCompound newEffect = InfinityMod.provider.randomElement(random, "effects");
+            NbtCompound newEffect = InfinityMod.provider.randomElement(random, ConfigType.EFFECTS);
             eff = newEffect.getString("Name");
             c = newEffect.getInt("Color");
         }
@@ -157,12 +158,6 @@ public class ChaosSkeleton extends SkeletonEntity implements TintableEntity {
         this.dataTracker.set(color, c);
     }
 
-    public void setEffectRaw(String c) {
-        this.dataTracker.set(effect, c);
-    }
-    public void setColorRaw(int c) {
-        this.dataTracker.set(color, c);
-    }
     public String getEffect() {
         return this.dataTracker.get(effect);
     }

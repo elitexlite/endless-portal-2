@@ -2,11 +2,9 @@ package net.lerariemann.infinity.block.entity;
 
 import net.lerariemann.infinity.block.custom.BiomeBottleBlock;
 import net.lerariemann.infinity.registry.core.ModBlockEntities;
-import net.lerariemann.infinity.registry.core.ModComponentTypes;
 import net.lerariemann.infinity.registry.core.ModItems;
 import net.lerariemann.infinity.util.core.NbtUtils;
 import net.minecraft.block.BlockState;
-import net.minecraft.block.entity.BlockEntity;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NbtCompound;
 import net.minecraft.network.packet.s2c.play.BlockEntityUpdateS2CPacket;
@@ -72,7 +70,7 @@ public class BiomeBottleBlockEntity extends TintableBlockEntity {
         this.charge = tag.getInt("Charge");
         this.biome = new Identifier(tag.getString("Biome"));
         this.color = tag.getInt("Color");
-        this.from_charge = NbtUtils.test(tag, "from_charge", 0);
+        this.from_charge = NbtUtils.getInt(tag, "from_charge", 0);
     }
 
     // @Override

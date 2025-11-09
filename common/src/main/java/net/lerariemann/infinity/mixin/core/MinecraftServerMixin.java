@@ -6,6 +6,7 @@ import net.lerariemann.infinity.InfinityMod;
 import net.lerariemann.infinity.util.PlatformMethods;
 import net.lerariemann.infinity.compat.GravityChangerCompat;
 import net.lerariemann.infinity.access.MinecraftServerAccess;
+import net.lerariemann.infinity.util.config.ConfigManager;
 import net.minecraft.registry.DynamicRegistryManager;
 import net.minecraft.registry.RegistryKey;
 import net.minecraft.server.MinecraftServer;
@@ -33,13 +34,10 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 import java.io.IOException;
 import java.nio.file.Files;
-import java.nio.file.Path;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.Executor;
-
-import static java.nio.file.StandardCopyOption.REPLACE_EXISTING;
 
 @Mixin(MinecraftServer.class)
 public abstract class MinecraftServerMixin implements MinecraftServerAccess {
@@ -82,11 +80,7 @@ public abstract class MinecraftServerMixin implements MinecraftServerAccess {
     public void infinity$onInvocation() {
         infinity$needsInvocation = false;
         try {
-            Path p = InfinityMod.invocationLock;
-            if (!Files.exists(p)) {
-                Files.createDirectories(p.getParent());
-                Files.copy(InfinityMod.rootConfigPathInJar.resolve(".util/invocation.lock"), p, REPLACE_EXISTING);
-            }
+            ConfigManager.updateInvocationLock();
             infinity$setDimensionProvider();
             InfinityMod.LOGGER.info("Invocation complete");
         } catch (IOException e) {

@@ -62,9 +62,9 @@ public interface PortalColorApplier {
 
     record RandomHue(float saturation, float brightness, float detail) implements PortalColorApplier {
         public RandomHue(NbtCompound applierData) {
-            this(NbtUtils.test(applierData, "saturation", 1.0f),
-                    NbtUtils.test(applierData, "brightness", 1.0f),
-                    NbtUtils.test(applierData, "detail", 12.0f));
+            this(NbtUtils.getFloat(applierData, "saturation", 1.0f),
+                    NbtUtils.getFloat(applierData, "brightness", 1.0f),
+                    NbtUtils.getFloat(applierData, "detail", 12.0f));
         }
 
         @Override

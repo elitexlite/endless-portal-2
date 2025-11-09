@@ -1,6 +1,8 @@
 package net.lerariemann.infinity.entity.custom;
 
 import net.lerariemann.infinity.InfinityMod;
+import net.lerariemann.infinity.util.core.ConfigType;
+import net.lerariemann.infinity.util.core.NbtUtils;
 import net.lerariemann.infinity.util.var.BishopBattle;
 import net.minecraft.entity.*;
 import net.minecraft.entity.ai.RangedAttackMob;
@@ -19,8 +21,10 @@ import net.minecraft.entity.projectile.ProjectileUtil;
 import net.minecraft.item.ItemStack;
 import net.minecraft.item.Items;
 import net.minecraft.nbt.NbtCompound;
+import net.minecraft.registry.Registries;
 import net.minecraft.server.world.ServerWorld;
 import net.minecraft.sound.SoundEvents;
+import net.minecraft.util.Identifier;
 import net.minecraft.world.LocalDifficulty;
 import net.minecraft.world.ServerWorldAccess;
 import net.minecraft.world.World;
@@ -178,11 +182,11 @@ public class BishopEntity extends AbstractChessFigure implements RangedAttackMob
     }
 
     public ItemStack getProjectileType() {
-        NbtCompound effect = InfinityMod.provider.randomElement(random, "effects");
+        NbtCompound effect = InfinityMod.provider.randomElement(random, ConfigType.EFFECTS);
         if (!effect.getString("Category").equals("harmful")
                 || effect.getBoolean("Instant")) return Items.ARROW.getDefaultStack();
         return ChaosSkeleton.setPotion(Items.TIPPED_ARROW.getDefaultStack(),
-                effect.getInt("Color"),
+                Registries.STATUS_EFFECT.getRawId(Registries.STATUS_EFFECT.get(new Identifier(NbtUtils.getString(effect, "Name")))),
                 200);
     }
 }

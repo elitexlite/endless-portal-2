@@ -4,7 +4,8 @@ import net.lerariemann.infinity.InfinityMod;
 import net.lerariemann.infinity.block.custom.BiomeBottleBlock;
 import net.lerariemann.infinity.registry.core.ModEntities;
 import net.lerariemann.infinity.registry.core.ModItems;
-import net.lerariemann.infinity.util.core.WeighedStructure;
+import net.lerariemann.infinity.util.core.ConfigType;
+import net.lerariemann.infinity.util.core.NbtUtils;
 import net.minecraft.entity.EntityData;
 import net.minecraft.entity.EntityType;
 import net.minecraft.entity.SpawnReason;
@@ -17,7 +18,6 @@ import net.minecraft.item.ItemStack;
 import net.minecraft.item.ItemUsage;
 import net.minecraft.nbt.NbtCompound;
 import net.minecraft.registry.Registry;
-import net.minecraft.registry.RegistryKeys;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.world.ServerWorld;
 import net.minecraft.sound.SoundEvents;
@@ -30,8 +30,6 @@ import net.minecraft.world.ServerWorldAccess;
 import net.minecraft.world.World;
 import net.minecraft.world.biome.Biome;
 import org.jetbrains.annotations.Nullable;
-
-import java.awt.Color;
 
 public class ChaosCreeper extends CreeperEntity implements TintableEntity {
     public static TrackedData<Integer> color = DataTracker.registerData(ChaosCreeper.class, TrackedDataHandlerRegistry.INTEGER);
@@ -50,14 +48,10 @@ public class ChaosCreeper extends CreeperEntity implements TintableEntity {
     @Override
     @Nullable
     public EntityData initialize(ServerWorldAccess world, LocalDifficulty difficulty, SpawnReason spawnReason, @Nullable EntityData entityData, @Nullable NbtCompound entityNbt) {
-        MinecraftServer s = world.toServerWorld().getServer();
-        reg = s.getRegistryManager().get(RegistryKeys.BIOME);
-        WeighedStructure<String> biomes = InfinityMod.provider.registry.get("biomes");
-        String biomename = biomes != null ? biomes.getElement(world.getRandom().nextDouble()) : "minecraft:plains";
-        Biome b = reg.get(Identifier.tryParse(biomename));
-        this.setColor(b != null ? b.getFoliageColor() : 7842607);
+        NbtCompound biome = InfinityMod.provider.randomElement(world.getRandom(), ConfigType.BIOMES);
+        this.setColor(NbtUtils.getInt(biome, "Color", 7842607));
         this.setRandomCharge();
-        this.setBiome(biomename);
+        this.setBiome(NbtUtils.getString(biome, "Name"));
         return super.initialize(world, difficulty, spawnReason, entityData, entityNbt);
     }
 

@@ -7,27 +7,53 @@ import net.minecraft.nbt.NbtList;
 
 import java.util.Random;
 
-import static net.lerariemann.infinity.util.core.RandomProvider.genBounds;
-
 /** Contains various common use methods for working with {@link NbtCompound} objects. */
 public interface NbtUtils {
-    static String test(NbtCompound data, String key, String def) {
+    static String getString(NbtCompound data, String key, String def) {
         return data.contains(key, NbtElement.STRING_TYPE) ? data.getString(key) : def;
     }
-    static NbtCompound test(NbtCompound data, String key, NbtCompound def) {
+    static NbtCompound getCompound(NbtCompound data, String key, NbtCompound def) {
         return data.contains(key, NbtElement.COMPOUND_TYPE) ? data.getCompound(key) : def;
     }
-    static float test(NbtCompound data, String key, float def) {
+    static float getFloat(NbtCompound data, String key, float def) {
         return data.contains(key, NbtElement.DOUBLE_TYPE) ? data.getFloat(key) : def;
     }
-    static int test(NbtCompound data, String key, int def) {
+    static int getInt(NbtCompound data, String key, int def) {
         return data.contains(key, NbtElement.INT_TYPE) ? data.getInt(key) : def;
     }
-    static double test(NbtCompound data, String key, double def) {
+    static double getDouble(NbtCompound data, String key, double def) {
         return data.contains(key, NbtElement.DOUBLE_TYPE) ? data.getDouble(key) : def;
     }
-    static boolean test(NbtCompound data, String key, boolean def) {
+    static boolean getBoolean(NbtCompound data, String key, boolean def) {
         return data.contains(key) ? data.getBoolean(key) : def;
+    }
+
+    static String getString(NbtCompound data, String key) {
+        return data.getString(key);
+    }
+    static NbtCompound getCompound(NbtCompound data, String key) {
+        return data.getCompound(key);
+    }
+    static float getFloat(NbtCompound data, String key) {
+        return data.getFloat(key);
+    }
+    static int getInt(NbtCompound data, String key) {
+        return data.getInt(key);
+    }
+    static double getDouble(NbtCompound data, String key) {
+        return data.getDouble(key);
+    }
+    static boolean getBoolean(NbtCompound data, String key) {
+        return data.getBoolean(key);
+    }
+    static short getShort(NbtCompound data, String key) {
+        return data.getShort(key);
+    }
+    static NbtList getList(NbtCompound data, String key, byte nbttype) {
+        return data.getList(key, nbttype);
+    }
+    static int getInt(NbtList data, int key) {
+        return data.getInt(key);
     }
 
     static String elementToName(NbtElement e) {
@@ -54,16 +80,20 @@ public interface NbtUtils {
     }
 
     static void addBounds(NbtCompound res, int lbound, int bound) {
-        NbtCompound value = new NbtCompound();
-        value.putInt("min_inclusive", lbound);
-        value.putInt("max_inclusive", bound);
-        res.put("value", value);
+        res.put("value", genBounds(lbound, bound));
     }
 
     static void addBounds(NbtCompound res, Random random, int lbound, int bound) {
         int a = random.nextInt(lbound, bound);
         int b = random.nextInt(lbound, bound);
         addBounds(res, Math.min(a, b), Math.max(a, b));
+    }
+
+    static NbtCompound genBounds(int lbound, int bound) {
+        NbtCompound value = new NbtCompound();
+        value.putInt("min_inclusive", lbound);
+        value.putInt("max_inclusive", bound);
+        return value;
     }
 
     static NbtElement randomIntProvider(Random random, int bound, boolean acceptDistributions) {
@@ -170,34 +200,34 @@ public interface NbtUtils {
         return res;
     }
 
-        static NbtCompound randomFloatProvider(Random random, float lbound, float bound) {
-            int i = random.nextInt(3);
-            String[] types = new String[]{"uniform", "clamped_normal", "trapezoid"};
-            NbtCompound res = new NbtCompound();
-            res.putString("type", types[i]);
-            NbtCompound value = new NbtCompound();
-            float a = random.nextFloat(lbound, bound);
-            float b = random.nextFloat(lbound, bound);
-            float min = Math.min(a, b);
-            float max = Math.max(a, b);
-            switch (i) {
-                case 0 -> {
-                    value.putFloat("max_exclusive", max);
-                    value.putFloat("min_inclusive", min);
-                }
-                case 1 -> {
-                    value.putFloat("max", max);
-                    value.putFloat("min", min);
-                    value.putFloat("mean", random.nextFloat(min, max));
-                    value.putFloat("deviation", random.nextFloat(max - min));
-                }
-                case 2 -> {
-                    value.putFloat("max", max);
-                    value.putFloat("min", min);
-                    value.putFloat("plateau", random.nextFloat(max - min));
-                }
+    static NbtCompound randomFloatProvider(Random random, float lbound, float bound) {
+        int i = random.nextInt(3);
+        String[] types = new String[]{"uniform", "clamped_normal", "trapezoid"};
+        NbtCompound res = new NbtCompound();
+        res.putString("type", types[i]);
+        NbtCompound value = new NbtCompound();
+        float a = random.nextFloat(lbound, bound);
+        float b = random.nextFloat(lbound, bound);
+        float min = Math.min(a, b);
+        float max = Math.max(a, b);
+        switch (i) {
+            case 0 -> {
+                value.putFloat("max_exclusive", max);
+                value.putFloat("min_inclusive", min);
             }
-            res.put("value", value);
-            return res;
+            case 1 -> {
+                value.putFloat("max", max);
+                value.putFloat("min", min);
+                value.putFloat("mean", random.nextFloat(min, max));
+                value.putFloat("deviation", random.nextFloat(max - min));
+            }
+            case 2 -> {
+                value.putFloat("max", max);
+                value.putFloat("min", min);
+                value.putFloat("plateau", random.nextFloat(max - min));
+            }
         }
+        res.put("value", value);
+        return res;
+    }
 }

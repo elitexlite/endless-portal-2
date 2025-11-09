@@ -1,14 +1,13 @@
 package net.lerariemann.infinity.entity.custom;
 
 import net.lerariemann.infinity.InfinityMod;
-import net.lerariemann.infinity.access.MobEntityAccess;
 import net.lerariemann.infinity.iridescence.Iridescence;
+import net.lerariemann.infinity.util.core.ConfigType;
 import net.lerariemann.infinity.util.core.RandomProvider;
 import net.minecraft.block.BlockState;
 import net.minecraft.block.Blocks;
 import net.minecraft.entity.EntityData;
 import net.minecraft.entity.EntityType;
-import net.minecraft.entity.EquipmentSlot;
 import net.minecraft.entity.SpawnReason;
 import net.minecraft.entity.ai.goal.*;
 import net.minecraft.entity.attribute.DefaultAttributeContainer;
@@ -21,7 +20,6 @@ import net.minecraft.entity.mob.*;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NbtCompound;
 import net.minecraft.registry.Registries;
-import net.minecraft.server.world.ServerWorld;
 import net.minecraft.text.Text;
 import net.minecraft.util.Identifier;
 import net.minecraft.world.*;
@@ -103,7 +101,7 @@ public class ChaosPawn extends AbstractChessFigure {
             default -> {
                 boolean bl = RandomProvider.rule("pawnsCanDropIllegalItems");
                 if (bl) yield new Identifier(""); //loot is defined in dropEquipment instead
-                else yield new Identifier(InfinityMod.provider.randomName(random, "loot_tables"));
+                else yield new Identifier(InfinityMod.provider.randomName(random, ConfigType.LOOT_TABLES));
             }
         };
     }
@@ -153,13 +151,6 @@ public class ChaosPawn extends AbstractChessFigure {
         double i = random.nextDouble() * 40;
         Objects.requireNonNull(this.getAttributeInstance(EntityAttributes.GENERIC_MAX_HEALTH)).setBaseValue(i);
         this.setHealth((float)i);
-        int a;
-        if ((a = (int)(0.1*i)) > 0) {
-            this.equipLootStack(
-                    EquipmentSlot.HEAD,
-                    Registries.ITEM.get(new Identifier(InfinityMod.provider.randomName(i, "items"))).getDefaultStack().copyWithCount(a));
-            ((MobEntityAccess)this).infinity$setPersistent(false);
-        }
         return super.initialize(world, difficulty, spawnReason, entityData, entityNbt);
     }
 
@@ -167,7 +158,7 @@ public class ChaosPawn extends AbstractChessFigure {
     protected void dropEquipment(DamageSource source, int lootingMultiplier, boolean allowDrops) {
         super.dropEquipment(source, lootingMultiplier, allowDrops);
         if (!this.isBlackOrWhite() && RandomProvider.rule("pawnsCanDropIllegalItems")) {
-            String s = InfinityMod.provider.randomName(random, "items");
+            String s = InfinityMod.provider.randomName(random, ConfigType.ITEMS);
             double i = Objects.requireNonNull(this.getAttributeInstance(EntityAttributes.GENERIC_MAX_HEALTH)).getBaseValue() / 10;
             ItemStack stack = Registries.ITEM.get(new Identifier(s)).getDefaultStack().copyWithCount((int) (i * i));
 //            stack.applyComponentsFrom(ComponentMap.builder().add(DataComponentTypes.MAX_STACK_SIZE, 64).build());

@@ -1,7 +1,7 @@
 package net.lerariemann.infinity.compat.forge;
 
 
-import net.lerariemann.infinity.compat.ClothConfigFactory;
+import net.lerariemann.infinity.compat.cloth.ClothConfigFactory;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gui.screen.Screen;
 import org.jetbrains.annotations.NotNull;

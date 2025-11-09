@@ -5,7 +5,6 @@ import net.lerariemann.infinity.util.core.NbtUtils;
 import net.lerariemann.infinity.util.var.BishopBattle;
 import net.minecraft.block.Block;
 import net.minecraft.block.BlockState;
-import net.minecraft.block.FluidBlock;
 import net.minecraft.block.ShapeContext;
 import net.minecraft.entity.*;
 import net.minecraft.entity.ai.goal.*;
@@ -92,7 +91,7 @@ public class AntEntity extends AbstractChessFigure {
     @Override
     public void readCustomDataFromNbt(NbtCompound nbt) {
         super.readCustomDataFromNbt(nbt);
-        this.dropsLoot = NbtUtils.test(nbt, "dropsLoot", true);
+        this.dropsLoot = NbtUtils.getBoolean(nbt, "dropsLoot", true);
         this.direction = switch(nbt.getString("direction")) {
             case "N" -> Direction.NORTH;
             case "W" -> Direction.WEST;
