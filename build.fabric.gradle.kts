@@ -7,6 +7,7 @@ plugins {
 }
 
 val minecraft = stonecutter.current.version
+val isMinecraft263 = stonecutter.eval(stonecutter.current.version, "=26.3")
 val accesswidener = "infinity.accesswidener"
 version = "${property("mod.version")}+${property("deps.minecraft")}"
 if (property("mod.test_build") != "0") version = "$version-tb${property("mod.test_build")}"
@@ -157,13 +158,16 @@ dependencies {
     }
     modImplementation("net.fabricmc:fabric-loader:${property("deps.fabric-loader")}")
     modImplementation("net.fabricmc.fabric-api:fabric-api:${property("deps.fabric_api")}")
-    modImplementation("dev.architectury:architectury-fabric:${property("deps.architectury")}")
 
     // Cloth Config
-    modImplementation("me.shedaniel.cloth:cloth-config-fabric:${property("deps.cloth")}")
+    if (hasProperty("deps.cloth")) {
+        modImplementation("me.shedaniel.cloth:cloth-config-fabric:${property("deps.cloth")}")
+    }
 
     // Mod Menu
-    modImplementation("com.terraformersmc:modmenu:${property("deps.modmenu")}")
+    if (hasProperty("deps.modmenu")) {
+        modImplementation("com.terraformersmc:modmenu:${property("deps.modmenu")}")
+    }
 
     // DimLib
     if (hasProperty("deps.dimlib")) {
@@ -193,8 +197,6 @@ dependencies {
     // CC Tweaked
     if (hasProperty("deps.cct")) {
         modImplementation("cc.tweaked:cc-tweaked-${property("deps.minecraft")}-fabric:${property("deps.cct")}")
-    } else {
-        modCompileOnly("cc.tweaked:cc-tweaked-1.21.1-fabric:1.115.0") { isTransitive = false }
     }
 
     // Ponder
@@ -203,14 +205,14 @@ dependencies {
     }
 
     // Create
-    if (stonecutter.eval(stonecutter.current.version, ">=1.21.4")) {
-        modCompileOnly("maven.modrinth:create-fly:${property("deps.create")}")
-    }
-    else if (stonecutter.eval(stonecutter.current.version, ">=1.21")) {
-        modCompileOnly("com.simibubi.create:create-fucked-up-1.21.1:${property("deps.create")}") { isTransitive = false }
-    } else {
-        modCompileOnly("com.simibubi.create:create-fabric-1.20.1:${property("deps.create")}")
-        { isTransitive = false }
+    if (hasProperty("deps.create")) {
+        if (stonecutter.eval(stonecutter.current.version, ">=1.21.4")) {
+            modCompileOnly("maven.modrinth:create-fly:${property("deps.create")}")
+        } else if (stonecutter.eval(stonecutter.current.version, ">=1.21")) {
+            modCompileOnly("com.simibubi.create:create-fucked-up-1.21.1:${property("deps.create")}") { isTransitive = false }
+        } else {
+            modCompileOnly("com.simibubi.create:create-fabric-1.20.1:${property("deps.create")}") { isTransitive = false }
+        }
     }
     implementation("org.jspecify:jspecify:1.0.0")
 }
@@ -346,6 +348,21 @@ java {
     targetCompatibility = javaCompat
 }
 
+sourceSets.named("main") {
+    java {
+        if (isMinecraft263) {
+            exclude("net/codexarchonic/**")
+            exclude(
+                "net/lerariemann/infinity/compat/cloth/**",
+                "net/lerariemann/infinity/compat/fabric/**",
+                "net/lerariemann/infinity/compat/eiv/**"
+            )
+        } else {
+            exclude("net/lerariemann/**")
+        }
+    }
+}
+
 val additionalVersionsStr = findProperty("publish.additionalVersions") as String?
 val additionalVersions: List<String> = additionalVersionsStr
     ?.split(",")
@@ -403,10 +420,36 @@ publishMods {
 }
 
 loom {
-    accessWidenerPath = file("src/main/resources/$accesswidener")
+    accessWidenerPath = if (isMinecraft263) {
+        rootProject.file("src/main/resources/infinity-26.3.accesswidener")
+    } else {
+        file("src/main/resources/$accesswidener")
+    }
 }
 
 tasks.processResources {
+    if (isMinecraft263) {
+        exclude("fabric-26.3.mod.json", "infinity-26.3.mixins.json", "infinity-26.3.accesswidener")
+        doLast {
+            val resourceDirectory = destinationDir
+            copy {
+                from(rootProject.file("src/main/resources/fabric-26.3.mod.json"))
+                into(resourceDirectory)
+                rename { "fabric.mod.json" }
+                expand("version" to project.version.toString())
+            }
+            copy {
+                from(rootProject.file("src/main/resources/infinity-26.3.mixins.json"))
+                into(resourceDirectory)
+                rename { "infinity.mixins.json" }
+            }
+            copy {
+                from(rootProject.file("src/main/resources/infinity-26.3.accesswidener"))
+                into(resourceDirectory)
+                rename { "infinity.accesswidener" }
+            }
+        }
+    }
     filesMatching("fabric.mod.json") {
         expand(mapOf(
             // other properties

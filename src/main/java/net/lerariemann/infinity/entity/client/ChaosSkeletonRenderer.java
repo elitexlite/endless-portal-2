@@ -1,0 +1,12 @@
+package net.lerariemann.infinity.entity.client;
+
+import net.lerariemann.infinity.entity.custom.ChaosSkeleton;
+import net.minecraft.client.model.SkeletonModel;
+import net.minecraft.client.renderer.entity.EntityRendererProvider;
+import net.minecraft.client.renderer.entity.SkeletonRenderer;
+
+public class ChaosSkeletonRenderer extends SkeletonRenderer {
+    public ChaosSkeletonRenderer(EntityRendererProvider.Context context) {
+        super(context);
+    }
+}

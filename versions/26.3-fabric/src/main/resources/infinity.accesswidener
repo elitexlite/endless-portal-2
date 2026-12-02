@@ -1,0 +1,31 @@
+accessWidener v2 official
+
+# Ported from the Yarn names used on 1.20.1 to Mojang's official names.
+# These entries are best-effort and UNVERIFIED against 26.3: if Loom reports a
+# missing target, look the member up in the 26.3 sources and fix the name here.
+
+# SurfaceRules (was MaterialRules)
+accessible class net/minecraft/world/level/levelgen/SurfaceRules$Condition
+accessible class net/minecraft/world/level/levelgen/SurfaceRules$Context
+accessible class net/minecraft/world/level/levelgen/SurfaceRules$LazyYCondition
+accessible class net/minecraft/world/level/levelgen/SurfaceRules$BlockRuleSource
+accessible class net/minecraft/world/level/levelgen/SurfaceRules$SurfaceRule
+accessible class net/minecraft/world/level/levelgen/SurfaceRules$StateRule
+
+# MobEffect constructor (was StatusEffect)
+accessible method net/minecraft/world/effect/MobEffect <init> (Lnet/minecraft/world/effect/MobEffectCategory;I)V
+
+# Structure generation entry point (was getStructurePosition)
+accessible method net/minecraft/world/level/levelgen/structure/Structure findGenerationPoint (Lnet/minecraft/world/level/levelgen/structure/Structure$GenerationContext;)Ljava/util/Optional;
+
+# Spawn placements table (was SpawnRestriction.RESTRICTIONS)
+accessible field net/minecraft/world/entity/SpawnPlacements DATA_BY_TYPE Ljava/util/Map;
+
+# Portal position helper (was Entity.positionInPortal)
+accessible method net/minecraft/world/entity/Entity getRelativePortalPosition (Lnet/minecraft/core/Direction$Axis;Lnet/minecraft/world/level/portal/BlockUtil$FoundRectangle;)Lnet/minecraft/world/phys/Vec3;
+
+# Fish movement (was FishEntity)
+accessible class net/minecraft/world/entity/animal/AbstractFish$FishMoveControl
+
+# Loot context parameter sets (was LootContextTypes.MAP)
+accessible field net/minecraft/world/level/storage/loot/parameters/LootContextParamSets REGISTRY Lcom/google/common/collect/BiMap;

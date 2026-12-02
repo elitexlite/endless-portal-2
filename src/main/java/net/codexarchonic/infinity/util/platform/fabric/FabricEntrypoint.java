@@ -46,7 +46,7 @@ public class FabricEntrypoint implements ModInitializer {
         ResourceManagerHelper.registerBuiltinResourcePack(
                 InfinityMethods.getId(String.valueOf(InfinityPlatform.version)),
                 FabricLoader.getInstance().getModContainer(InfinityMod.MOD_ID).orElseThrow(),
-                Component.literal("Infinite Dimensions - Multiversioned Resources"),
+                Component.literal("Endless Portals - Multiversioned Resources"),
                 ResourcePackActivationType.ALWAYS_ENABLED);
         CauldronFluidContent.registerCauldron(ModBlocks.IRIDESCENCE_CAULDRON.get(), ModFluidsFabric.IRIDESCENCE_STILL.get(), FluidConstants.BUCKET, null);
     }

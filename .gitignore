@@ -18,6 +18,7 @@ run/
 *.iml
 *.ipr
 out/
+*.log
 !**/src/main/**/out/
 !**/src/test/**/out/
 

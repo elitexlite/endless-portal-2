@@ -2,7 +2,7 @@
   "package": "net.codexarchonic.infinity.mixin",
   "required": true,
   "minVersion": "0.8",
-  "compatibilityLevel": "JAVA_17",
+  "compatibilityLevel": "JAVA_25",
   "injectors": {
     "defaultRequire": 1
   },
