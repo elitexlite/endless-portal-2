@@ -101,7 +101,7 @@ The mod jar is written to `build/libs/`.
 
 | Workflow | Trigger | What it does |
 | --- | --- | --- |
-| [Build](.github/workflows/build.yml) | push, pull request, weekly | Validates the Gradle wrapper, metadata and JSON, builds on JDK 25, annotates compiler errors, uploads the jar and the full build log, and reports port progress in the job summary. |
+| [Build](.github/workflows/build.yml) | push, pull request, weekly | Uses the commit message as the run title for pushes and the pull-request title for PR checks. Validates the Gradle wrapper, metadata and JSON, builds on JDK 25, annotates compiler errors, uploads the jar and the full build log, and reports port progress in the job summary. |
 | [Dependency check](.github/workflows/dependency-check.yml) | weekly | Compares Minecraft, Loader, Loom, Fabric API and Gradle with the official Fabric template and keeps one tracking issue up to date. |
 | [Release](.github/workflows/release.yml) | tag `v*` | Builds, creates a GitHub release with generated notes and optionally publishes to Modrinth and CurseForge when `MODRINTH_TOKEN` / `CURSEFORGE_TOKEN` and the `MODRINTH_ID` / `CURSEFORGE_ID` variables are set. |
 
