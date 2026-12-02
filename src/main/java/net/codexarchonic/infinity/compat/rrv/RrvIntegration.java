@@ -32,7 +32,7 @@ public class RrvIntegration implements ReliableRecipeViewerPlugin {
 
     @Override
     public void onIntegrationInitialize() {
-        InfinityMod.LOGGER.info("Initializing Infinite Dimensions - RRV integration");
+        InfinityMod.LOGGER.info("Initializing Endless Portals - RRV integration");
         //? if <26 {
         
         // Serverside recipes

@@ -49,7 +49,7 @@ public class InfinityModNeoforge {
         event.addPackFinders(
                 InfinityMethods.getId("resourcepacks/" + InfinityPlatform.version),
                 PackType.SERVER_DATA,
-                Component.literal("Infinite Dimensions - Multiversioned Resources"),
+                Component.literal("Endless Portals - Multiversioned Resources"),
                 PackSource.BUILT_IN,
                 true,
                 Pack.Position.TOP
@@ -57,7 +57,7 @@ public class InfinityModNeoforge {
         event.addPackFinders(
                 InfinityMethods.getId("resourcepacks/" + InfinityPlatform.version),
                 PackType.CLIENT_RESOURCES,
-                Component.literal("Infinite Dimensions - Multiversioned Resources"),
+                Component.literal("Endless Portals - Multiversioned Resources"),
                 PackSource.BUILT_IN,
                 true,
                 Pack.Position.TOP

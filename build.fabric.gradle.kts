@@ -157,13 +157,16 @@ dependencies {
     }
     modImplementation("net.fabricmc:fabric-loader:${property("deps.fabric-loader")}")
     modImplementation("net.fabricmc.fabric-api:fabric-api:${property("deps.fabric_api")}")
-    modImplementation("dev.architectury:architectury-fabric:${property("deps.architectury")}")
 
     // Cloth Config
-    modImplementation("me.shedaniel.cloth:cloth-config-fabric:${property("deps.cloth")}")
+    if (hasProperty("deps.cloth")) {
+        modImplementation("me.shedaniel.cloth:cloth-config-fabric:${property("deps.cloth")}")
+    }
 
     // Mod Menu
-    modImplementation("com.terraformersmc:modmenu:${property("deps.modmenu")}")
+    if (hasProperty("deps.modmenu")) {
+        modImplementation("com.terraformersmc:modmenu:${property("deps.modmenu")}")
+    }
 
     // DimLib
     if (hasProperty("deps.dimlib")) {
@@ -193,8 +196,6 @@ dependencies {
     // CC Tweaked
     if (hasProperty("deps.cct")) {
         modImplementation("cc.tweaked:cc-tweaked-${property("deps.minecraft")}-fabric:${property("deps.cct")}")
-    } else {
-        modCompileOnly("cc.tweaked:cc-tweaked-1.21.1-fabric:1.115.0") { isTransitive = false }
     }
 
     // Ponder
@@ -203,14 +204,14 @@ dependencies {
     }
 
     // Create
-    if (stonecutter.eval(stonecutter.current.version, ">=1.21.4")) {
-        modCompileOnly("maven.modrinth:create-fly:${property("deps.create")}")
-    }
-    else if (stonecutter.eval(stonecutter.current.version, ">=1.21")) {
-        modCompileOnly("com.simibubi.create:create-fucked-up-1.21.1:${property("deps.create")}") { isTransitive = false }
-    } else {
-        modCompileOnly("com.simibubi.create:create-fabric-1.20.1:${property("deps.create")}")
-        { isTransitive = false }
+    if (hasProperty("deps.create")) {
+        if (stonecutter.eval(stonecutter.current.version, ">=1.21.4")) {
+            modCompileOnly("maven.modrinth:create-fly:${property("deps.create")}")
+        } else if (stonecutter.eval(stonecutter.current.version, ">=1.21")) {
+            modCompileOnly("com.simibubi.create:create-fucked-up-1.21.1:${property("deps.create")}") { isTransitive = false }
+        } else {
+            modCompileOnly("com.simibubi.create:create-fabric-1.20.1:${property("deps.create")}") { isTransitive = false }
+        }
     }
     implementation("org.jspecify:jspecify:1.0.0")
 }

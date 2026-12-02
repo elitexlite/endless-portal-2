@@ -1,0 +1,17 @@
+{
+  "problemMatcher": [
+    {
+      "owner": "javac",
+      "severity": "error",
+      "pattern": [
+        {
+          "regexp": "^(?:\\s*)(/.+\\.java):(\\d+): (error|warning): (.+)$",
+          "file": 1,
+          "line": 2,
+          "severity": 3,
+          "message": 4
+        }
+      ]
+    }
+  ]
+}

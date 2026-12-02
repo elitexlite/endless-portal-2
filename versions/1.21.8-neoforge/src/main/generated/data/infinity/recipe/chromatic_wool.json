@@ -1,9 +1,0 @@
-{
-  "type": "infinity:collision_portal",
-  "input": "#minecraft:wool",
-  "lore": "empty",
-  "output": {
-    "count": 1,
-    "id": "infinity:chromatic_wool"
-  }
-}

@@ -1,5 +1,5 @@
 {
-  "modmenu.nameTranslation.infinity": "Infinite Dimensions",
+  "modmenu.nameTranslation.infinity": "Endless Portals",
   "modmenu.descriptionTranslation.infinity": "Inspired by 2020's April Fools' 20w14infinite Snapshot, this mod brings endless randomly generated dimensions into Minecraft.",
   "modmenu.summaryTranslation.infinity": "Adds endless randomly generated dimensions, inspired by 20w14infinite.",
   "advancements.infinity.multiverse_start.title": "Welcome to the Multiverse",
@@ -162,7 +162,7 @@
   "tooltip.infinity.key.exit": "Exit only",
   "tooltip.infinity.f4": "Portal to %s",
   "tooltip.infinity.f4.charges": "Charges left: %s",
-  "config.infinity.title": "Infinite Dimensions",
+  "config.infinity.title": "Endless Portals",
   "config.infinity.title.amendments": "Amendments",
   "config.infinity.title.easter": "Easter Egg Dimensions",
   "config.infinity.title.general": "General",
@@ -179,7 +179,7 @@
   "config.infinity.amendments.addmore": "Add more amendments:",
   "config.infinity.amendments.addmore.description": "Change this number to start creating additional amendments, up to 10 at at time.",
   "config.infinity.amendments.area": "Area",
-  "config.infinity.amendments.area.description": "What part of Infinite Dimensions generation to affect. Options include blocks, fluids, trees, mobs, structures.",
+  "config.infinity.amendments.area.description": "What part of Endless Portals generation to affect. Options include blocks, fluids, trees, mobs, structures.",
   "config.infinity.amendments.mod": "Mod Name",
   "config.infinity.amendments.mod.description": "What mod's namespace should be affected by this amendment. Set to \"minecraft\" to affect Minecraft itself, set to \"all\" to affect all mods, set to \"any_of\" to affect several mods at once.",
   "config.infinity.amendments.mods": "Mods",
@@ -237,7 +237,7 @@
   "config.infinity.gameRules.pawnsCanDropIllegalItems": "Illegal items enabled from pawn drops",
   "config.infinity.gameRules.pawnsCanDropIllegalItems.description": "By default chaos pawns drop contents of a random loot table. Setting this flag to true changes the loot pool to any random items, including spawn eggs and operator blocks.",
   "config.infinity.gameRules.useSoundSyncPackets": "Use sound sync packets",
-  "config.infinity.gameRules.useSoundSyncPackets.description": "The Infinite Dimensions mod has a system in place that generates and auto-installs on the client a resource pack containing individual sound events for every music track in the game. This system can be disabled server-side if the presence of such a pack on the client is assured in a different way (i.e. by it being included in files of a modpack).",
+  "config.infinity.gameRules.useSoundSyncPackets.description": "The Endless Portals mod has a system in place that generates and auto-installs on the client a resource pack containing individual sound events for every music track in the game. This system can be disabled server-side if the presence of such a pack on the client is assured in a different way (i.e. by it being included in files of a modpack).",
   "config.infinity.gameRules.forceLowercase": "Force lowercase",
   "config.infinity.gameRules.forceLowercase.description": "When true, all book text is converted to lowercase before hashing into numeric seed, therefore \"WORD\", \"Word\" and \"word\" will all lead to the same dimension.",
   "config.infinity.gameRules.iridSafeMode": "Safe mode for iridescence",
@@ -288,5 +288,6 @@
   "config.infinity.rootChances.noise_settings.solid_lakes.description": "This setting controls the percentage chance for lakes to be composed of a random solid block instead of a fluid.",
   "config.infinity.rootChances.noise_settings.rift_world_chance.description": "This setting controls the percentage chance for dimensions to generate as a rift world, with 4 block gaps to the void on chunk borders.",
   "config.infinity.rootChances.noise_settings.solid_oceans.description": "This setting controls the percentage chance for oceans to be composed of a random solid block instead of a fluid.",
-  "config.infinity.easter.disabled.description": "This dimension has been disabled and may be reworked in a future update. By enabling it now, you may need to delete config files later to experience the finished dimension."
+  "config.infinity.easter.disabled.description": "This dimension has been disabled and may be reworked in a future update. By enabling it now, you may need to delete config files later to experience the finished dimension.",
+  "block.infinity.infinity_bookshelf": "Infinity Bookshelf"
 }

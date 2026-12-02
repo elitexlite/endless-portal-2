@@ -1,19 +1,25 @@
 {
   "schemaVersion": 1,
   "id": "infinity",
-  "name": "Infinite Dimensions",
   "version": "${version}",
-  "authors": ["ArchonicCinnamon", "cassiancc"],
+  "name": "Endless Portals",
+  "description": "Write a book, throw it into a portal, and step into an endless supply of randomly generated dimensions.",
+  "authors": [
+    "ArchonicCinnamon",
+    "cassiancc",
+    "elitexlite"
+  ],
+  "contributors": [
+    "elitexlite (Endless Portals fork and 26.3 port)"
+  ],
   "contact": {
-    "homepage": "https://modrinth.com/mod/infinite-dimensions",
-    "sources": "https://tangled.org/codexarchonic.nekoweb.org/ProjectInfinity/",
-    "issues": "https://tangled.org/codexarchonic.nekoweb.org/ProjectInfinity/"
+    "homepage": "https://github.com/elitexlite/endless-portal-2",
+    "sources": "https://github.com/elitexlite/endless-portal-2",
+    "issues": "https://github.com/elitexlite/endless-portal-2/issues"
   },
-  "description": "",
-  "icon": "assets/infinity/icon.png",
   "license": "LGPL-3.0-or-later",
+  "icon": "assets/infinity/icon.png",
   "environment": "*",
-  "accessWidener": "infinity.accesswidener",
   "entrypoints": {
     "main": [
       "net.codexarchonic.infinity.util.platform.fabric.FabricEntrypoint"
@@ -37,13 +43,16 @@
   "mixins": [
     "infinity.mixins.json"
   ],
+  "accessWidener": "infinity.accesswidener",
   "depends": {
-    "minecraft": "${minecraft}",
+    "fabricloader": ">=0.20.1",
     "fabric-api": "*",
-    "architectury": "*"
+    "minecraft": "~26.3",
+    "java": ">=25"
   },
-  "recommends": {
-    "cloth-config": "*"
+  "suggests": {
+    "cloth-config": "*",
+    "modmenu": "*"
   },
   "custom": {
     "lithium:options": {

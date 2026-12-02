@@ -1,0 +1,137 @@
+name: Build
+
+on:
+  push:
+    branches: [main, master, "26.3", "release/**"]
+    paths-ignore: ["**/*.md", "docs/**"]
+  pull_request:
+    paths-ignore: ["**/*.md", "docs/**"]
+  workflow_dispatch:
+  schedule:
+    # Weekly canary: catches breakage from upstream snapshots of Loom / Fabric API.
+    - cron: "17 5 * * 1"
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  JAVA_VERSION: "25"
+
+jobs:
+  validate:
+    name: Validate
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Validate Gradle wrapper
+        uses: gradle/actions/wrapper-validation@v4
+
+      - name: Validate metadata and resources
+        run: |
+          python3 tools/ci/check_metadata.py
+          python3 tools/ci/validate_json.py
+
+  build:
+    name: Build (Java 25)
+    needs: validate
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up JDK ${{ env.JAVA_VERSION }}
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: ${{ env.JAVA_VERSION }}
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          # Only the default branch writes the cache; PRs and other branches read it.
+          cache-read-only: ${{ github.ref != 'refs/heads/main' && github.ref != 'refs/heads/26.3' }}
+
+      - name: Register javac problem matcher
+        run: echo "::add-matcher::.github/problem-matchers/javac.json"
+
+      - name: Build
+        id: build
+        shell: bash
+        run: |
+          set -o pipefail
+          ./gradlew build --stacktrace --warning-mode=summary 2>&1 | tee build.log
+
+      - name: Job summary
+        if: always()
+        shell: bash
+        run: |
+          {
+            echo "## Build result: ${{ steps.build.outcome }}"
+            echo
+            echo "| Item | Value |"
+            echo "| --- | --- |"
+            echo "| Minecraft | $(grep -E '^minecraft_version=' gradle.properties | cut -d= -f2) |"
+            echo "| Fabric Loader | $(grep -E '^loader_version=' gradle.properties | cut -d= -f2) |"
+            echo "| Fabric API | $(grep -E '^fabric_api_version=' gradle.properties | cut -d= -f2) |"
+            echo "| Java | ${{ env.JAVA_VERSION }} |"
+            echo
+            if [ -f build.log ]; then
+              errors=$(grep -cE '\.java:[0-9]+: error:' build.log || true)
+              echo "**Compiler errors:** ${errors}"
+              if [ "${errors}" != "0" ]; then
+                echo
+                echo "<details><summary>First 40 errors</summary>"
+                echo
+                echo '```'
+                grep -E '\.java:[0-9]+: error:' build.log | sed "s#${GITHUB_WORKSPACE}/##" | head -40
+                echo '```'
+                echo "</details>"
+              fi
+            fi
+            if ls build/libs/*.jar >/dev/null 2>&1; then
+              echo
+              echo "### Artifacts"
+              ls -lh build/libs/*.jar | awk '{print "- `" $9 "` (" $5 ")"}'
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Port progress
+        if: always()
+        run: python3 tools/ci/check_metadata.py --progress >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload mod jars
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: endless-portals-${{ github.sha }}
+          path: |
+            build/libs/*.jar
+            !build/libs/*-sources.jar
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Upload sources jar
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: endless-portals-sources-${{ github.sha }}
+          path: build/libs/*-sources.jar
+          if-no-files-found: ignore
+          retention-days: 7
+
+      - name: Upload build log and reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: build-log-${{ github.run_id }}
+          path: |
+            build.log
+            build/reports/**
+          if-no-files-found: ignore
+          retention-days: 14

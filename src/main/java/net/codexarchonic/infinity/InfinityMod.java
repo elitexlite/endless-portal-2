@@ -8,6 +8,7 @@ import net.codexarchonic.infinity.registry.var.*;
 import net.codexarchonic.infinity.util.platform.InfinityPlatform;
 import net.codexarchonic.infinity.util.config.ConfigManager;
 import net.codexarchonic.infinity.util.core.RandomProvider;
+import net.codexarchonic.infinity.bookshelf.ModBookshelf;
 import net.minecraft.server.MinecraftServer;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -17,7 +18,7 @@ import java.util.Random;
 
 public class InfinityMod {
     public static final String MOD_ID = "infinity";
-    public static final Logger LOGGER = LoggerFactory.getLogger("Infinite Dimensions");
+    public static final Logger LOGGER = LoggerFactory.getLogger("Endless Portals");
     public static Path configPath = InfinityPlatform.INSTANCE.getConfigFolder().resolve(MOD_ID);
     public static Path utilPath = configPath.resolve(".util");
     public static Path invocationLock = configPath.resolve("modular/invocation.lock");
@@ -50,6 +51,7 @@ public class InfinityMod {
         ModEntities.registerEntities();
         ModBlocks.registerModBlocks();
         ModItems.registerModItems();
+        ModBookshelf.register();
         ModPayloads.registerC2SPacketsReceivers();
         ModBlockEntities.registerBlockEntities();
         ModPoi.registerPoi();

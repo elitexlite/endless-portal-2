@@ -66,14 +66,14 @@ public interface InfinityMethods {
     }
 
     /**
-     * Converts a string to an identifier in the Infinite Dimensions namespace.
+     * Converts a string to an identifier in the Endless Portals namespace.
      */
     static ResourceLocation getId(String value){
 		return VersionMethods.id(MOD_ID, value);
 	}
 
     /**
-     * Converts a dimension's long value to an identifier in the Infinite Dimensions namespace.
+     * Converts a dimension's long value to an identifier in the Endless Portals namespace.
      */
     static ResourceLocation getDimId(long value){
 		return getId("generated_" + value);

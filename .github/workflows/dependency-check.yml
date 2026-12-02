@@ -1,0 +1,39 @@
+name: Dependency check
+
+# Compares gradle.properties and the Gradle wrapper with the official Fabric
+# example mod (the source of truth for the current toolchain) and opens or
+# updates ONE tracking issue when something is out of date.
+
+on:
+  schedule:
+    - cron: "43 6 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  check:
+    name: Check toolchain versions
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Compare with the Fabric template
+        id: check
+        run: python3 tools/ci/check_updates.py --summary "$GITHUB_STEP_SUMMARY" --report report.md
+
+      - name: Open or update the tracking issue
+        if: steps.check.outputs.outdated == 'true' && github.event_name == 'schedule'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          title="Toolchain updates available"
+          number=$(gh issue list --state open --search "\"$title\" in:title" --json number --jq '.[0].number // empty')
+          if [ -n "$number" ]; then
+            gh issue edit "$number" --body-file report.md
+          else
+            gh issue create --title "$title" --body-file report.md
+          fi
