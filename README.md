@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="docs/images/icon.png" alt="Endless Portals" width="160" />
+<img src="docs/images/endless-portals.png" alt="Endless Portals portal gameplay" width="720" />
 
 # Endless Portals
 
@@ -15,9 +15,8 @@
 </div>
 
 > [!WARNING]
-> **Status of the `26.3` branch: foundation in place, source port in progress.**
-> The build system, metadata, CI, Infinity Bookshelf and branding target Minecraft 26.3.
-> The older gameplay code still uses 1.20.1 APIs and does not compile yet.
+> **Status of the `26.3` branch: builds successfully; in-game testing is still in progress.**
+> The build system, metadata, CI, gameplay source and Infinity Bookshelf target Minecraft 26.3.
 > See [PORTING.md](PORTING.md) for exactly what is done and what remains.
 
 ---

@@ -10,7 +10,7 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-RES_ROOTS = [ROOT / "common/src/main/resources", ROOT / "fabric/src/main/resources"]
+RES_ROOTS = [ROOT / "src/main/resources"]
 STRICT_SUFFIXES = (".mixins.json", ".png.mcmeta")
 STRICT_NAMES = {"fabric.mod.json", "pack.mcmeta"}
 

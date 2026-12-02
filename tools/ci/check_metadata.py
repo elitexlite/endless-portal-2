@@ -14,8 +14,9 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-JAVA_ROOTS = [ROOT / "common/src/main/java", ROOT / "fabric/src/main/java"]
-RES_ROOTS = [ROOT / "common/src/main/resources", ROOT / "fabric/src/main/resources"]
+JAVA_ROOTS = [ROOT / "src/main/java"]
+MOD_METADATA = ROOT / "src/main/resources/fabric-26.3.mod.json"
+TARGET_PROPERTIES = ROOT / "versions/26.3-fabric/gradle.properties"
 
 # Imports that only exist under Yarn names (or Architectury). Mojang-named packages
 # such as net.minecraft.world.level.* or net.minecraft.core.* are never matched.
@@ -62,6 +63,15 @@ def props():
     return out
 
 
+def target_props():
+    out = {}
+    for line in TARGET_PROPERTIES.read_text().splitlines():
+        if "=" in line and not line.lstrip().startswith("#"):
+            k, v = line.split("=", 1)
+            out[k.strip()] = v.strip()
+    return out
+
+
 def java_files():
     for base in JAVA_ROOTS:
         if base.exists():
@@ -94,50 +104,48 @@ def main():
 
     failed = False
     p = props()
-    mod = json.loads((ROOT / "fabric/src/main/resources/fabric.mod.json").read_text())
+    target = target_props()
+    mod = json.loads(MOD_METADATA.read_text())
     deps = mod.get("depends", {})
 
-    mc = p.get("minecraft_version", "")
+    mc = target.get("deps.minecraft", "")
     mc_dep = deps.get("minecraft", "")
     if mc and mc_dep.lstrip("~>=^ ") != mc and not mc.startswith(mc_dep.lstrip("~>=^ ")):
-        err(f"fabric.mod.json depends on minecraft '{mc_dep}' but gradle.properties has {mc}", "fabric/src/main/resources/fabric.mod.json")
+        err(f"26.3 metadata depends on minecraft '{mc_dep}' but target gradle.properties has {mc}", "src/main/resources/fabric-26.3.mod.json")
         failed = True
 
-    loader = p.get("loader_version", "")
+    loader = p.get("deps.fabric-loader", "")
     loader_dep = deps.get("fabricloader", "").lstrip("~>=^ ")
     if loader and loader_dep and loader_dep != loader:
-        err(f"fabric.mod.json requires fabricloader '{deps.get('fabricloader')}' but gradle.properties has {loader}", "fabric/src/main/resources/fabric.mod.json")
+        err(f"26.3 metadata requires fabricloader '{deps.get('fabricloader')}' but gradle.properties has {loader}", "src/main/resources/fabric-26.3.mod.json")
         failed = True
 
     if not str(deps.get("java", "")).replace(">=", "").strip() == "25":
-        err("fabric.mod.json must require java >=25 for Minecraft 26.x", "fabric/src/main/resources/fabric.mod.json")
+        err("26.3 metadata must require java >=25", "src/main/resources/fabric-26.3.mod.json")
         failed = True
 
     # Mixin configs
-    for res in RES_ROOTS:
-        if not res.exists():
-            continue
-        for cfg in res.glob("*.mixins.json"):
-            data = json.loads(cfg.read_text())
-            pkg = data.get("package", "")
-            level = data.get("compatibilityLevel", "")
-            m = re.match(r"JAVA_(\d+)", level)
-            if m and int(m.group(1)) < 25:
-                err(f"{cfg.name}: compatibilityLevel {level} should be JAVA_25", str(cfg.relative_to(ROOT)))
+    for cfg in [ROOT / "src/main/resources/infinity-26.3.mixins.json"]:
+        data = json.loads(cfg.read_text())
+        pkg = data.get("package", "")
+        level = data.get("compatibilityLevel", "")
+        m = re.match(r"JAVA_(\d+)", level)
+        if m and int(m.group(1)) < 25:
+            err(f"{cfg.name}: compatibilityLevel {level} should be JAVA_25", str(cfg.relative_to(ROOT)))
+            failed = True
+        names = list(data.get("mixins", [])) + list(data.get("client", [])) + list(data.get("server", []))
+        for n in names:
+            outer = n.split("$")[0].replace(".", "/")
+            rel = pkg.replace(".", "/") + "/" + outer + ".java"
+            if not any((base / rel).exists() for base in JAVA_ROOTS):
+                err(f"{cfg.name}: mixin '{n}' has no source file ({rel})", str(cfg.relative_to(ROOT)))
                 failed = True
-            names = list(data.get("mixins", [])) + list(data.get("client", [])) + list(data.get("server", []))
-            for n in names:
-                outer = n.split("$")[0].replace(".", "/")
-                rel = pkg.replace(".", "/") + "/" + outer + ".java"
-                if not any((base / rel).exists() for base in JAVA_ROOTS):
-                    err(f"{cfg.name}: mixin '{n}' has no source file ({rel})", str(cfg.relative_to(ROOT)))
-                    failed = True
-            plugin = data.get("plugin")
-            if plugin:
-                rel = plugin.replace(".", "/") + ".java"
-                if not any((base / rel).exists() for base in JAVA_ROOTS):
-                    err(f"{cfg.name}: plugin '{plugin}' has no source file", str(cfg.relative_to(ROOT)))
-                    failed = True
+        plugin = data.get("plugin")
+        if plugin:
+            rel = plugin.replace(".", "/") + ".java"
+            if not any((base / rel).exists() for base in JAVA_ROOTS):
+                err(f"{cfg.name}: plugin '{plugin}' has no source file", str(cfg.relative_to(ROOT)))
+                failed = True
 
     # Entrypoints must exist
     for kind, classes in mod.get("entrypoints", {}).items():
@@ -145,7 +153,8 @@ def main():
             cls = c if isinstance(c, str) else c.get("value", "")
             rel = cls.replace(".", "/") + ".java"
             if not any((base / rel).exists() for base in JAVA_ROOTS):
-                print(f"::warning file=fabric/src/main/resources/fabric.mod.json::{kind} entrypoint '{cls}' has no source file (optional integrations may have been removed)")
+                err(f"26.3 entrypoint '{cls}' has no source file", "src/main/resources/fabric-26.3.mod.json")
+                failed = True
 
     if failed:
         return 1

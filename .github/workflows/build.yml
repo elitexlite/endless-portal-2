@@ -65,7 +65,7 @@ jobs:
         shell: bash
         run: |
           set -o pipefail
-          ./gradlew build --stacktrace --warning-mode=summary 2>&1 | tee build.log
+          ./gradlew :26.3-fabric:build --stacktrace --warning-mode=summary 2>&1 | tee build.log
 
       - name: Job summary
         if: always()
@@ -76,9 +76,9 @@ jobs:
             echo
             echo "| Item | Value |"
             echo "| --- | --- |"
-            echo "| Minecraft | $(grep -E '^minecraft_version=' gradle.properties | cut -d= -f2) |"
-            echo "| Fabric Loader | $(grep -E '^loader_version=' gradle.properties | cut -d= -f2) |"
-            echo "| Fabric API | $(grep -E '^fabric_api_version=' gradle.properties | cut -d= -f2) |"
+            echo "| Minecraft | $(grep -E '^deps.minecraft=' versions/26.3-fabric/gradle.properties | cut -d= -f2) |"
+            echo "| Fabric Loader | $(grep -E '^deps.fabric-loader=' gradle.properties | cut -d= -f2) |"
+            echo "| Fabric API | $(grep -E '^deps.fabric_api=' versions/26.3-fabric/gradle.properties | cut -d= -f2) |"
             echo "| Java | ${{ env.JAVA_VERSION }} |"
             echo
             if [ -f build.log ]; then
@@ -94,10 +94,10 @@ jobs:
                 echo "</details>"
               fi
             fi
-            if ls build/libs/*.jar >/dev/null 2>&1; then
+            if ls versions/26.3-fabric/build/libs/*.jar >/dev/null 2>&1; then
               echo
               echo "### Artifacts"
-              ls -lh build/libs/*.jar | awk '{print "- `" $9 "` (" $5 ")"}'
+              ls -lh versions/26.3-fabric/build/libs/*.jar | awk '{print "- `" $9 "` (" $5 ")"}'
             fi
           } >> "$GITHUB_STEP_SUMMARY"
 
@@ -111,8 +111,8 @@ jobs:
         with:
           name: endless-portals-${{ github.sha }}
           path: |
-            build/libs/*.jar
-            !build/libs/*-sources.jar
+            versions/26.3-fabric/build/libs/*.jar
+            !versions/26.3-fabric/build/libs/*-sources.jar
           if-no-files-found: error
           retention-days: 30
 
@@ -121,7 +121,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: endless-portals-sources-${{ github.sha }}
-          path: build/libs/*-sources.jar
+          path: versions/26.3-fabric/build/libs/*-sources.jar
           if-no-files-found: ignore
           retention-days: 7
 
@@ -133,5 +133,6 @@ jobs:
           path: |
             build.log
             build/reports/**
+            versions/26.3-fabric/build/reports/**
           if-no-files-found: ignore
           retention-days: 14

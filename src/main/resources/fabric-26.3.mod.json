@@ -26,9 +26,6 @@
     ],
     "client": [
       "net.lerariemann.infinity.fabric.client.InfinityModFabricClient"
-    ],
-    "fabric-datagen": [
-      "net.lerariemann.infinity.data.InfinityDataGenerator"
     ]
   },
   "mixins": [
