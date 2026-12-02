@@ -7,6 +7,7 @@ plugins {
 }
 
 val minecraft = stonecutter.current.version
+val isMinecraft263 = stonecutter.eval(stonecutter.current.version, "=26.3")
 val accesswidener = "infinity.accesswidener"
 version = "${property("mod.version")}+${property("deps.minecraft")}"
 if (property("mod.test_build") != "0") version = "$version-tb${property("mod.test_build")}"
@@ -347,6 +348,21 @@ java {
     targetCompatibility = javaCompat
 }
 
+sourceSets.named("main") {
+    java {
+        if (isMinecraft263) {
+            exclude("net/codexarchonic/**")
+            exclude(
+                "net/lerariemann/infinity/compat/cloth/**",
+                "net/lerariemann/infinity/compat/fabric/**",
+                "net/lerariemann/infinity/compat/eiv/**"
+            )
+        } else {
+            exclude("net/lerariemann/**")
+        }
+    }
+}
+
 val additionalVersionsStr = findProperty("publish.additionalVersions") as String?
 val additionalVersions: List<String> = additionalVersionsStr
     ?.split(",")
@@ -404,10 +420,36 @@ publishMods {
 }
 
 loom {
-    accessWidenerPath = file("src/main/resources/$accesswidener")
+    accessWidenerPath = if (isMinecraft263) {
+        rootProject.file("src/main/resources/infinity-26.3.accesswidener")
+    } else {
+        file("src/main/resources/$accesswidener")
+    }
 }
 
 tasks.processResources {
+    if (isMinecraft263) {
+        exclude("fabric-26.3.mod.json", "infinity-26.3.mixins.json", "infinity-26.3.accesswidener")
+        doLast {
+            val resourceDirectory = destinationDir
+            copy {
+                from(rootProject.file("src/main/resources/fabric-26.3.mod.json"))
+                into(resourceDirectory)
+                rename { "fabric.mod.json" }
+                expand("version" to project.version.toString())
+            }
+            copy {
+                from(rootProject.file("src/main/resources/infinity-26.3.mixins.json"))
+                into(resourceDirectory)
+                rename { "infinity.mixins.json" }
+            }
+            copy {
+                from(rootProject.file("src/main/resources/infinity-26.3.accesswidener"))
+                into(resourceDirectory)
+                rename { "infinity.accesswidener" }
+            }
+        }
+    }
     filesMatching("fabric.mod.json") {
         expand(mapOf(
             // other properties

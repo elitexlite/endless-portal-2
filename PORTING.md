@@ -9,45 +9,41 @@ This document is the single source of truth for the port. It doubles as a brief 
 | --- | --- | --- |
 | Branch, Gradle, Loom, Java 25 | Done | Fabric Loader 0.20.1, Loom 1.19-SNAPSHOT, Fabric API 0.167.0+26.3, Gradle 9.8.2 |
 | Forge / Architectury | Removed | Fabric-only; `common/` and `fabric/` are compiled into one mod |
-| `fabric.mod.json`, mixin Java level | Done | |
-| Access widener | Ported, unverified | Names translated to Mojang names by hand; verify against 26.3 |
+| `:26.3-fabric:build` | Compiles | Gameplay source from `origin/mojmaps/1.21.8` is migrated far enough to produce the 26.3 Fabric jar; runtime behavior is still unverified |
+| `fabric.mod.json` | 26.3 metadata overlay added | Optional Mod Menu and EIV entrypoints are excluded; runtime loading is not yet validated |
+| Access widener and mixins | Overlays added, not validated | The 26.3 access widener and active mixins still need validation against the target runtime |
 | CI, release, dependency check | Done | See `.github/workflows` |
 | Branding (display name, README, icon) | Done | Mod id stays `infinity` |
 | Datapack folder names | Done by `apply.sh` | `loot_tables` to `loot_table`, `tags/blocks` to `tags/block`, and so on |
-| Infinity Bookshelf | Written, **never compiled** | `bookshelf/` package, self-contained |
-| **Java sources (about 200 files)** | **Not ported** | Still 1.20.1 + Yarn + Architectury |
-| JSON content formats | Not ported | Recipes, loot tables, advancements, item models |
-| Optional integrations | Disabled | Create, CC: Tweaked, Gravity Changer, EMI, Mod Menu, Cloth Config |
+| Infinity Bookshelf | Not included in the 26.3 build | Its source remains part of the isolated legacy source tree |
+| **Gameplay Java sources** | **Partially ported** | Mojang-mapped 1.21.8 source is selected for 26.3; compile errors remain across worldgen, rendering, recipes, effects, and registries |
+| Custom worldgen features | Feature interface migrated | Replaced `FeaturePlaceContext`/`FeatureConfiguration` with direct 26.3 `Feature` codecs and migrated feature-type registration; datapack loading and runtime behavior are unverified |
+| Legacy custom entity layers | Removed where API was retired | Slime core and entity tint overlays need a native 26.3 submit-pipeline implementation; current renderer fallback is not feature-equivalent |
+| JSON content formats | Not validated | Existing datapack content and custom registry codecs must be checked against 26.3 |
+| Optional integrations | Disabled on 26.3 | Create, CC: Tweaked, Gravity Changer, EMI, Mod Menu, Cloth Config |
+
+The current 26.3 source is not a bootstrap: it contains the restored gameplay implementation.
+However, it does not compile yet and has not been runtime-tested. In particular, 26.3 replaced
+the configured-feature worldgen model and entity rendering pipeline; those areas require a
+real migration rather than package renames.
 
 Run `python3 tools/ci/check_metadata.py --progress` for a live count of files still on old names.
 
-## Why the Java sources were not rewritten by hand
+## Porting source baseline
 
-Minecraft 26.1 removed obfuscation, and Fabric stopped maintaining Yarn from that version on.
-Every Minecraft class and method in this mod is written in Yarn names and has to be renamed to
-Mojang's names (`ServerWorld` to `ServerLevel`, `PlayerEntity` to `Player`, `NbtCompound` to
-`CompoundTag`, `Text` to `Component`, and thousands of method and field names).
-Fabric's own guidance is to use tooling for that, then review the result:
+The active 26.3 source baseline is the repository's `origin/mojmaps/1.21.8` implementation in
+`src/main/java/net/lerariemann/infinity`. The existing `net/codexarchonic` source tree remains
+selected for older targets. The baseline preserves the mod ID `infinity` and its data namespace;
+the generated datapack formats and world/dimension behavior still need migration and testing.
 
-- **Loom `migrateMappings`**, or
-- **Ravel**, an IntelliJ IDEA plugin (this is what Fabric API itself used).
+## Current 26.3 blockers
 
-Both need a working build, network access to download mappings, and a compiler.
-Doing it by hand without one would just produce a large amount of plausible-looking code with errors nobody can see.
-
-## Recommended path
-
-The mod is on 1.20.1, which is six Minecraft versions behind. Do it in this order:
-
-1. **Start from a newer source if you can.** The upstream project (Infinite Dimensions) already publishes
-   1.21.x builds, which carry most of the 1.20.1 to 1.21 migration (data components, networking payloads,
-   registry changes). Porting from a 1.21.x source is much less work than from 1.20.1.
-2. **Migrate Yarn to Mojang names** on the last obfuscated version you reach (1.21.11 is the last one)
-   using Loom `migrateMappings` or Ravel. Review mixins by hand; neither tool is reliable there.
-3. **Bump to 26.3** with the build files already on this branch and fix compiler errors package by package.
-4. **Re-enable integrations** only when a 26.3 build of each exists.
-
-If you stay on this 1.20.1 source instead, do steps 2 and 3 in one pass and expect far more changes.
+The custom `Feature` implementations now use 26.3's direct `place(WorldGenLevel, ChunkGenerator,
+RandomSource, BlockPos)` contract and feature-type `MapCodec` registry. The 26.3 jar also
+replaces the density-function evaluator, surface-rule context, and rendering submission APIs;
+those ports remain incomplete. Runtime dimension registration and datapack compatibility are
+unverified. Do not claim a playable release until `:26.3-fabric:build` and an in-game
+world/datapack smoke test both pass.
 
 ## Package checklist
 

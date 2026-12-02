@@ -1,0 +1,49 @@
+{
+  "schemaVersion": 1,
+  "id": "infinity",
+  "version": "${version}",
+  "name": "Endless Portals",
+  "description": "Write a book, throw it into a portal, and step into an endless supply of randomly generated dimensions.",
+  "authors": [
+    "ArchonicCinnamon",
+    "cassiancc",
+    "elitexlite"
+  ],
+  "contributors": [
+    "elitexlite (Endless Portals fork and 26.3 port)"
+  ],
+  "contact": {
+    "homepage": "https://github.com/elitexlite/endless-portal-2",
+    "sources": "https://github.com/elitexlite/endless-portal-2",
+    "issues": "https://github.com/elitexlite/endless-portal-2/issues"
+  },
+  "license": "LGPL-3.0-or-later",
+  "icon": "assets/infinity/icon.png",
+  "environment": "*",
+  "entrypoints": {
+    "main": [
+      "net.lerariemann.infinity.fabric.InfinityModFabric"
+    ],
+    "client": [
+      "net.lerariemann.infinity.fabric.client.InfinityModFabricClient"
+    ],
+    "fabric-datagen": [
+      "net.lerariemann.infinity.data.InfinityDataGenerator"
+    ]
+  },
+  "mixins": [
+    "infinity.mixins.json"
+  ],
+  "accessWidener": "infinity.accesswidener",
+  "depends": {
+    "fabricloader": ">=0.20.1",
+    "fabric-api": "*",
+    "minecraft": "~26.3",
+    "java": ">=25"
+  },
+  "custom": {
+    "lithium:options": {
+      "mixin.ai.poi.fast_portals": false
+    }
+  }
+}
