@@ -15,7 +15,6 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.nio.file.Paths;
 import java.util.stream.Stream;
 
 import static java.nio.file.StandardCopyOption.REPLACE_EXISTING;
@@ -36,7 +35,7 @@ public interface ConfigManager {
         File invlock = InfinityMod.invocationLock.toFile();
         if (!invlock.exists()) return;
         try {
-            int a = compareVersionsAndAmendments(InfinityMod.invocationLock, InfinityMod.rootConfigPathInJar.resolve( ".util/invocation.lock"));
+            int a = compareVersionsAndAmendments(InfinityMod.invocationLock, InfinityMod.rootConfigPathInJar.resolve("common/.util/invocation.lock"));
             if (a == 0) return;
             try (Stream<Path> files = Files.walk(configPath.resolve("modular"))) {
                 InfinityMod.LOGGER.info("Deleting {} modular configs", a == 1 ? "outdated" : "amended");
@@ -53,7 +52,7 @@ public interface ConfigManager {
         Path inv = InfinityMod.invocationLock;
         if (!Files.exists(inv)) {
             Files.createDirectories(inv.getParent());
-            Files.copy(InfinityMod.rootConfigPathInJar.resolve(".util/invocation.lock"), tempFile, REPLACE_EXISTING);
+            Files.copy(InfinityMod.rootConfigPathInJar.resolve("common/.util/invocation.lock"), tempFile, REPLACE_EXISTING);
             String s = FileUtils.readFileToString(tempFile.toFile(), StandardCharsets.UTF_8);
             s = s.replace("&0", String.valueOf(CommonIO.getAmendmentVersion(InfinityMod.amendmentPath.toFile())));
             Files.writeString(inv, s, StandardCharsets.UTF_8);
@@ -63,7 +62,8 @@ public interface ConfigManager {
     static void unpackDefaultConfigs() {
         try(Stream<Path> files = Files.walk(InfinityMod.rootConfigPathInJar)) {
             if (!configPath.toFile().exists()) Files.createDirectories(configPath);
-            files.filter(p -> p.toString().endsWith(".json")).forEach(p -> registerConfig(p, configPath));
+            files.filter(p -> p.toString().endsWith(".json") || p.toString().endsWith(".txt"))
+                    .forEach(p -> registerConfig(p, configPath));
             Files.deleteIfExists(tempFile); //being a good method cleaning up after itself :3
         } catch (IOException e) {
             throw new RuntimeException(e);
@@ -74,24 +74,14 @@ public interface ConfigManager {
      * Creates or updates an individual config file.
      */
     static boolean registerConfig(Path fromPath, Path toDirectory) {
-        String path1 = fromPath.toString();
-        String fullname = path1.substring(path1.lastIndexOf("config") + 6);
-        Path endfile = Paths.get(toDirectory + fullname);
+        Path relativePath = InfinityMod.rootConfigPathInJar.relativize(fromPath);
+        if (relativePath.getNameCount() > 0 && relativePath.getName(0).toString().equals("common")) {
+            relativePath = relativePath.subpath(1, relativePath.getNameCount());
+        }
+        Path endfile = toDirectory.resolve(relativePath);
         try {
             if (!endfile.toFile().exists()) {
-                String separator;
-                if (Platform.isDevelopmentEnvironment()) {
-                    separator = File.separator;
-                }
-                else {
-                    separator = "/";
-                }
-
-                int i = fullname.lastIndexOf(separator);
-                if (i>0) {
-                    String directory_name = fullname.substring(0, i);
-                    Files.createDirectories(Paths.get(configPath + directory_name));
-                }
+                Files.createDirectories(endfile.getParent());
                 Files.copy(fromPath, endfile);
                 return true;
             }

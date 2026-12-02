@@ -77,7 +77,7 @@ public interface Iridescence {
         return Iridescence.isIridescence(world.getFluidState(pos));
     }
     static boolean isIridescentItem(ItemStack stack) {
-        return stack.is(ModTags.IRIDESCENT_ITEMS);
+        return stack.is(holder -> holder.is(ModTags.IRIDESCENT_ITEMS));
     }
 
     static boolean isUnderEffect(LivingEntity entity) {

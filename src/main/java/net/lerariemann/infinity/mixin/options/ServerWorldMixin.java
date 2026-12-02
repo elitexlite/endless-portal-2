@@ -66,9 +66,9 @@ public abstract class ServerWorldMixin extends Level implements WorldGenLevel, I
     }
 
     /** InfDims share the weather with the Overworld, but if we don't do this, they will also tick it, causing the weather cycle to be very rapid */
-    @ModifyExpressionValue(method="advanceWeatherCycle", at=@At(value="INVOKE", target="Lnet/minecraft/world/level/GameRules;getBoolean(Lnet/minecraft/world/level/GameRules$Key;)Z"))
-    private boolean mev(boolean original) {
-        return original && !InfinityMethods.isInfinity(dimension());
+    @Inject(method = "advanceWeatherCycle", at = @At("HEAD"), cancellable = true)
+    private void infinity$keepSharedWeather(CallbackInfo ci) {
+        if (InfinityMethods.isInfinity(dimension())) ci.cancel();
     }
 
     @ModifyExpressionValue(method = "tickChunk", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/level/chunk/LevelChunkSection;isRandomlyTicking()Z"))

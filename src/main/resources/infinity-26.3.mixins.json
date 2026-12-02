@@ -40,6 +40,7 @@
     "mobs.SpawnRestrictionMixin",
     "mobs.TropicalFishEntityMixin",
     "options.DimensionTypeMixin",
+    "options.EnvironmentAttributeSystemMixin",
     "options.EntityMixin",
     "options.PlayerManagerMixin",
     "options.ServerWorldMixin",

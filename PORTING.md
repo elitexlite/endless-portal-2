@@ -11,7 +11,7 @@ This document is the single source of truth for the port. It doubles as a brief 
 | Forge / Architectury | Removed | Fabric-only; `common/` and `fabric/` are compiled into one mod |
 | `:26.3-fabric:build` | Compiles | Gameplay source from `origin/mojmaps/1.21.8` is migrated far enough to produce the 26.3 Fabric jar; runtime behavior is still unverified |
 | `fabric.mod.json` | 26.3 metadata overlay added | Optional Mod Menu and EIV entrypoints are excluded; runtime loading is not yet validated |
-| Access widener and mixins | Overlays added, not validated | The 26.3 access widener and active mixins still need validation against the target runtime |
+| Access widener and mixins | Actively being ported | Runtime testing has found stale targets; the failing `FireBlock` hook now targets the 26.3 fire-spread gate |
 | CI, release, dependency check | Done | See `.github/workflows` |
 | Branding (display name, README, icon) | Done | Mod id stays `infinity` |
 | Datapack folder names | Done by `apply.sh` | `loot_tables` to `loot_table`, `tags/blocks` to `tags/block`, and so on |

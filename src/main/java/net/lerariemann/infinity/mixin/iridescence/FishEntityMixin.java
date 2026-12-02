@@ -8,9 +8,7 @@ import net.minecraft.world.entity.animal.fish.AbstractFish;
 import net.minecraft.world.entity.animal.WaterAnimal;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
-import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
-import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.ModifyArg;
 import org.spongepowered.asm.mixin.injection.ModifyArgs;
@@ -23,7 +21,7 @@ public class FishEntityMixin extends WaterAnimal {
         super(entityType, world);
     }
 
-    @ModifyArg(method="travel", at = @At(value = "INVOKE",
+    @ModifyArg(method="travelInWater", at = @At(value = "INVOKE",
             target = "Lnet/minecraft/world/entity/animal/fish/AbstractFish;moveRelative(FLnet/minecraft/world/phys/Vec3;)V"),
     index = 1)
     Vec3 swimBackwards(Vec3 par2) {
@@ -35,10 +33,6 @@ public class FishEntityMixin extends WaterAnimal {
 
     @Mixin(targets = "net.minecraft.world.entity.animal.fish.AbstractFish$FishMoveControl")
     public static class FishMoveControlMixin extends MoveControl {
-        @Final
-        @Shadow
-        private AbstractFish fish;
-
         public FishMoveControlMixin(Mob entity) {
             super(entity);
         }
@@ -46,7 +40,7 @@ public class FishEntityMixin extends WaterAnimal {
         @ModifyArgs(method = "tick", at= @At(value = "INVOKE",
                 target = "Lnet/minecraft/util/Mth;atan2(DD)D"))
         void inj(Args args) {
-            if (Iridescence.isUnderEffect(fish)) {
+            if (Iridescence.isUnderEffect((AbstractFish) mob)) {
                 double g = args.get(0);
                 double d = args.get(1);
                 args.set(0, -1*g);
